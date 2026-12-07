@@ -57,6 +57,8 @@ sobrescriben eventos viejos; no sumar duraciones de scopes anidados como costes
 independientes. Los punteros solo identifican durante la vida del objeto y pueden
 reutilizarse. El anillo se lee **con todos los hilos detenidos o desde un dump**;
 no ofrece API de lectura concurrente. `g_dropped` cuenta colisiones, no sobrescritura.
+Durante la inicialización concurrente pueden omitirse eventos/altas del contador;
+contrastar payload global con snapshots antes de tratarlo como un total absoluto.
 Las mediciones incompletas no acreditan los umbrales de aceptación.
 
 ## Reproducción segura HDD/NVMe

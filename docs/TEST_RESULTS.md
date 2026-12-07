@@ -2,6 +2,8 @@
 
 Base inalterada: `ac3d52eafd88e9f6d9e0c2204c6dbead18db750b`.
 Rama de trabajo: `modernization/async-download-io`. Fases 0–1 parciales.
+Implementación publicada: `0ed9c16`, [PR #1 en borrador](https://github.com/Cacheirez/eMule/pull/1)
+contra `v0.72a`; sin fusionar. No hay un workflow nuevo de compilación integral.
 
 | Comprobación | Resultado | Evidencia / limitación |
 |---|---|---|

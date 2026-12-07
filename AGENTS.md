@@ -1,7 +1,7 @@
 # eMule — instrucciones permanentes
 
 Trabajar en español de España. Destino: `Cacheirez/eMule`, rama
-`modernization/async-download-io`. PR en borrador, sin fusionar. Usar siempre
+`modernization/async-download-io`. PR #1 contra `v0.72a`, en borrador, sin fusionar. Usar siempre
 repositorio explícito en `gh`; no modificar `master`. Sin subagentes sin permiso.
 
 Base intacta: etiqueta `eMule_v0.72a-community`, commit

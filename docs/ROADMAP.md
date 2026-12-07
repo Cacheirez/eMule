@@ -20,9 +20,12 @@ hashes y una ejecución completa. No repetir MSBuild con el mismo entorno.
 | F3-OPTIMIZE | PROPUESTO | Agrupación, límites y control de flujo según medidas |
 | F4-ACCEPT | PENDIENTE | Matriz completa, sin umbrales acreditados todavía |
 
-El fork `Cacheirez/eMule` quedó creado durante la sesión. La copia de trabajo
-aislada conserva los cambios; no se ha modificado el checkout de OpenFodder ni
-el clon del usuario. La PR debe apuntar a `master` del fork y permanecer en borrador.
+El fork `Cacheirez/eMule` quedó creado durante la sesión. El commit de implementación
+`0ed9c16` está publicado en la [PR #1](https://github.com/Cacheirez/eMule/pull/1),
+abierta en borrador y sin fusionar. Base de la PR: **`v0.72a`**, SHA `ac3d52e`;
+`master` del fork apunta a una versión anterior (`88a8c8f`) y permanece intacta.
+La copia de trabajo aislada conserva los cambios y evidencia local; no se ha
+modificado el checkout de OpenFodder ni el clon del usuario.
 
 ## Próximos pasos ordenados
 
