@@ -1,8 +1,8 @@
-param([switch]$DependenciesOnly)
+param([switch]$DependenciesOnly, [string]$VsInstall)
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
-$vsInstall = & $vswhere -latest -products '*' -version '[17.0,18.0)' -requires Microsoft.VisualStudio.Component.VC.v141.MFC Microsoft.VisualStudio.Component.WinXP -property installationPath
+if (-not $VsInstall) { $vsInstall = & $vswhere -latest -products '*' -version '[17.0,18.0)' -requires Microsoft.VisualStudio.Component.VC.v141.MFC Microsoft.VisualStudio.Component.WinXP -property installationPath }
 if (-not $vsInstall) { throw 'Faltan MFC v141/soporte XP. Ejecutar Install-BuildPrerequisites.ps1.' }
 $msbuild = Join-Path $vsInstall 'MSBuild/Current/Bin/MSBuild.exe'
 $cmake = Join-Path $vsInstall 'Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe'
