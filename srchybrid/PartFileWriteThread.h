@@ -22,6 +22,7 @@ struct ToWrite
 {
 	CPartFile *pFile;
 	PartFileBufferedData *pBuffer;
+	ULONGLONG diagQueuedAt;
 };
 
 struct OverlappedWrite_Struct
@@ -30,6 +31,7 @@ struct OverlappedWrite_Struct
 	CPartFile				*pFile;
 	PartFileBufferedData	*pBuffer;
 	POSITION				pos; // in m_listPendingIO
+	ULONGLONG diagQueuedAt;
 };
 
 class CPartFileWriteThread : public CWinThread

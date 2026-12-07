@@ -15,6 +15,8 @@
 //along with this program; if not, write to the Free Software
 //Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 #include "stdafx.h"
+#include "DownloadIoDiagnostics.h"
+namespace IoDiag = DownloadIoDiagnostics;
 #include "emule.h"
 #include "UploadQueue.h"
 #include "Packets.h"
@@ -841,6 +843,7 @@ UINT CUploadQueue::GetWaitingPosition(CUpDownClient *client)
 
 VOID CALLBACK CUploadQueue::UploadTimer(HWND /*hwnd*/, UINT /*uMsg*/, UINT_PTR /*idEvent*/, DWORD /*dwTime*/) noexcept
 {
+	IoDiag::Scope diagScope(IoDiag::Timer, nullptr);
 	// NOTE: Always handle all type of MFC exceptions in TimerProcs - otherwise we'll get mem leaks
 	try {
 		// Barry - Don't do anything if the app is shutting down - can cause unhandled exceptions

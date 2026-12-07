@@ -15,6 +15,8 @@
 //along with this program; if not, write to the Free Software
 //Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 #include "stdafx.h"
+#include "DownloadIoDiagnostics.h"
+namespace IoDiag = DownloadIoDiagnostics;
 #include <io.h>
 #include <sys/stat.h>
 #include <winioctl.h>
@@ -300,6 +302,7 @@ CPartFile::~CPartFile()
 
 	while (!m_BufferedData_list.IsEmpty()) {
 		const PartFileBufferedData *item = m_BufferedData_list.RemoveHead();
+		IoDiag::TrackPayloadBytes(-static_cast<LONGLONG>(item->end - item->start + 1));
 		delete[] item->data;
 		delete item;
 	}
@@ -1158,6 +1161,7 @@ EPartFileLoadResult CPartFile::LoadPartFile(LPCTSTR in_directory, LPCTSTR in_fil
 
 bool CPartFile::SavePartFile(bool bDontOverrideBak)
 {
+	IoDiag::Scope diagScope(IoDiag::SaveMetadata, this);
 	if (status == PS_WAITINGFORHASH || status == PS_HASHING)
 		return false;
 	// search part file
@@ -1434,7 +1438,9 @@ bool CPartFile::SavePartFile(bool bDontOverrideBak)
 		file.Seek(uTagCountFilePos, CFile::begin);
 		file.WriteUInt32(uTagCount);
 		file.SeekToEnd();
+		IoDiag::Scope diagCommit(IoDiag::CommitMetadata, this);
 		CommitAndClose(file);
+		diagCommit.Stop();
 	} catch (CFileException *ex) {
 		LogError(GetResString(IDS_ERR_SAVEMET) + _T("%s")
 			, (LPCTSTR)m_partmetfilename
@@ -1450,6 +1456,7 @@ bool CPartFile::SavePartFile(bool bDontOverrideBak)
 	}
 
 	// after successful write, rename the temporary file to part.met
+	IoDiag::Scope diagReplace(IoDiag::ReplaceMetadata, this);
 	if (!::MoveFileEx(strTmpFile, m_fullname, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
 		LogError(GetResString(IDS_ERR_SAVEMET) + _T(" - %s")
 			, (LPCTSTR)m_partmetfilename
@@ -1458,7 +1465,9 @@ bool CPartFile::SavePartFile(bool bDontOverrideBak)
 		return false;
 	}
 
+	diagReplace.Stop();
 	// create a backup of the successfully written part.met file
+	IoDiag::Scope diagBackup(IoDiag::BackupMetadata, this);
 	if (!::CopyFile(m_fullname, m_fullname + PARTMET_BAK_EXT, static_cast<BOOL>(bDontOverrideBak)) && !bDontOverrideBak)
 		DebugLogError(_T("Failed to create backup of %s (%s) - %s"), (LPCTSTR)m_fullname, (LPCTSTR)GetFileName(), (LPCTSTR)GetErrorMessage(::GetLastError()));
 
@@ -2173,6 +2182,7 @@ void CPartFile::UpdateDownloadLimit(CUpDownClient *cur_src, uint32 factor)
 
 uint32 CPartFile::Process(uint32 factor, UINT icounter)
 {
+	IoDiag::Scope diagScope(IoDiag::PartProcess, this);
 	if (thePrefs.m_iDbgHeap >= 2)
 		ASSERT_VALID(this);
 
@@ -2188,6 +2198,7 @@ uint32 CPartFile::Process(uint32 factor, UINT icounter)
 		FlushBuffer();
 	//If data keeps arriving, flush to disk sometimes for extra safety
 	if (m_nFileFlushTime && curTick >= m_nFileFlushTime + SEC2MS(31) && m_hWrite != INVALID_HANDLE_VALUE) {
+		IoDiag::Scope diagSync(IoDiag::SyncFile, this);
 		::FlushFileBuffers(m_hWrite);
 		m_nFileFlushTime = 0;
 	}
@@ -3079,6 +3090,7 @@ void CPartFile::DeletePartFile()
 
 bool CPartFile::HashSinglePart(UINT partnumber, bool *pbAICHReportedOK)
 {
+	IoDiag::Scope diagScope(IoDiag::HashPart, this);
 	// Right now we demand that AICH (if we have one) and MD4 agree on a parthash, no matter what
 	// This is the most secure way in order to make sure eMule will never deliver a corrupt file,
 	// even if one or both of the hash algorithms were broken
@@ -3980,6 +3992,8 @@ uint32 CPartFile::WriteToBuffer(uint64 transize, const BYTE *data, uint64 start,
 
 	// Increment buffer size marker
 	m_nTotalBufferData += lenData;
+	IoDiag::TrackPayloadBytes(static_cast<LONGLONG>(lenData));
+	IoDiag::Record(IoDiag::BufferState, 0, this, m_nTotalBufferData, m_BufferedData_list.GetCount());
 
 	// Mark this small section of the file as filled
 	FillGap(newitem->start, newitem->end);
@@ -4003,6 +4017,7 @@ uint32 CPartFile::WriteToBuffer(uint64 transize, const BYTE *data, uint64 start,
 
 void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 {
+	IoDiag::Scope diagScope(IoDiag::FlushBuffer, this);
 	m_nLastBufferFlushTime = ::GetTickCount();
 	if (GetPartCount() <= 0) //&& m_BufferedData_list.IsEmpty())
 		return;
@@ -4011,7 +4026,10 @@ void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 	//	AddDebugLogLine(false, _T("Flushing file %s - buffer size = %ld bytes (%ld queued items) transferred = %ld [time = %ld]"), (LPCTSTR)GetFileName(), m_nTotalBufferData, m_BufferedData_list.GetCount(), m_uTransferred, m_nLastBufferFlushTime);
 
 	try {
+		IoDiag::Scope diagLength(IoDiag::FileLength, this);
 		ULONGLONG cursize = m_hpartfile.GetLength();
+		diagLength.Stop();
+		IoDiag::Record(IoDiag::BufferState, 0, this, m_nTotalBufferData, m_BufferedData_list.GetCount());
 		bool bCheckDiskspace = thePrefs.IsCheckDiskspaceEnabled() && thePrefs.GetMinFreeDiskSpace() > 0;
 		//Previously full file allocation was performed in a special thread. That thread was writing
 		// 1 byte at the end of file. Overlapped I/O is already in a separate thread, and synchronising
@@ -4041,7 +4059,9 @@ void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 
 		// Check free disk space if required
 		if (bCheckDiskspace) {
+			IoDiag::Scope diagSpace(IoDiag::FreeSpace, this);
 			ULONGLONG uFreeDiskSpace = GetFreeDiskSpaceX(GetTmpPath());
+			diagSpace.Stop();
 			ULONGLONG uIncrease = thePrefs.GetMinFreeDiskSpace();
 			if (IsNormalFile()) {
 				if (newsize > cursize)
@@ -4058,8 +4078,10 @@ void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 				AfxThrowFileException(CFileException::diskFull, 0, m_hpartfile.GetFileName());
 		}
 		// Ensure file is big enough for asynchronous writes
-		if (newsize)
+		if (newsize) {
+			IoDiag::Scope diagResize(IoDiag::ResizeFile, this, newsize);
 			m_hpartfile.SetLength(newsize); // may throw 'diskFull'
+		}
 
 		//pass data to the writing thread
 		CPartFileWriteThread *pThread = theApp.m_pPartFileWriteThread;
@@ -4070,14 +4092,16 @@ void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 				if (item->flushed == PB_READY) {
 					if (!bLocked) {
 						bLocked = true;
+						IoDiag::Scope diagLock(IoDiag::QueueLock, this);
 						pThread->m_lockFlushList.Lock();
+						diagLock.Stop();
 						if (uAllocate == 1) //an extra byte to allocate
-							pThread->m_FlushList.AddHead(ToWrite{ this, new PartFileBufferedData{m_nFileSize, m_nFileSize} });
+							pThread->m_FlushList.AddHead(ToWrite{ this, new PartFileBufferedData{m_nFileSize, m_nFileSize}, IoDiag::Now() });
 					}
 					if (uAllocate == 2 && pos == NULL) //using the last item for allocation
-						pThread->m_FlushList.AddHead(ToWrite{this, item});
+						pThread->m_FlushList.AddHead(ToWrite{this, item, IoDiag::Now()});
 					else
-						pThread->m_FlushList.AddTail(ToWrite{this, item});
+						pThread->m_FlushList.AddTail(ToWrite{this, item, IoDiag::Now()});
 					item->dwError = 0; //reset error (this could be a retry)
 					item->flushed = PB_PENDING;
 				}
@@ -4481,6 +4505,7 @@ void CPartFile::DeleteWrittenItem(const POSITION pos)
 	const PartFileBufferedData *item = m_BufferedData_list.GetAt(pos);
 	ASSERT(!item->dwError);
 	m_nTotalBufferData -= item->end - item->start + 1;
+	IoDiag::TrackPayloadBytes(-static_cast<LONGLONG>(item->end - item->start + 1));
 	// SLUGFILLER: SafeHash - could be more than one part
 	for (INT_PTR i = (INT_PTR)(item->start / PARTSIZE); i <= (INT_PTR)(item->end / PARTSIZE); ++i)
 		m_aChangedPart[i] = true;

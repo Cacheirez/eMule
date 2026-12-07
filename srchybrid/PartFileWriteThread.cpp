@@ -15,6 +15,8 @@
 //along with this program; if not, write to the Free Software
 //Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 #include "StdAfx.h"
+#include "DownloadIoDiagnostics.h"
+namespace IoDiag = DownloadIoDiagnostics;
 #include "updownclient.h"
 #include "PartFileWriteThread.h"
 #include "emule.h"
@@ -57,6 +59,7 @@ UINT AFX_CDECL CPartFileWriteThread::RunProc(LPVOID pParam)
 
 void CPartFileWriteThread::EndThread()
 {
+	IoDiag::Scope diagScope(IoDiag::Shutdown, this);
 	m_Run = RUN_STOP;
 	PostQueuedCompletionStatus(m_hPort, 0, 0, NULL);
 	m_eventThreadEnded.Lock();
@@ -79,7 +82,9 @@ UINT CPartFileWriteThread::RunInternal()
 		m_Run = RUN_WORK;
 		//move buffer list into the local storage
 		if (!m_FlushList.IsEmpty()) {
+			IoDiag::Scope diagLock(IoDiag::QueueLock, this);
 			m_lockFlushList.Lock();
+			diagLock.Stop();
 			while (!m_FlushList.IsEmpty())
 				m_listToWrite.AddTail(m_FlushList.RemoveHead());
 			InterlockedExchange8(&m_bNewData, 0);
@@ -124,6 +129,9 @@ void CPartFileWriteThread::WriteBuffers()
 		ASSERT(pBuffer->end >= pBuffer->start && (pBuffer->data || pBuffer->end == pBuffer->start)); //verifies allocation request too
 
 		CPartFile *pFile = item.pFile;
+		IoDiag::Record(IoDiag::QueueState, 0, pFile, pBuffer->end - pBuffer->start + 1, m_listToWrite.GetCount());
+		if (item.diagQueuedAt)
+			IoDiag::Record(IoDiag::WriteQueueAge, 0, pFile, 0, 0, 0, IoDiag::Now() - item.diagQueuedAt);
 		if (AddFile(pFile)) {
 			//initiate write
 			OverlappedWrite_Struct *pOvWrite = new OverlappedWrite_Struct;
@@ -135,9 +143,13 @@ void CPartFileWriteThread::WriteBuffers()
 			pOvWrite->oOverlap.hEvent = 0;
 			pOvWrite->pFile = pFile;
 			pOvWrite->pBuffer = pBuffer;
+			pOvWrite->diagQueuedAt = item.diagQueuedAt;
 
 			static const BYTE zero = 0;
-			if (!::WriteFile(pFile->m_hWrite, pBuffer->data ? pBuffer->data : &zero, (DWORD)(pBuffer->end - pBuffer->start + 1), NULL, (LPOVERLAPPED)pOvWrite)) {
+			IoDiag::Scope diagSubmit(IoDiag::WriteSubmit, pFile);
+			const BOOL diagWriteResult = ::WriteFile(pFile->m_hWrite, pBuffer->data ? pBuffer->data : &zero, (DWORD)(pBuffer->end - pBuffer->start + 1), NULL, (LPOVERLAPPED)pOvWrite);
+			diagSubmit.Stop();
+			if (!diagWriteResult) {
 				DWORD dwError = ::GetLastError();
 				if (dwError != ERROR_IO_PENDING) {
 					delete pOvWrite;
@@ -164,6 +176,8 @@ void CPartFileWriteThread::WriteCompletionRoutine(DWORD dwBytesWritten, const Ov
 		return;
 	}
 	CPartFile *pFile = pOvWrite->pFile;
+	if (pOvWrite->diagQueuedAt)
+		IoDiag::Record(IoDiag::WriteComplete, 0, pFile, dwBytesWritten, m_listPendingIO.GetCount(), 0, IoDiag::Now() - pOvWrite->diagQueuedAt);
 	if (m_Run) {
 		PartFileBufferedData *pBuffer = pOvWrite->pBuffer;
 		const DWORD dwWrite = (DWORD)(pBuffer->end - pBuffer->start + 1);
@@ -179,7 +193,9 @@ void CPartFileWriteThread::WriteCompletionRoutine(DWORD dwBytesWritten, const Ov
 				} else { //full file allocation
 					ASSERT(dwBytesWritten == 1);
 					if (pFile->m_hWrite != INVALID_HANDLE_VALUE) {
+						IoDiag::Scope diagSync(IoDiag::SyncFile, pFile);
 						::FlushFileBuffers(pFile->m_hWrite);
+						diagSync.Stop();
 						pFile->m_hpartfile.SetLength(pBuffer->start); //truncate the extra byte
 					}
 					delete pBuffer;

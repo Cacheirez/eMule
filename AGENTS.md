@@ -1,0 +1,32 @@
+# eMule — instrucciones permanentes
+
+Trabajar en español de España. Destino: `Cacheirez/eMule`, rama
+`modernization/async-download-io`. PR en borrador, sin fusionar. Usar siempre
+repositorio explícito en `gh`; no modificar `master`. Sin subagentes sin permiso.
+
+Base intacta: etiqueta `eMule_v0.72a-community`, commit
+`ac3d52eafd88e9f6d9e0c2204c6dbead18db750b`. No confundir `master` con esta base.
+Antes de editar: comprobar HEAD, `git status --short`, rama y PR. Conservar cambios
+locales. Leer primero `docs/ROADMAP.md`; ampliar por fichero y fragmento.
+
+Alcance autorizado inicial: fases 0 y 1 (preparación y diagnóstico). No iniciar
+reestructuración profunda ni fases 2–3 sin evidencias. Una tarea activa cada vez;
+cambios pequeños, completos y revisables. Registrar resultados y limitaciones.
+
+Mantener GPL, protocolos eD2k/Kad, GUI y formatos `.part`/`.part.met`. No eliminar
+MD4/AICH/ICH ni debilitar persistencia. Respetar orden, propiedad de memoria,
+cancelación y cierre. Evolucionar IOCP antes de plantear reemplazarlo.
+
+No usar descargas, configuración, puertos ni directorios reales para pruebas.
+Solo archivos sintéticos y directorios aislados. No publicar volcados, binarios,
+datos privados ni credenciales. No instalar componentes grandes sin intervención.
+Acotar logs y salidas; conservar evidencia local y resúmenes pequeños.
+
+Separar inspección estática, prueba del registrador, compilación integral y
+reproducción HDD/NVMe. Compilar no demuestra que la congelación esté resuelta.
+Marcar lo no ejecutado PENDIENTE y los fallos de entorno como BLOQUEADO.
+No repetir pruebas sin cambios ni atribuir causalidad a una correlación.
+
+Actualizar `docs/ROADMAP.md`, `docs/TEST_RESULTS.md` y el documento técnico afectado
+tras cada bloque. Al detenerse: SHA, trabajo publicado/local, pruebas, bloqueo,
+siguiente tarea y recuperación. No fusionar la PR sin autorización expresa.

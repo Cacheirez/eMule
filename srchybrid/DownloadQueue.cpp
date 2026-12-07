@@ -15,6 +15,8 @@
 //along with this program; if not, write to the Free Software
 //Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 #include "stdafx.h"
+#include "DownloadIoDiagnostics.h"
+namespace IoDiag = DownloadIoDiagnostics;
 #include <io.h>
 #include "emule.h"
 #include "UpDownClient.h"
@@ -359,6 +361,7 @@ bool CDownloadQueue::IsFileExisting(const uchar *fileid, bool bLogWarnings) cons
 //This method is called every 100 ms
 void CDownloadQueue::Process()
 {
+	IoDiag::Scope diagScope(IoDiag::QueueProcess, this);
 	ProcessLocalRequests(); // send src requests to local server
 
 	uint32 factor;
@@ -408,6 +411,7 @@ void CDownloadQueue::Process()
 			cur_file->StopPausedFile(); //also drop sources for paused and stopped files
 	}
 
+	IoDiag::Record(IoDiag::DownloadRate, 0, this, m_datarate);
 	average_dr_hist.AddTail(TransferredData{datarateX, curTick});
 	m_datarateMS += datarateX;
 
