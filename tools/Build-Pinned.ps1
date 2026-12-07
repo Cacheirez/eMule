@@ -19,11 +19,13 @@ function Invoke-Step([string]$Name, [scriptblock]$Action) {
     Write-Output "COMPILED/CONFIGURED: $Name"
 }
 function Copy-Library([string]$Name, [string]$Destination) {
-    $matches = @(Get-ChildItem (Join-Path $logRoot 'dependencies') -Filter $Name -Recurse)
-    if ($matches.Count -ne 1) { throw "Se esperaba una biblioteca $Name; encontradas $($matches.Count)." }
+    $source = $libraryMap[$Name]
+    if (-not $source -or -not (Test-Path -LiteralPath $source -PathType Leaf)) {
+        throw "No existe el target $Name en su ruta declarada: $source"
+    }
     $target = Join-Path $repoRoot $Destination
     New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
-    Copy-Item -LiteralPath $matches[0].FullName -Destination $target
+    Copy-Item -LiteralPath $source -Destination $target
 }
 $buildPath = Join-Path $logRoot 'dependencies'
 $generatorPython = Join-Path $logRoot 'generator-venv/Scripts/python.exe'
@@ -34,22 +36,29 @@ Invoke-Step 'generator-dependencies' { & $generatorPython -m pip install -r "$PS
 & $generatorPython -m pip freeze | Set-Content "$logRoot/generator-packages.txt"
 Invoke-Step 'dependencies-configure' { & $cmake -S "$PSScriptRoot/dependencies" -B $buildPath -G 'Visual Studio 17 2022' -A x64 -T v141_xp -DCMAKE_POLICY_DEFAULT_CMP0091=NEW "-DPython3_EXECUTABLE=$generatorPython" "-DPYTHON_EXECUTABLE=$generatorPython" }
 Invoke-Step 'dependencies-build' { & $cmake --build $buildPath --config Release --parallel 4 }
+$libraryMap = @{}
+foreach ($line in Get-Content -LiteralPath "$buildPath/emule-libraries-Release.txt") {
+    $entry = $line -split '=', 2
+    if ($entry.Count -eq 2) { $libraryMap[$entry[0]] = $entry[1] }
+}
 Invoke-Step 'cryptopp-build' { & $msbuild "$repoRoot/cryptopp/cryptlib.vcxproj" /m:4 /t:Build /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v141_xp /p:DebugInformationFormat=ProgramDatabase /nologo /v:minimal }
 $crypto = Join-Path $repoRoot 'cryptopp/x64/Output/Release/cryptlib.lib'
 if (-not (Test-Path -LiteralPath $crypto)) { throw "Falta $crypto" }
 New-Item -ItemType Directory -Force "$repoRoot/cryptopp/x64/Release" | Out-Null
 Copy-Item -LiteralPath $crypto "$repoRoot/cryptopp/x64/Release/cryptlib.lib"
-Copy-Library 'id3lib.lib' 'id3lib/libprj/x64/Release/id3lib.lib'
-Copy-Library 'resizablelib.lib' 'resizablelib/x64/Release/resizablelib.lib'
-Copy-Library 'libminiupnpc.lib' 'miniupnpc/msvc/x64/Release/miniupnpc.lib'
-Copy-Library 'zs.lib' 'zlib/contrib/vstudio/vc/x64/Release/zlib.lib'
+Copy-Library 'id3lib' 'id3lib/libprj/x64/Release/id3lib.lib'
+Copy-Library 'resizablelib' 'resizablelib/x64/Release/resizablelib.lib'
+Copy-Library 'miniupnpc' 'miniupnpc/msvc/x64/Release/miniupnpc.lib'
+Copy-Library 'zlib' 'zlib/contrib/vstudio/vc/x64/Release/zlib.lib'
 Copy-Item -LiteralPath "$buildPath/zlib/zconf.h" "$repoRoot/zlib/zconf.h"
 
 # The unmodified app links one Mbed TLS archive; merge upstream static targets.
-$tlsInputs = @('mbedtls.lib','mbedx509.lib','tfpsacrypto.lib') | ForEach-Object {
-    $files = @(Get-ChildItem $buildPath -Filter $_ -Recurse)
-    if ($files.Count -ne 1) { throw "Se esperaba una biblioteca $_" }
-    '"' + $files[0].FullName + '"'
+$tlsInputs = @('mbedtls','mbedx509','tfpsacrypto') | ForEach-Object {
+    $source = $libraryMap[$_]
+    if (-not $source -or -not (Test-Path -LiteralPath $source -PathType Leaf)) {
+        throw "No existe el target TLS $_ en su ruta declarada: $source"
+    }
+    '"' + $source + '"'
 }
 $tlsOut = Join-Path $repoRoot 'mbedtls/visualc/vs2017/x64/Release/mbedtls.lib'
 New-Item -ItemType Directory -Force (Split-Path $tlsOut) | Out-Null

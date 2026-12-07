@@ -39,3 +39,14 @@ set(CMAKE_MFC_FLAG 1)
 file(GLOB resizable_files CONFIGURE_DEPENDS "${EMULE_ROOT}/resizablelib/*.cpp")
 add_library(resizablelib STATIC ${resizable_files})
 target_compile_definitions(resizablelib PRIVATE UNICODE _UNICODE)
+
+# Resolve actual target outputs; recursive filename searches can see intermediates.
+file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/emule-libraries-$<CONFIG>.txt" CONTENT
+"id3lib=$<TARGET_FILE:id3lib>
+resizablelib=$<TARGET_FILE:resizablelib>
+miniupnpc=$<TARGET_FILE:libminiupnpc-static>
+zlib=$<TARGET_FILE:zlibstatic>
+mbedtls=$<TARGET_FILE:mbedtls>
+mbedx509=$<TARGET_FILE:mbedx509>
+tfpsacrypto=$<TARGET_FILE:tfpsacrypto>
+")
