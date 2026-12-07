@@ -1,0 +1,52 @@
+name: Windows x64 baseline and diagnostics
+on:
+  push:
+    branches: [modernization/async-download-io]
+    paths: ['srchybrid/**', 'mbedtls/**', 'tools/**', '.github/workflows/windows-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: emule-windows-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  compile:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Record environment
+        run: |
+          New-Item -ItemType Directory -Force evidence/build | Out-Null
+          @{ image=$env:ImageVersion; os=$env:ImageOS; head=(git rev-parse HEAD); python=(python --version) } | ConvertTo-Json | Set-Content evidence/build/environment.json
+      - name: Install only missing v141 and MFC components
+        run: ./tools/Install-BuildPrerequisites.ps1
+      - name: Restore verified dependency sources
+        run: python tools/Restore-Dependencies.py
+      - name: Compile reference and instrumented application (no execution)
+        run: ./tools/Build-Pinned.ps1
+      - name: Preserve build logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-build-evidence
+          path: |
+            evidence/build/*.log
+            evidence/build/environment.json
+          retention-days: 7
+      - name: Preserve untested EXE and matching PDB
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: untested-windows-x64-baseline-candidate
+          path: |
+            evidence/build/baseline/*
+            evidence/build/candidate/*
+            tools/dependencies.lock.json
+          if-no-files-found: error
+          retention-days: 7
