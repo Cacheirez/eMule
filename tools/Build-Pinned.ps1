@@ -41,7 +41,7 @@ New-Item -ItemType Directory -Force "$repoRoot/cryptopp/x64/Release" | Out-Null
 Copy-Item -LiteralPath $crypto "$repoRoot/cryptopp/x64/Release/cryptlib.lib"
 Copy-Library 'id3lib.lib' 'id3lib/libprj/x64/Release/id3lib.lib'
 Copy-Library 'resizablelib.lib' 'resizablelib/x64/Release/resizablelib.lib'
-Copy-Library 'miniupnpc.lib' 'miniupnpc/msvc/x64/Release/miniupnpc.lib'
+Copy-Library 'libminiupnpc.lib' 'miniupnpc/msvc/x64/Release/miniupnpc.lib'
 Copy-Library 'zs.lib' 'zlib/contrib/vstudio/vc/x64/Release/zlib.lib'
 Copy-Item -LiteralPath "$buildPath/zlib/zconf.h" "$repoRoot/zlib/zconf.h"
 

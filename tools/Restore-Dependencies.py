@@ -18,6 +18,16 @@ def git(path, *args):
         raise RuntimeError(result.stderr[-1800:])
     return result.stdout.strip()
 
+def configure_id3lib(destination):
+    # MSVC v141 implements standard for-loop scopes. Keep xkeycheck enabled;
+    # remove the obsolete config setting instead of permitting keyword macros.
+    text = (destination / 'config.h.win32').read_text(encoding='ascii')
+    setting = '#define CXX_HAS_BUGGY_FOR_LOOPS 1'
+    if text.count(setting) != 1:
+        raise RuntimeError('Unexpected id3lib Win32 configuration')
+    text = text.replace(setting, '/* CXX_HAS_BUGGY_FOR_LOOPS: not applicable to MSVC v141 */')
+    (destination / 'config.h').write_text(text, encoding='ascii')
+
 def restore(dep):
     identity = dep.get('commit', dep.get('sha256'))
     destination = ROOT / dep['destination']
@@ -25,6 +35,8 @@ def restore(dep):
     if marker.exists():
         if marker.read_text().strip() != identity:
             raise RuntimeError(f'{destination}: pin differs; preserve and inspect manually')
+        if dep['name'] == 'id3lib':
+            configure_id3lib(destination)
         print(f"PRESENT {dep['name']} {identity}")
         return
     native_port = ROOT / 'mbedtls/tf-psa-crypto/include/mbedtls/threading_alt.h'
@@ -73,7 +85,7 @@ def restore(dep):
             text = text.replace(old, f'#define {definition}\n')
         config.write_text(text, encoding='utf-8')
     if dep['name'] == 'id3lib':
-        shutil.copyfile(destination / 'config.h.win32', destination / 'config.h')
+        configure_id3lib(destination)
     marker.write_text(identity + '\n')
     print(f"RESTORED {dep['name']} {dep['version']} {identity}")
 
