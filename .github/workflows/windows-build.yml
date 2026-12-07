@@ -38,6 +38,7 @@ jobs:
           name: windows-build-evidence
           path: |
             evidence/build/*.log
+            evidence/build/generator-packages.txt
             evidence/build/environment.json
           retention-days: 7
       - name: Preserve untested EXE and matching PDB

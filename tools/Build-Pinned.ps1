@@ -26,7 +26,13 @@ function Copy-Library([string]$Name, [string]$Destination) {
     Copy-Item -LiteralPath $matches[0].FullName -Destination $target
 }
 $buildPath = Join-Path $logRoot 'dependencies'
-Invoke-Step 'dependencies-configure' { & $cmake -S "$PSScriptRoot/dependencies" -B $buildPath -G 'Visual Studio 17 2022' -A x64 -T v141_xp -DCMAKE_POLICY_DEFAULT_CMP0091=NEW }
+$generatorPython = Join-Path $logRoot 'generator-venv/Scripts/python.exe'
+if (-not (Test-Path -LiteralPath $generatorPython)) {
+    Invoke-Step 'generator-venv' { & python -m venv "$logRoot/generator-venv" }
+}
+Invoke-Step 'generator-dependencies' { & $generatorPython -m pip install -r "$PSScriptRoot/dependencies/requirements-build.txt" }
+& $generatorPython -m pip freeze | Set-Content "$logRoot/generator-packages.txt"
+Invoke-Step 'dependencies-configure' { & $cmake -S "$PSScriptRoot/dependencies" -B $buildPath -G 'Visual Studio 17 2022' -A x64 -T v141_xp -DCMAKE_POLICY_DEFAULT_CMP0091=NEW "-DPython3_EXECUTABLE=$generatorPython" "-DPYTHON_EXECUTABLE=$generatorPython" }
 Invoke-Step 'dependencies-build' { & $cmake --build $buildPath --config Release --parallel 4 }
 Invoke-Step 'cryptopp-build' { & $msbuild "$repoRoot/cryptopp/cryptlib.vcxproj" /m:4 /t:Build /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v141_xp /p:DebugInformationFormat=ProgramDatabase /nologo /v:minimal }
 $crypto = Join-Path $repoRoot 'cryptopp/x64/Output/Release/cryptlib.lib'

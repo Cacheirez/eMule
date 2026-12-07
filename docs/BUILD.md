@@ -1,59 +1,95 @@
-# Compilación x64: procedimiento y bloqueo
+# Compilación x64 de referencia y diagnóstico
 
-Base: [`ac3d52e`](https://github.com/irwir/eMule/tree/ac3d52eafd88e9f6d9e0c2204c6dbead18db750b).
-La [publicación oficial](https://github.com/irwir/eMule/releases/tag/eMule_v0.72a-community)
-menciona Visual Studio 2026; el proyecto x64 versionado selecciona **v141_xp**
-y MFC estático. No retargetear a v143 por comodidad: sería otra referencia.
+Base intacta: `eMule_v0.72a-community`, `ac3d52eafd88e9f6d9e0c2204c6dbead18db750b`.
+La receta está preparada; **todavía NO hay una compilación integral acreditada**.
+No se ha ejecutado eMule ni pruebas reales.
 
-## Requisitos verificados en los ficheros de proyecto
+## Fuentes verificadas
 
-- C++/MSBuild, MASM, MFC del toolset seleccionado y toolset v141_xp.
-- Windows SDK: includes explícitos `10.0.26100.0`; conservar también los requisitos
-  XP del toolset. Su resolución conjunta aún no está probada.
-- Seis proyectos relativos a la raíz, todos ausentes en el clon de la etiqueta:
+El archivo oficial `eMule0.72a-Sources.zip` tiene SHA-256
+`7457d2b9b11c7800b79f29579854492ab04888ec55c37d78494cf7900f100f9a`.
+Su readme especifica las versiones siguientes. `emule.vcxproj`, `PartFile.cpp`,
+`PartFileWriteThread.cpp` y `Version.h` coinciden con el tag tras normalizar CRLF.
+El proyecto x64 usa `v141_xp` y MFC estático aunque el readme mencione VS 2026.
 
-| Biblioteca | Proyecto esperado por `srchybrid/emule.sln` |
-|---|---|
-| Crypto++ | `cryptopp/cryptlib.vcxproj` |
-| id3lib | `id3lib/libprj/id3lib.vcxproj` |
-| Mbed TLS | `mbedtls/visualc/VS2017/mbedTLS.vcxproj` |
-| miniupnpc | `miniupnpc/msvc/miniupnpc.vcxproj` |
-| ResizableLib | `ResizableLib/ResizableLib.vcxproj` |
-| zlib | `zlib/contrib/vstudio/vc/zlib.vcxproj` |
+| Biblioteca | Versión | Identidad fijada |
+|---|---|---|
+| Crypto++ | 8.9.0 | `843d74c7c97f9e19a615b8ff3c0ca06599ca501b` |
+| id3lib | 3.8.3 | tar SHA-256 `2749cc3c0cd7280b299518b1ddf5a5bcfe2d1100614519b68702230e26c7d079` |
+| Mbed TLS | 4.2.0 | `ece41aa84d7879d7e55c59e955a5884b541f7f3b` |
+| miniupnpc | 2.3.3 | `bf4215a7574f88aa55859db9db00e3ae58cf42d6` |
+| ResizableLib | 1.5.3 | `339ef7bac4928e9ccd8a530948cb7a4b6887d731` |
+| zlib | 1.3.2 | `da607da739fa6047df13e66a2af6b8bec7c2a498` |
 
-El árbol `mbedtls` del tag contiene solo una parte de cabeceras; no acredita la
-biblioteca completa. No hay `.gitmodules` ni lock de dependencias en esta base.
-**Pendiente:** localizar las revisiones compatibles, comprobar licencias, rutas,
-ABI/runtime y fijar cada SHA o archivo+SHA-256. No utilizar versiones actuales sin
-verificar ni declarar reproducible una receta con versiones indeterminadas.
+`tools/dependencies.lock.json` contiene URLs, licencias y commits de los cuatro
+submódulos TLS. La copia de id3lib servida por Debian coincide con el SHA-256 del
+original también publicado por Homebrew. Las respuestas HTML de SourceForge se
+rechazaron sin extraerlas; no se adoptó una versión diferente.
 
-## Procedimiento preparado (pendiente de validación integral)
+Estas versiones documentadas no acreditan por sí solas el build del mantenedor.
+Los proyectos de biblioteca esperados por la solución no vienen todos con las
+fuentes. Se conserva Crypto++ con su proyecto y se usan CMake upstream/adaptadores
+pequeños para las otras bibliotecas. El mismo conjunto debe enlazar base y candidato.
 
-Con dependencias restauradas en esas rutas y componentes instalados:
+## Preparación y compilación (pendiente de ejecución completa)
 
-```powershell
-git switch modernization/async-download-io
-.\tools\Build-Release.ps1 -VerifyOnly
-.\tools\Build-Release.ps1
-```
-
-El script no descarga ni instala, ni cambia el toolset. Importa
-`tools/ReleaseSymbols.props` mediante `ForceImportAfterCppProps` (punto de importación
-verificado en MSBuild v170): añade `/Zi` y `/DEBUG` a Release sin quitar sus
-optimizaciones. EXE y PDB esperados en `srchybrid/x64/Release`; todavía no generados.
-Conservar los PDB exactos de cada EXE, configuración y SHA de fuentes/dependencias.
-Para referencia limpia, compilar el tag en otro directorio con las mismas propiedades.
-
-Entorno observado: VS 2022 Community, MSVC 14.44.35207, SDK 22621 y 26100.
-Faltan MFC/v141_xp. El único intento de solución original termina con MSB3202
-antes del compilador; no se presenta como fallo C++ del juego.
-
-## Prueba independiente disponible
+Desde un checkout nuevo de la rama:
 
 ```powershell
-cmd /c tools\diagnostics\test-recorder.cmd
+# Requiere administrador solo si faltan componentes. No reinicia Windows.
+./tools/Install-BuildPrerequisites.ps1
+python tools/Restore-Dependencies.py
+./tools/Build-Release.ps1 -VerifyOnly
+./tools/Build-Release.ps1
 ```
 
-Solo requiere MSVC x64/SDK, no MFC. La ruta de VS Community está explícita en el
-script; adaptarla en otro entorno. Valida el registrador, **no compila eMule**.
-No se ha añadido un workflow que prometiera compilar sin dependencias fijadas.
+Requisitos: VS 2022, CMake (el de VS sirve), Python >=3.12, Git, SDK 10.0.26100,
+v141 x64/x86, ATL/MFC v141 y soporte XP. El script instala únicamente componentes
+que faltan, con identificadores oficiales, y se detiene si no está elevado o si
+el instalador requiere reinicio. No cambia políticas ni elude UAC.
+
+Restauración: los repositorios se descargan a `evidence/dependency-pins`, se
+comprueba el commit, y solo se copian a destinos nuevos/controlados. No se pisan
+carpetas desconocidas. `mbedtls/threading_alt.h` permanece exactamente como está
+versionado (SHA-256 `1079858599c6629b828cacd96b97e4584e4faad777eeae4ba3d9d13752826dcf`).
+Se activan `MBEDTLS_THREADING_C/ALT` para la API de callbacks que ya utiliza eMule.
+No se deshabilitan comprobaciones criptográficas ni se sustituyen protocolos.
+
+Compilación: las dependencias son estáticas `/MT`; Release conserva optimizaciones
+y añade `/Zi`/PDB. CMake genera proyectos v141_xp; Crypto++ conserva MASM. Los tres
+archivos TLS estáticos se agrupan con `lib.exe` para el único archive que espera
+el enlace de eMule. La receta no modifica las funciones de las bibliotecas.
+Los resultados de CMake se colocan en las rutas de `.lib` esperadas por la base.
+
+`Build-Pinned.ps1` exporta el tag intacto a `evidence/baseline`, crea junctions a
+las mismas dependencias y compila directamente ambos `emule.vcxproj`, evitando
+las referencias a proyectos externos ausentes de la solución. No ejecuta los EXE.
+Cualquier fallo se conserva con log; no se considera resuelta la compilación.
+Resultados previstos: `evidence/build/{baseline,candidate}/{emule.exe,emule.pdb,hashes.json}`.
+
+## GitHub Actions
+
+[Workflow](https://github.com/Cacheirez/eMule/blob/modernization/async-download-io/.github/workflows/windows-build.yml):
+`windows-2022`, acciones oficiales fijadas por SHA, permisos de contenido de solo
+lectura, máximo 45 minutos. Instala componentes, restaura fuentes y compila ambas
+variantes. No ejecuta eMule, pruebas de descarga ni escenarios de disco. Guarda
+logs y EXE/PDB **sin validar** durante siete días; no crea una release.
+La versión de imagen/HEAD queda en `environment.json`; las imágenes alojadas
+cambian, por lo que fijar fuentes no equivale a reproducibilidad binaria bit a bit.
+
+## Evidencia local y recuperación
+
+VS 2022 Community 17.14.37012.4, MSVC 14.44.35207 y SDK 22621/26100 presentes.
+El intento inicial de solución falló con MSB3202 (sin bibliotecas). La modificación
+posterior del instalador devolvió 5007; `dd_installer_20261207203334.log` especifica
+que quiet/passive debe arrancar elevado. No se repitió la misma orden ni se
+cambiaron protecciones.
+
+La restauración local copió Crypto++ e id3lib y dejó TLS parcial al intentar
+seguir un enlace de ejemplos (WinError 5). Se preserva todo, sin dar restauración
+completa. El script ahora conserva enlaces sin dereferenciarlos. Para compilar,
+preferir checkout nuevo/ruta corta o CI; no borrar automáticamente el árbol parcial.
+Git para rutas largas se activa por orden, sin cambiar el registro de Windows.
+
+Prueba nativa del registrador ya acreditada en la sesión previa:
+`cmd /c tools/diagnostics/test-recorder.cmd`. No equivale al build de eMule.

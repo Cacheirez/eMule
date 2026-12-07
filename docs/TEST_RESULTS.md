@@ -3,7 +3,7 @@
 Base inalterada: `ac3d52eafd88e9f6d9e0c2204c6dbead18db750b`.
 Rama de trabajo: `modernization/async-download-io`. Fases 0–1 parciales.
 Implementación publicada: `0ed9c16`, [PR #1 en borrador](https://github.com/Cacheirez/eMule/pull/1)
-contra `v0.72a`; sin fusionar. No hay un workflow nuevo de compilación integral.
+contra `v0.72a`; sin fusionar. Se ha publicado un workflow de compilación integral; aún no hay ejecución acreditada.
 
 | Comprobación | Resultado | Evidencia / limitación |
 |---|---|---|
@@ -30,3 +30,17 @@ ignorados; `evidence/README.md` conserva la receta y resultados mínimos.
 No se ha confirmado la causa de la congelación ni acreditado respuesta <100 ms,
 ausencia de pausas >500 ms, igualdad de throughput o ausencia de corrupción.
 La prueba del registrador no equivale a validación multihilo del motor.
+
+## Continuación autónoma autorizada
+
+- PASS de identidad: seis versiones fijadas y fuentes recuperadas; tar original
+  de id3lib verificado por SHA-256. Submódulos TLS comprobados tras usar Git con
+  soporte de rutas largas por orden. No se declara restauración local completa.
+- PASS de sintaxis: scripts PowerShell nuevos, Python de restauración y lock JSON.
+- BLOQUEADO local: Installer exit 5007, log de falta de elevación. No es fallo de eMule.
+- PENDIENTE: compilación en Actions. Tras push y activación explícita de la política
+  por API, no se ha observado aún ningún run ni workflow registrado. La política
+  informa enabled=true; esto no acredita que el fork ejecute workflows.
+- PRESERVADO: TLS local parcialmente restaurado; WinError 5 al seguir un enlace
+  de ejemplos. Se mantiene la cabecera nativa intacta; no se borran archivos.
+- NO EJECUTADO: eMule, descargas, escenarios HDD/NVMe y pruebas de fallos reales.
