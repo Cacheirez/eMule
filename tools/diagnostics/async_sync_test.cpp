@@ -113,7 +113,8 @@ int wmain(int argc, wchar_t** argv) {
         AsyncFileSync::Service service(controlledFlush);
         AsyncFileSync::Periodic periodic;
         DWORD dirty = 0xfffff000u, error = 0;
-        check(periodic.Start(service, file, dirty, static_cast<DWORD>(0xfffff000ULL + 31000ULL), error), "timer-wraparound");
+        // Independent expected post-wrap tick: 31000 - 4096 = 26904.
+        check(periodic.Start(service, file, dirty, 26904u, error), "timer-wraparound");
         check(service.Stop() == 0 && periodic.Poll(dirty) == 0, "wraparound-request-completes");
     }
     {
