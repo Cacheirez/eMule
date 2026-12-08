@@ -15,3 +15,14 @@
 
 Logs, EXE, PDB, dump, binario del anillo y CSV son locales, ignorados por Git.
 No hay capturas reales de eMule. Consultar `docs/TEST_RESULTS.md`.
+
+## Compilación completa comprobada
+
+- Run `47963037917`, fuentes `ac1a688`: PASS de ambas variantes x64 Release/PDB.
+- `artifact-verification-47963037917.json`: SHA-256, tamaños y GUID/age EXE/PDB.
+- `ci-47963037917-binaries` y `ci-47963037917-logs`: artefactos descargados sin ejecutar.
+- `emule-diagnostico-x64-ac1a688.zip`: paquete de diagnóstico con fuentes/licencias;
+  CRC, cuatro hashes de binarios y once hashes de fuentes PASS.
+- `reference-official/eMule0.72a_x64.zip`: referencia oficial independiente verificada.
+- Relevo compacto y hashes: `docs/BUILD_ARTIFACTS.md`. Primera prueba real pendiente
+  de autorización; no se ha arrancado ninguna versión de eMule.

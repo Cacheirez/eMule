@@ -2,21 +2,23 @@
 
 ## Siguiente tarea única
 
-**F0-BUILD — EN CURSO, autorizado:** completar compilación Windows x64 de la
-referencia reconstruida y candidato con dependencias fijadas. El run `47910647252`
-compiló las seis bibliotecas y el bundle TLS; la aplicación original detectó tres
-incompatibilidades de API TLS. Integrar y compilar el puente Unicode/SHA-1 común,
-manteniendo el tag y el ZIP oficial independientes e intactos. No ejecutar eMule;
-detenerse antes de pruebas reales según la autorización del 07-12-2026.
+**F1-SMOKE — PENDIENTE DE AUTORIZACIÓN PARA PRUEBA REAL:** preparar un perfil/VM
+aislado y comprobar primer arranque, rutas de configuración/Temp/Incoming y el
+puente TLS con archivos sintéticos Unicode/PEM/DER/errores. No arrancar eMule ni
+iniciar descargas sin esa autorización: se ha alcanzado la parada pedida por Miguel.
+F0-BUILD está COMPLETADO TÉCNICAMENTE: CI `47963037917`, fuente `ac1a688`, ambas
+variantes x64 Release con PDB emparejados. Tag y ZIP oficial intactos. Relevo y
+hashes en `docs/BUILD_ARTIFACTS.md`; el PASS de compilación no es aceptación real.
 
-## Estado a 7 de diciembre de 2026
+## Estado a 8 de diciembre de 2026
 
 | Bloque | Estado | Resultado / dependencia |
 |---|---|---|
-| F0-BASE | COMPLETADO local | Etiqueta 0.72a y rama de desarrollo; original intacto |
-| F0-BUILD | EN CURSO | Seis versiones fijadas; pipeline Windows preparado, pendiente de primera ejecución |
+| F0-BASE | COMPLETADO | Tag, rama de desarrollo y binario oficial independiente conservados |
+| F0-BUILD | COMPLETADO TÉCNICO | CI verde, seis dependencias fijadas, puente TLS y EXE/PDB de ambas variantes |
 | F1-STATIC | COMPLETADO focalizado | Cadena GUI, IOCP, persistencia, hashes y caché; comparación 0.60d/0.70a/0.70b/0.72a |
-| F1-INSTRUMENT | PARCIAL | Registrador nativo probado; integración MFC pendiente de F0-BUILD |
+| F1-INSTRUMENT | INTEGRADO Y COMPILADO | Registrador nativo probado y símbolos presentes; funcionamiento/medidas reales pendientes |
+| F1-SMOKE | PENDIENTE DE AUTORIZACIÓN | Primer arranque aislado y pruebas funcionales del puente TLS |
 | F1-REPRO | PENDIENTE | Capturas sintéticas HDD/NVMe y medición real; depende de binarios comparables |
 | F2-FIX | PROPUESTO | Primera barrera de sincronización asíncrona si las mediciones lo justifican |
 | F3-OPTIMIZE | PROPUESTO | Agrupación, límites y control de flujo según medidas |
@@ -31,16 +33,18 @@ modificado el checkout de OpenFodder ni el clon del usuario.
 
 ## Próximos pasos ordenados
 
-1. **F0-BUILD — AUTORIZADO:** fijar origen/revisión/licencia de dependencias y compilar
-   base e instrumentación con el mismo toolchain; instalación autorizada. Resultado: EXE/PDB coincidentes y manifiesto de hashes.
-2. **F1-REPRO — PENDIENTE DE INTERVENCIÓN:** una descarga y luego varias en HDD/NVMe, con mismas
-   opciones/datos y capturas. Resultado: pila del bloqueo y tiempos correlacionados.
-3. **F1-CLOSE — AUTORIZADO:** completar medición de memoria, cola y latencia de entrada,
-   cuantificar coste del diagnóstico y clasificar las causas. Depende de 1–2.
+1. **F1-SMOKE — REQUIERE AUTORIZACIÓN:** primer arranque y puente TLS con fixtures
+   públicos/sintéticos en entorno aislado. Resultado: rutas verificadas, parseo y
+   errores comprobados. Depende de preparar ese entorno, sin datos reales.
+2. **F1-REPRO — PROPUESTO, EJECUCIÓN REQUIERE AUTORIZACIÓN:** descarga única y múltiple
+   en HDD/NVMe. Comparar oficial, referencia reconstruida y candidato; obtener pilas,
+   latencia, memoria y throughput. Depende del smoke y almacenamiento de prueba.
+3. **F1-CLOSE — AUTORIZADO PARA ANÁLISIS:** clasificar causas y coste del diagnóstico
+   usando evidencia real. Depende de las capturas; no inventar resultados.
 4. **F2-FIX — PROPUESTO:** diseñar la corrección mínima del cuello confirmado y revisar
    garantías de persistencia/cierre antes de implementarla.
 
-Autorización vigente: continuar preparación, compilación y verificaciones técnicas
-sin pedir aprobación de proyecto. La siguiente parada debe ser antes de pruebas
-reales de eMule; un bloqueo de plataforma que no tenga alternativa segura también
-requiere intervención. Fases 0–1 aún no terminadas; no se declara causa real.
+Autorización del 07-12-2026: preparación, compilación y verificaciones técnicas
+autónomas hasta necesitar una prueba real. Ese límite se ha alcanzado. Fase 0
+cerrada técnicamente; fase 1 parcial y en espera de intervención. No se ha
+confirmado la causa ni corregido todavía la congelación. PR #1 en borrador, sin fusionar.

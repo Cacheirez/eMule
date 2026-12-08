@@ -1,7 +1,8 @@
 # Compilación x64 de referencia y diagnóstico
 
 Base intacta: `eMule_v0.72a-community`, `ac3d52eafd88e9f6d9e0c2204c6dbead18db750b`.
-La receta está preparada; **todavía NO hay una compilación integral acreditada**.
+**Compilación integral PASS** en [CI 47963037917](https://github.com/Cacheirez/eMule/actions/runs/47963037917),
+fuentes `ac1a688`. Ambas variantes x64 Release generan EXE/PDB emparejados.
 No se ha ejecutado eMule ni pruebas reales.
 
 ## Compatibilidad TLS requerida por el tag
@@ -22,8 +23,9 @@ versión fijada. No se sustituye el algoritmo ni se elimina una comprobación.
 
 El header se inyecta por propiedades MSBuild a ambas variantes. Esta es una
 **referencia reconstruida con un puerto de dependencias**, no una reproducción
-bit a bit del binario oficial. Compilación y pruebas de Unicode/PEM/DER/errores
-del puente permanecen pendientes; compilarlo no acredita equivalencia funcional.
+bit a bit del binario oficial. La compilación del puente pasa; sus pruebas de
+Unicode/PEM/DER/errores permanecen pendientes de autorización para ejecución real.
+Compilarlo no acredita equivalencia funcional.
 El ZIP x64 oficial se conserva separadamente, sin ejecutar, con SHA-256
 `8035b94e90e07510e73d64d25b290b2e1429bbbb887709b06ad4268a80777d0e`,
 para mantener una referencia binaria independiente para las comparativas reales.
@@ -58,7 +60,7 @@ En la config Win32 de id3lib solo se retira `CXX_HAS_BUGGY_FOR_LOOPS`, ajuste pa
 compiladores antiguos que redefine `for`; MSVC v141 ya tiene el alcance estándar.
 No se permite macroizar palabras clave ni se desactivan xkeycheck/asserts.
 
-## Preparación y compilación (pendiente de ejecución completa)
+## Preparación y compilación (verificada en CI)
 
 Desde un checkout nuevo de la rama:
 
@@ -94,7 +96,8 @@ Los resultados de CMake se colocan en las rutas de `.lib` esperadas por la base.
 las mismas dependencias y compila directamente ambos `emule.vcxproj`, evitando
 las referencias a proyectos externos ausentes de la solución. No ejecuta los EXE.
 Cualquier fallo se conserva con log; no se considera resuelta la compilación.
-Resultados previstos: `evidence/build/{baseline,candidate}/{emule.exe,emule.pdb,hashes.json}`.
+Resultados generados en CI: `evidence/build/{baseline,candidate}/{emule.exe,emule.pdb,hashes.json}`.
+El paquete local conserva además fuentes completas y licencias: véase `BUILD_ARTIFACTS.md`.
 
 ## GitHub Actions
 

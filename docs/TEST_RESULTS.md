@@ -1,70 +1,61 @@
-# Pruebas y estado — 7 de diciembre de 2026
+# Pruebas y estado — 8 de diciembre de 2026
 
-Base inalterada: `ac3d52eafd88e9f6d9e0c2204c6dbead18db750b`.
-Rama de trabajo: `modernization/async-download-io`. Fases 0–1 parciales.
-Implementación publicada: `0ed9c16`, [PR #1 en borrador](https://github.com/Cacheirez/eMule/pull/1)
-contra `v0.72a`; sin fusionar. Se ha publicado un workflow de compilación integral; aún no hay ejecución acreditada.
+Base intacta: `ac3d52eafd88e9f6d9e0c2204c6dbead18db750b`.
+Rama: `modernization/async-download-io`; [PR #1](https://github.com/Cacheirez/eMule/pull/1)
+en borrador, sin fusionar y contra `v0.72a`.
 
-| Comprobación | Resultado | Evidencia / limitación |
+**Fase 0 completada técnicamente; fase 1 parcial.** Se ha alcanzado la parada
+solicitada antes de la primera prueba real de eMule.
+
+## Resultado vigente
+
+[CI 47963037917](https://github.com/Cacheirez/eMule/actions/runs/47963037917): PASS
+sobre `ac1a688`, 13 min 5 s. Imagen Windows-2022 `20261129.381.1`, MSVC
+19.16.27054, v141_xp, SDK 10.0.26100.0, Python 3.12.10. No ejecuta eMule.
+
+| Comprobación | Resultado | Límite / evidencia |
 |---|---|---|
-| Etiqueta/HEAD y versiones históricas | PASS | Referencias 0.60d, 0.70a, 0.70b, 0.72a recuperadas; análisis focalizado |
-| Build original x64 Release | BLOQUEADO | MSBuild exit 1, MSB3202: seis proyectos externos ausentes; `evidence/baseline-build.log` |
-| Preflight del procedimiento | PASS (detección), entorno BLOQUEADO | Exit 2; además faltan MFC y v141_xp. No se recompiló idénticamente |
-| Registrador nativo x64 / MSVC 14.44 | PASS | `/std:c++14 /W4 /WX /O2 /Zi /DEBUG`, dos unidades; 4 productores × 20000 eventos, wrap, ranura ocupada descartada, excepciones, estado compartido y LastError |
-| Registrador desactivado | PASS | Secuencia permanece cero, LastError conservado |
-| Conteo payload | PASS aislado | Alta/baja de 4096 bytes; integración con buffers reales PENDIENTE |
-| Decodificador | PASS | 8192 eventos del test; ordenación, ranura ocupada omitida, longitud/layout inválidos rechazados |
-| Sonda GUI | PASS de sintaxis; medición PENDIENTE | No se ha usado contra una ventana real |
-| Generador sintético | PASS | Dos archivos de 1 MiB, SHA-256 comprobado independientemente y rechazo de directorio existente |
-| Python / propiedades de símbolos | PASS de sintaxis/XML | Importación real en la solución eMule PENDIENTE |
-| Integración de instrumentación en eMule | PENDIENTE | No hay EXE/PDB de aplicación por el bloqueo de build |
-| Rendimiento/latencia/memoria HDD–NVMe | PENDIENTE | Sin medidas de descarga ni aceptación de umbrales |
-| MD4/AICH/ICH, .part/.met, eD2k/Kad | PENDIENTE | No se cambian algoritmos/protocolos; falta regresión dinámica |
-| Disco lleno/error/desconexión/cancelación/cierre/recuperación | PENDIENTE | Fase 4, solo directorios/VHD/medios de prueba; no ejecutado |
+| Seis dependencias fijadas | PASS de identidad y compilación | Commits/SHA-256 y cuatro submódulos TLS en el lock |
+| Referencia reconstruida y candidato Release x64 | PASS de compilación | EXE y PDB de ambos; misma configuración y puente TLS |
+| Identidad EXE/PDB | PASS estático | PE32+ x64; GUID/age de CodeView coinciden con el stream de información del PDB |
+| Símbolos de instrumentación | PASS estático | Namespace diagnóstico en el PDB candidato; ausente del reconstruido |
+| Paquete de diagnóstico | PASS de integridad | CRC, SHA-256 de cuatro binarios y once archivos de fuentes; licencias conservadas |
+| ZIP oficial independiente | PASS de identidad | SHA-256 contrastado; conservado sin ejecutar |
+| Registrador nativo aislado | PASS | MSVC 14.44, C++14, /W4 /WX /O2 /Zi /DEBUG; cuatro productores × 20000 eventos, wrap, descarte de ranura ocupada, excepciones, estado compartido y LastError |
+| Registrador desactivado | PASS aislado | Cero eventos y LastError conservado |
+| Contador de payload | PASS aislado | Alta/baja de 4096 bytes; integración/métrica real pendientes |
+| Decodificador | PASS aislado | 8192 muestras; ordenación, exclusión de ranura ocupada y rechazo de longitud/tipo inválidos |
+| Generador sintético | PASS aislado | Dos archivos de 1 MiB, SHA-256 independiente, directorio existente rechazado |
+| Sonda GUI | PASS de sintaxis | Sin medición de ventana real |
+| Puente TLS Windows | PASS de compilación | Sintaxis y PCH comprobados localmente; integrado y enlazado en CI; Unicode/PEM/DER/errores funcionales pendientes |
+| Rendimiento, latencia y memoria HDD/NVMe | PENDIENTE | No hay medidas de descarga ni aceptación de umbrales |
+| MD4/AICH/ICH, .part/.met y eD2k/Kad | PENDIENTE de regresión dinámica | Algoritmos y protocolos no se modifican por este bloque |
+| Disco lleno/error/desconexión/cancelación/cierre/recuperación | PENDIENTE | Sin pruebas sobre almacenamiento ni descargas reales |
 
-El registrador ocupa 720896 bytes de anillo, más contadores. Test QPC: 10000000 Hz;
-esa frecuencia es del entorno de prueba, no debe suponerse para otros equipos.
-Una colisión fue forzada y descartada. Los binarios/CSV/logs quedan locales e
-ignorados; `evidence/README.md` conserva la receta y resultados mínimos.
+Hashes, tamaños, PDB GUID y recuperación: [BUILD_ARTIFACTS.md](BUILD_ARTIFACTS.md).
+El anillo ocupa 720896 bytes más contadores. El test nativo observó QPC 10000000 Hz;
+no suponer esa frecuencia en otros equipos. La colisión del test se forzó una vez.
 
-No se ha confirmado la causa de la congelación ni acreditado respuesta <100 ms,
-ausencia de pausas >500 ms, igualdad de throughput o ausencia de corrupción.
-La prueba del registrador no equivale a validación multihilo del motor.
+## Historial mínimo de bloqueos resueltos
 
-## Continuación autónoma autorizada
+| Evidencia | Observado | Resolución |
+|---|---|---|
+| Build local inicial | MSB3202, proyectos externos ausentes | Fuentes fijadas y receta propia de bibliotecas; aplicación original exportada del tag |
+| Installer local | Exit 5007, quiet/passive sin elevación | No se repite ni se elude UAC; compilación realizada en runner CI |
+| Restauración local TLS | WinError 5 al seguir enlace de ejemplos | Árbol parcial preservado; copia posterior conserva enlaces; restauración limpia en CI PASS |
+| CI 47904514921 / 1eb2494 | Fuentes TLS generadas ausentes | GEN_FILES=ON y generadores upstream en venv |
+| CI 47904739442 / 13b0a66 | Receta atrasada | Cancelada para no repetir fallo conocido |
+| CI 47906328530 / d81646e | id3lib macroizaba `for` | Retirado CXX_HAS_BUGGY_FOR_LOOPS; xkeycheck/asserts permanecen activos |
+| CI 47908535045 / 45db480 | Localización de tfpsacrypto.lib | TARGET_FILE de CMake sustituye búsquedas por nombre |
+| CI 47910647252 / ab97d16 | Tres errores de API TLS en el tag original | Puente de rutas Unicode y declaración exacta del SHA-1 existente; tag sin modificar |
 
-- PASS de identidad: seis versiones fijadas y fuentes recuperadas; tar original
-  de id3lib verificado por SHA-256. Submódulos TLS comprobados tras usar Git con
-  soporte de rutas largas por orden. No se declara restauración local completa.
-- PASS de sintaxis: scripts PowerShell nuevos, Python de restauración y lock JSON.
-- BLOQUEADO local: Installer exit 5007, log de falta de elevación. No es fallo de eMule.
-- CI `47904514921` / `1eb2494`: instalación de componentes y restauración completa
-  PASS; configuración CMake FAIL por fuentes TLS generadas ausentes. La receta
-  fijaba incorrectamente `GEN_FILES=OFF`. Se corrige con generadores upstream,
-  Jinja2/jsonschema en venv y bcrypt según el enlace declarado por TF-PSA-Crypto.
-- CI `47904739442` / `13b0a66`: cancelado al conocer que aún usaba la receta antigua,
-  para evitar repetir el fallo.
-- CI `47906328530` / `d81646e`: configuración y generación TLS PASS; bibliotecas
-  TLS/TF-PSA-Crypto, miniupnpc, zlib y ResizableLib compiladas con MSVC 19.16.27054.
-  FAIL de id3lib: su config Win32 activaba el antiguo macro `for`. Se retira solo
-  `CXX_HAS_BUGGY_FOR_LOOPS`; xkeycheck y comprobaciones de id3lib siguen activas.
-- Preflight de id3lib corregido: PASS `/Zs`, MSVC local v143, C++14 y definiciones
-  Win32 de la receta. No es validación v141 ni prueba funcional de etiquetas.
-- CI `47908535045` / `45db480`: en curso para comprobar todas las bibliotecas y la
-  aplicación con v141_xp. EXE/PDB de eMule todavía PENDIENTES.
-- PRESERVADO: TLS local parcialmente restaurado; WinError 5 al seguir un enlace
-  de ejemplos. Se mantiene la cabecera nativa intacta; no se borran archivos.
-- NO EJECUTADO: eMule, descargas, escenarios HDD/NVMe y pruebas de fallos reales.
+El entorno local sigue sin MFC/v141_xp por falta de elevación; esto no impide
+recuperar la compilación validada en CI. Logs, ZIP y resultados generados se
+conservan localmente e ignorados. La referencia reconstruida incluye el puerto
+de dependencias: no se presenta como binario oficial ni equivalencia funcional.
 
-## Continuación del 8 de diciembre de 2026
-
-- CI `47908535045` / `45db480`: las seis bibliotecas compilan. FAIL de receta al
-  localizar tfpsacrypto.lib; se pasa a rutas TARGET_FILE generadas por CMake.
-- CI `47910647252` / `ab97d16`: seis bibliotecas y bundle TLS PASS. FAIL de la
-  aplicación original por tres incompatibilidades de API TLS (rutas Unicode y
-  declaración SHA-1). Ningún error de la instrumentación fue todavía alcanzado.
-- Preparado puente Unicode que delega en los parseadores originales y declara
-  el SHA-1 ya existente. PASS de sintaxis con MSVC v143; compilación v141 y pruebas
-  funcionales PENDIENTES. No se silencian warnings ni se cambia el algoritmo.
-- PASS de referencia independiente: ZIP x64 oficial verificado por SHA-256,
-  conservado en `evidence/reference-official`; sin ejecutar.
+**No se ha arrancado ninguna versión de eMule.** No se ha confirmado la causa de
+la congelación, respuesta <100 ms, ausencia de pausas >500 ms, igualdad de
+throughput ni ausencia de corrupción. Compilación y pruebas aisladas no acreditan
+aceptación real. La siguiente tarea única está en ROADMAP.md y requiere autorizar
+el primer arranque/prueba funcional en entorno aislado.
