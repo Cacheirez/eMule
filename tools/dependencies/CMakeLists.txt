@@ -48,6 +48,11 @@ target_link_libraries(emule_tls_windows_compat PRIVATE MbedTLS::mbedtls)
 target_include_directories(emule_tls_windows_compat PRIVATE
   "${EMULE_ROOT}/mbedtls/tf-psa-crypto/drivers/builtin/include")
 
+# Explicit target: build/run only for the authorised isolated functional check.
+add_executable(emule_tls_file_test EXCLUDE_FROM_ALL ../diagnostics/tls_file_test.cpp)
+target_link_libraries(emule_tls_file_test PRIVATE emule_tls_windows_compat MbedTLS::mbedtls bcrypt)
+target_compile_features(emule_tls_file_test PRIVATE cxx_std_14)
+
 # Resolve actual target outputs; recursive filename searches can see intermediates.
 file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/emule-libraries-$<CONFIG>.txt" CONTENT
 "id3lib=$<TARGET_FILE:id3lib>

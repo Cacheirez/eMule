@@ -1,0 +1,106 @@
+# Only an ephemeral GitHub-hosted Windows machine; never the user's profile.
+$ErrorActionPreference = 'Stop'
+if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
+    throw 'Este script solo admite un runner efímero alojado por GitHub.'
+}
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$out = Join-Path $root 'evidence/build/smoke'
+if (Test-Path -LiteralPath $out) { throw 'Conservar el resultado existente; no sobrescribir.' }
+New-Item -ItemType Directory -Path $out | Out-Null
+$openssl = 'C:/Program Files/Git/usr/bin/openssl.exe'
+if (-not (Test-Path -LiteralPath $openssl)) { throw 'Falta OpenSSL del Git instalado en el runner.' }
+$fixtures = Join-Path $out 'fixtures'
+New-Item -ItemType Directory -Path $fixtures | Out-Null
+function OpenSsl([string[]]$Arguments) {
+    & $openssl @Arguments 2>> "$out/fixture-generation.log"
+    if ($LASTEXITCODE) { throw 'Error generando fixture sintético TLS.' }
+}
+OpenSsl @('req','-x509','-newkey','rsa:2048','-nodes','-keyout',"$fixtures/key.pem",'-out',"$fixtures/cert.pem",'-days','1','-subj','/CN=emule-isolated.invalid')
+OpenSsl @('x509','-in',"$fixtures/cert.pem",'-outform','DER','-out',"$fixtures/cert.der")
+OpenSsl @('pkey','-in',"$fixtures/key.pem",'-outform','DER','-out',"$fixtures/key.der")
+OpenSsl @('pkcs8','-topk8','-in',"$fixtures/key.pem",'-out',"$fixtures/encrypted.pem",'-v2','aes-256-cbc','-v2prf','hmacWithSHA256','-passout','pass:lab-only')
+[IO.File]::WriteAllBytes("$fixtures/empty", [byte[]]@())
+[IO.File]::WriteAllText("$fixtures/invalid", 'synthetic-invalid-file')
+$unicode = Join-Path $fixtures ([string][char]0xe1 + [char]0x6f22 + [char]0x5b57)
+New-Item -ItemType Directory -Path $unicode | Out-Null
+Get-ChildItem -LiteralPath $fixtures -File | Copy-Item -Destination $unicode
+$cmake = (Get-Command cmake -ErrorAction Stop).Source
+& $cmake --build "$root/evidence/build/dependencies" --config Release --target emule_tls_file_test --parallel 4 *> "$out/tls-build.log"
+if ($LASTEXITCODE) { Get-Content "$out/tls-build.log" -Tail 25; throw 'No compiló el test TLS.' }
+& "$root/evidence/build/dependencies/Release/emule_tls_file_test.exe" $fixtures *> "$out/tls-test.log"
+if ($LASTEXITCODE) { Get-Content "$out/tls-test.log" -Tail 45; throw 'Falló la prueba funcional TLS.' }
+Get-Content "$out/tls-test.log" -Tail 3
+
+# The forced directory setting is made ONLY in this disposable runner account.
+$reg = 'HKCU:/Software/eMule'
+if (Test-Path $reg) { throw 'El runner ya contiene un perfil eMule; no usarlo.' }
+New-Item -Path $reg -Force | Out-Null
+New-ItemProperty -Path $reg -Name UsePublicUserDirectories -Value 2 -PropertyType DWord | Out-Null
+Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class SmokeWindow {
+ [DllImport("user32.dll", SetLastError=true)] public static extern IntPtr SendMessageTimeout(IntPtr w,uint m,UIntPtr p,IntPtr l,uint flags,uint timeout,out UIntPtr result);
+}
+'@
+$results = @()
+foreach ($mode in @('baseline','candidate-off','candidate-on')) {
+    $dir = Join-Path $out $mode
+    New-Item -ItemType Directory -Path "$dir/config","$dir/Temp","$dir/Incoming" | Out-Null
+    $variant = if ($mode -eq 'baseline') {'baseline'} else {'candidate'}
+    $exe = Join-Path $dir 'emule.exe'
+    Copy-Item -LiteralPath "$root/evidence/build/$variant/emule.exe" -Destination $exe
+    $ini = @"
+[eMule]
+AppVersion=0.72a
+Nick=IsolatedSyntheticSmoke
+IncomingDir=$dir\Incoming
+TempDir=$dir\Temp
+Autoconnect=0
+AutoStart=0
+Splashscreen=0
+ConfirmExit=0
+UpdateNotifyTestClient=0
+NetworkKademlia=0
+NetworkED2K=0
+Port=55862
+UDPPort=0
+ServerUDPPort=0
+OpenPortsOnStartUp=0
+[UPnP]
+EnableUPnP=0
+"@
+    [IO.File]::WriteAllText("$dir/config/preferences.ini", $ini, [Text.Encoding]::Unicode)
+    foreach ($direction in @('Inbound','Outbound')) {
+        New-NetFirewallRule -DisplayName "eMule isolated $mode $direction" -Direction $direction -Program $exe -Action Block -Enabled True -Profile Any | Out-Null
+    }
+    if ((Get-Service MpsSvc).Status -ne 'Running' -or (Get-NetFirewallProfile | Where-Object { -not $_.Enabled })) { throw 'Firewall inactivo; no arrancar.' }
+    $env:EMULE_IO_DIAG = if ($mode -eq 'candidate-on') {'1'} else {'0'}
+    $process = Start-Process -FilePath $exe -WorkingDirectory $dir -WindowStyle Hidden -PassThru
+    try {
+        $deadline = [DateTime]::UtcNow.AddSeconds(40)
+        do {
+            Start-Sleep -Milliseconds 250
+            $process.Refresh()
+            if ($process.HasExited) { throw "$mode terminó antes de mostrar ventana: $($process.ExitCode)" }
+        } until ($process.MainWindowHandle -ne [IntPtr]::Zero -or [DateTime]::UtcNow -gt $deadline)
+        if ($process.MainWindowHandle -eq [IntPtr]::Zero) { throw "$mode no tiene ventana principal" }
+        & "$PSScriptRoot/Measure-UiLatency.ps1" -ProcessId $process.Id -CsvPath "$dir/ui.csv" -Samples 12
+        $samples = @(Import-Csv "$dir/ui.csv")
+        if ($samples.Count -ne 12 -or ($samples | Where-Object responded -ne 'True')) { throw "${mode}: ventana sin respuesta" }
+        $reply = [UIntPtr]::Zero
+        $sent = [SmokeWindow]::SendMessageTimeout($process.MainWindowHandle, 0x10, [UIntPtr]::Zero, [IntPtr]::Zero, 3, 5000, [ref]$reply)
+        if ($sent -eq [IntPtr]::Zero -or -not $process.WaitForExit(30000)) { throw "$mode no cerró limpiamente" }
+        if ($process.ExitCode -ne 0) { throw "$mode código de cierre $($process.ExitCode)" }
+        $saved = [IO.File]::ReadAllText("$dir/config/preferences.ini")
+        if ($saved -notmatch [regex]::Escape("$dir\Incoming") -or $saved -notmatch [regex]::Escape("$dir\Temp")) { throw 'Las rutas guardadas no coinciden con el aislamiento.' }
+        if (-not (Test-Path "$dir/config/preferences.dat")) { throw 'Falta evidencia de escritura en config aislado.' }
+        if (Get-ChildItem "$dir/Temp","$dir/Incoming" -File -Recurse) { throw 'Aparecen archivos de descarga inesperados.' }
+        $results += [ordered]@{mode=$mode;exitCode=$process.ExitCode;samples=$samples.Count;timeouts=0;maxMs=($samples | ForEach-Object {[double]$_.elapsed_ms} | Measure-Object -Maximum).Maximum;exeSha256=(Get-FileHash $exe).Hash}
+        Write-Output "PASS ${mode}: arranque, 12 respuestas WM_NULL, cierre y rutas aisladas"
+    } finally {
+        if (-not $process.HasExited) { $process.Kill(); $process.WaitForExit() }
+    }
+}
+$results | ConvertTo-Json | Set-Content "$out/results.json"
+Write-Output 'PASS aislado; sin descargas ni medición HDD. No acredita rendimiento real.'

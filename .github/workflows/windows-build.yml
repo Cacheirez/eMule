@@ -31,6 +31,8 @@ jobs:
         run: python tools/Restore-Dependencies.py
       - name: Compile reference and instrumented application (no execution)
         run: ./tools/Build-Pinned.ps1
+      - name: Isolated TLS and application smoke (no downloads)
+        run: ./tools/diagnostics/Test-Isolated.ps1
       - name: Preserve build logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -41,6 +43,9 @@ jobs:
             evidence/build/generator-packages.txt
             evidence/build/dependencies/emule-libraries-Release.txt
             evidence/build/environment.json
+            evidence/build/smoke/*.log
+            evidence/build/smoke/results.json
+            evidence/build/smoke/*/ui.csv
           retention-days: 7
       - name: Preserve untested EXE and matching PDB
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

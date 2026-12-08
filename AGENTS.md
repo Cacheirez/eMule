@@ -20,7 +20,9 @@ cancelación y cierre. Evolucionar IOCP antes de plantear reemplazarlo.
 No usar descargas, configuración, puertos ni directorios reales para pruebas.
 Solo archivos sintéticos y directorios aislados. No publicar volcados, binarios,
 datos privados ni credenciales. Miguel autoriza desde el 07-12-2026 preparar e instalar
-el entorno y continuar autónomamente hasta antes de pruebas reales sobre eMule.
+el entorno. El 08-12-2026 amplía la autorización: continuar autónomamente con
+pruebas técnicas aisladas y preparación hasta que necesite reproducir la versión
+en su HDD. No usar su perfil habitual ni confundir un smoke de CI con esa reproducción.
 No se elude UAC ni ningún control de plataforma; la PR permanece sin fusionar.
 Acotar logs y salidas; conservar evidencia local y resúmenes pequeños.
 
