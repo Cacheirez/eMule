@@ -67,8 +67,8 @@ def main():
         shutil.copy2(args.candidate / file, base / file)
     for directory in ('Temp', 'Incoming', 'config', 'Fuentes-GPL'):
         (base / directory).mkdir(exist_ok=True)
+    # Forced directory mode keeps defaults beside EXE even with a nested unzip.
     settings = {'AppVersion': '0.72a', 'Nick': 'eMule-Prueba-HDD',
-        'IncomingDir': r'K:\eMule-Prueba\Incoming', 'TempDir': r'K:\eMule-Prueba\Temp',
         'Autoconnect': 0, 'AutoStart': 0, 'AutoTakeED2KLinks': 0,
         'Splashscreen': 0, 'ConfirmExit': 1, 'UpdateNotifyTestClient': 0,
         'NetworkKademlia': 1, 'NetworkED2K': 1, 'Port': 55862, 'UDPPort': 55872,
@@ -80,7 +80,15 @@ def main():
     ini += '[UPnP]\r\n' + ''.join(f'{key}={value}\r\n' for key, value in upnp.items())
     (base / 'config/preferences.ini').write_bytes(ini.encode('ascii'))
     (base / 'INICIAR_PRUEBA.cmd').write_bytes(
-        b'@echo off\r\nsetlocal\r\nset EMULE_IO_DIAG=1\r\n'
+        b'@echo off\r\nsetlocal\r\n'
+        b'if /I not "%~d0"=="K:" (\r\n'
+        b'  echo Copia la carpeta completa eMule-Prueba a la unidad K: para probar el WD.\r\n'
+        b'  pause\r\n  exit /b 1\r\n)\r\n'
+        b'tasklist /FI "IMAGENAME eq emule.exe" /NH 2>nul | find /I "emule.exe" >nul\r\n'
+        b'if not errorlevel 1 (\r\n'
+        b'  echo Cierra eMule antes de abrir la copia de prueba.\r\n'
+        b'  pause\r\n  exit /b 1\r\n)\r\n'
+        b'set EMULE_IO_DIAG=1\r\n'
         b'start "" /D "%~dp0" "%~dp0emule.exe"\r\nexit /b\r\n')
     readme = '''eMule completo de prueba - primera corrección de sincronización HDD
 
@@ -90,7 +98,7 @@ def main():
 
 No hace falta otra cuenta Windows ni cambiar el registro manualmente.
 El propio emule.exe de este paquete siempre usa su configuración portable.
-Temp: K:\\eMule-Prueba\\Temp. Incoming: K:\\eMule-Prueba\\Incoming.
+Temp e Incoming se crean junto al EXE, en la carpeta nueva de la unidad K:.
 Tu K:\\emule\\temp queda separado. Añade descargas nuevas para la prueba.
 Se han conservado únicamente ajustes numéricos de conexión/búfer, sin identidad,
 contraseñas, amigos, créditos ni descargas anteriores.
