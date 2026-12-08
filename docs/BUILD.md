@@ -4,6 +4,30 @@ Base intacta: `eMule_v0.72a-community`, `ac3d52eafd88e9f6d9e0c2204c6dbead18db750
 La receta está preparada; **todavía NO hay una compilación integral acreditada**.
 No se ha ejecutado eMule ni pruebas reales.
 
+## Compatibilidad TLS requerida por el tag
+
+La primera compilación del código original llegó a tres errores concretos: sus
+llamadas de certificados/claves pasan CString Unicode a una API pública de rutas
+`char*`, y el fingerprint llama `mbedtls_sha1` sin la declaración ahora privada.
+La rama `win64` del mantenedor acredita una API de archivos Unicode, pero su HEAD
+`84e8bec9` es anterior a TLS 4.2 y no sustituye la versión fijada.
+
+`WindowsTlsCompat.{h,cpp}` añade sobrecargas de rutas `wchar_t*` al mismo bundle
+estático, sin modificar los fuentes de eMule ni la API estrecha original. Adapta
+los helpers de archivo upstream con `_wfopen`, sin conversión ANSI; mantiene
+desactivado el buffering de secretos, la distinción PEM/DER y el borrado del buffer.
+El parseo sigue en las funciones upstream. Se declara la implementación SHA-1
+existente; su firma se contrasta al compilar contra la cabecera privada de la
+versión fijada. No se sustituye el algoritmo ni se elimina una comprobación.
+
+El header se inyecta por propiedades MSBuild a ambas variantes. Esta es una
+**referencia reconstruida con un puerto de dependencias**, no una reproducción
+bit a bit del binario oficial. Compilación y pruebas de Unicode/PEM/DER/errores
+del puente permanecen pendientes; compilarlo no acredita equivalencia funcional.
+El ZIP x64 oficial se conserva separadamente, sin ejecutar, con SHA-256
+`8035b94e90e07510e73d64d25b290b2e1429bbbb887709b06ad4268a80777d0e`,
+para mantener una referencia binaria independiente para las comparativas reales.
+
 ## Fuentes verificadas
 
 El archivo oficial `eMule0.72a-Sources.zip` tiene SHA-256
@@ -30,6 +54,9 @@ Estas versiones documentadas no acreditan por sí solas el build del mantenedor.
 Los proyectos de biblioteca esperados por la solución no vienen todos con las
 fuentes. Se conserva Crypto++ con su proyecto y se usan CMake upstream/adaptadores
 pequeños para las otras bibliotecas. El mismo conjunto debe enlazar base y candidato.
+En la config Win32 de id3lib solo se retira `CXX_HAS_BUGGY_FOR_LOOPS`, ajuste para
+compiladores antiguos que redefine `for`; MSVC v141 ya tiene el alcance estándar.
+No se permite macroizar palabras clave ni se desactivan xkeycheck/asserts.
 
 ## Preparación y compilación (pendiente de ejecución completa)
 
@@ -56,7 +83,9 @@ Se activan `MBEDTLS_THREADING_C/ALT` para la API de callbacks que ya utiliza eMu
 No se deshabilitan comprobaciones criptográficas ni se sustituyen protocolos.
 
 Compilación: las dependencias son estáticas `/MT`; Release conserva optimizaciones
-y añade `/Zi`/PDB. CMake genera proyectos v141_xp; Crypto++ conserva MASM. Los tres
+y añade `/Zi`/PDB. CMake genera proyectos v141_xp; Crypto++ conserva MASM. Los generadores upstream TLS usan GEN_FILES=ON, Perl del entorno y
+Jinja2/jsonschema fijados en un venv; pip freeze registra las transitivas resueltas.
+Los tres
 archivos TLS estáticos se agrupan con `lib.exe` para el único archive que espera
 el enlace de eMule. La receta no modifica las funciones de las bibliotecas.
 Los resultados de CMake se colocan en las rutas de `.lib` esperadas por la base.

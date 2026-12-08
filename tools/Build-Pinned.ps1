@@ -53,7 +53,7 @@ Copy-Library 'zlib' 'zlib/contrib/vstudio/vc/x64/Release/zlib.lib'
 Copy-Item -LiteralPath "$buildPath/zlib/zconf.h" "$repoRoot/zlib/zconf.h"
 
 # The unmodified app links one Mbed TLS archive; merge upstream static targets.
-$tlsInputs = @('mbedtls','mbedx509','tfpsacrypto') | ForEach-Object {
+$tlsInputs = @('mbedtls','mbedx509','tfpsacrypto','windowscompat') | ForEach-Object {
     $source = $libraryMap[$_]
     if (-not $source -or -not (Test-Path -LiteralPath $source -PathType Leaf)) {
         throw "No existe el target TLS $_ en su ruta declarada: $source"

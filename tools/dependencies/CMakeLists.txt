@@ -40,6 +40,14 @@ file(GLOB resizable_files CONFIGURE_DEPENDS "${EMULE_ROOT}/resizablelib/*.cpp")
 add_library(resizablelib STATIC ${resizable_files})
 target_compile_definitions(resizablelib PRIVATE UNICODE _UNICODE)
 
+# Windows Unicode paths are expected by the original eMule tag. Keep the public
+# narrow TLS API intact and add overloads to the same static dependency bundle.
+set(CMAKE_MFC_FLAG 0)
+add_library(emule_tls_windows_compat STATIC WindowsTlsCompat.cpp)
+target_link_libraries(emule_tls_windows_compat PRIVATE MbedTLS::mbedtls)
+target_include_directories(emule_tls_windows_compat PRIVATE
+  "${EMULE_ROOT}/mbedtls/tf-psa-crypto/drivers/builtin/include")
+
 # Resolve actual target outputs; recursive filename searches can see intermediates.
 file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/emule-libraries-$<CONFIG>.txt" CONTENT
 "id3lib=$<TARGET_FILE:id3lib>
@@ -49,4 +57,5 @@ zlib=$<TARGET_FILE:zlibstatic>
 mbedtls=$<TARGET_FILE:mbedtls>
 mbedx509=$<TARGET_FILE:mbedx509>
 tfpsacrypto=$<TARGET_FILE:tfpsacrypto>
+windowscompat=$<TARGET_FILE:emule_tls_windows_compat>
 ")

@@ -3,11 +3,11 @@
 ## Siguiente tarea única
 
 **F0-BUILD — EN CURSO, autorizado:** completar compilación Windows x64 de la
-referencia y el candidato con dependencias fijadas. La instalación local devuelve
-5007 porque falta elevación de Windows; no se repite ni se elude. Se prepara
-GitHub Actions windows-2022 est� ejecutando el run `47904514921` sobre `1eb2494`
-para compilar sin ejecutar eMule. Detenerse antes de
-pruebas reales de aplicación/descarga conforme a la autorización del 07-12-2026.
+referencia reconstruida y candidato con dependencias fijadas. El run `47910647252`
+compiló las seis bibliotecas y el bundle TLS; la aplicación original detectó tres
+incompatibilidades de API TLS. Integrar y compilar el puente Unicode/SHA-1 común,
+manteniendo el tag y el ZIP oficial independientes e intactos. No ejecutar eMule;
+detenerse antes de pruebas reales según la autorización del 07-12-2026.
 
 ## Estado a 7 de diciembre de 2026
 

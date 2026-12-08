@@ -66,6 +66,16 @@ Las mediciones incompletas no acreditan los umbrales de aceptación.
 1. Preparar copias portables/configuraciones nuevas, carpetas Temp/Incoming exclusivas
    de prueba y fuente controlada en otro equipo/instancia aislada. Comprobar las rutas
    activas antes de descargar. No reutilizar configuración ni descargas reales.
+   **Una carpeta portable por sí sola no garantiza aislamiento:**
+   `CPreferences::GetDefaultDirectory` (Preferences.cpp:2866 y siguientes) puede
+   escoger configuración existente en LocalAppData/ProgramData o forzada por
+   `HKCU\Software\eMule\UsePublicUserDirectories`. `-ignoreinstances` solo cambia
+   el control de instancia, no las rutas. Hacer el primer arranque en una VM limpia
+   o perfil de pruebas cuya selección de directorios se haya comprobado, con
+   `config/preferences.ini` nuevo, Temp/Incoming nuevos y puertos de prueba.
+   No arrancar el EXE de diagnóstico sobre el perfil habitual de Miguel para
+   comprobar luego si usó las rutas correctas. Esta preparación y el arranque real
+   quedan para el punto de intervención del usuario; no se han ejecutado aquí.
 2. Generar en una carpeta nueva: `python tools/diagnostics/make_synthetic.py D:\EmuleLab\source-run01 --count 4 --mib 256`.
    Guardar los SHA-256. Compartir estos archivos por eMule desde la fuente controlada;
    verificar sus hashes de red sin modificar protocolos.

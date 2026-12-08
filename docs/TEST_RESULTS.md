@@ -38,9 +38,33 @@ La prueba del registrador no equivale a validación multihilo del motor.
   soporte de rutas largas por orden. No se declara restauración local completa.
 - PASS de sintaxis: scripts PowerShell nuevos, Python de restauración y lock JSON.
 - BLOQUEADO local: Installer exit 5007, log de falta de elevación. No es fallo de eMule.
-- PENDIENTE: compilación en Actions. Tras push y activación explícita de la política
-  por API, no se ha observado aún ningún run ni workflow registrado. La política
-  informa enabled=true; esto no acredita que el fork ejecute workflows.
+- CI `47904514921` / `1eb2494`: instalación de componentes y restauración completa
+  PASS; configuración CMake FAIL por fuentes TLS generadas ausentes. La receta
+  fijaba incorrectamente `GEN_FILES=OFF`. Se corrige con generadores upstream,
+  Jinja2/jsonschema en venv y bcrypt según el enlace declarado por TF-PSA-Crypto.
+- CI `47904739442` / `13b0a66`: cancelado al conocer que aún usaba la receta antigua,
+  para evitar repetir el fallo.
+- CI `47906328530` / `d81646e`: configuración y generación TLS PASS; bibliotecas
+  TLS/TF-PSA-Crypto, miniupnpc, zlib y ResizableLib compiladas con MSVC 19.16.27054.
+  FAIL de id3lib: su config Win32 activaba el antiguo macro `for`. Se retira solo
+  `CXX_HAS_BUGGY_FOR_LOOPS`; xkeycheck y comprobaciones de id3lib siguen activas.
+- Preflight de id3lib corregido: PASS `/Zs`, MSVC local v143, C++14 y definiciones
+  Win32 de la receta. No es validación v141 ni prueba funcional de etiquetas.
+- CI `47908535045` / `45db480`: en curso para comprobar todas las bibliotecas y la
+  aplicación con v141_xp. EXE/PDB de eMule todavía PENDIENTES.
 - PRESERVADO: TLS local parcialmente restaurado; WinError 5 al seguir un enlace
   de ejemplos. Se mantiene la cabecera nativa intacta; no se borran archivos.
 - NO EJECUTADO: eMule, descargas, escenarios HDD/NVMe y pruebas de fallos reales.
+
+## Continuación del 8 de diciembre de 2026
+
+- CI `47908535045` / `45db480`: las seis bibliotecas compilan. FAIL de receta al
+  localizar tfpsacrypto.lib; se pasa a rutas TARGET_FILE generadas por CMake.
+- CI `47910647252` / `ab97d16`: seis bibliotecas y bundle TLS PASS. FAIL de la
+  aplicación original por tres incompatibilidades de API TLS (rutas Unicode y
+  declaración SHA-1). Ningún error de la instrumentación fue todavía alcanzado.
+- Preparado puente Unicode que delega en los parseadores originales y declara
+  el SHA-1 ya existente. PASS de sintaxis con MSVC v143; compilación v141 y pruebas
+  funcionales PENDIENTES. No se silencian warnings ni se cambia el algoritmo.
+- PASS de referencia independiente: ZIP x64 oficial verificado por SHA-256,
+  conservado en `evidence/reference-official`; sin ejecutar.
