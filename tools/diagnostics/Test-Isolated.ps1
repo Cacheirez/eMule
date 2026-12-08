@@ -1,4 +1,5 @@
 # Only an ephemeral GitHub-hosted Windows machine; never the user's profile.
+param([switch]$VerifyPortableCandidate)
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
     throw 'Este script solo admite un runner efímero alojado por GitHub.'
@@ -69,6 +70,22 @@ foreach ($mode in @('baseline','candidate-off','candidate-on')) {
     $dir = Join-Path $out $mode
     New-Item -ItemType Directory -Path "$dir/config","$dir/Temp","$dir/Incoming" | Out-Null
     $variant = if ($mode -eq 'baseline') {'baseline'} else {'candidate'}
+    if ($VerifyPortableCandidate -and $variant -eq 'candidate') {
+        # A conflicting existing profile must never win over the portable build.
+        $poison = Join-Path $env:LOCALAPPDATA 'eMule/config'
+        if (-not (Test-Path "$poison/preferences.ini")) {
+            New-Item -ItemType Directory -Path $poison -Force | Out-Null
+            New-Item -ItemType Directory -Path "$out/HABITUAL-TEMP","$out/HABITUAL-INCOMING" | Out-Null
+            [IO.File]::WriteAllText("$poison/preferences.ini", "[eMule]`nAppVersion=0.72a`nNick=HABITUAL-SENTINEL`nTempDir=$out\HABITUAL-TEMP`nIncomingDir=$out\HABITUAL-INCOMING`nAutoconnect=0`n", [Text.Encoding]::ASCII)
+            $poisonHash = (Get-FileHash "$poison/preferences.ini").Hash
+        }
+        Set-ItemProperty $reg -Name UsePublicUserDirectories -Value 0
+        $runKey = 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Run'
+        $assocKey = 'HKCU:/Software/Classes/ed2k/shell/open/command'
+        New-Item -Path $runKey,$assocKey -Force | Out-Null
+        New-ItemProperty $runKey -Name eMuleAutoStart -Value 'HABITUAL-STARTUP-SENTINEL' -PropertyType String -Force | Out-Null
+        Set-Item $assocKey -Value 'HABITUAL-ASSOCIATION-SENTINEL'
+    }
     $exe = Join-Path $dir 'emule.exe'
     Copy-Item -LiteralPath "$root/evidence/build/$variant/emule.exe" -Destination $exe
     $ini = @"
@@ -79,6 +96,7 @@ IncomingDir=$dir\Incoming
 TempDir=$dir\Temp
 Autoconnect=0
 AutoStart=0
+AutoTakeED2KLinks=1
 Splashscreen=0
 ConfirmExit=0
 UpdateNotifyTestClient=0
@@ -133,6 +151,14 @@ EnableUPnP=0
         if ($saved -notmatch [regex]::Escape("$dir\Incoming") -or $saved -notmatch [regex]::Escape("$dir\Temp")) { throw 'Las rutas guardadas no coinciden con el aislamiento.' }
         if (-not (Test-Path "$dir/config/preferences.dat")) { throw 'Falta evidencia de escritura en config aislado.' }
         if (Get-ChildItem "$dir/Temp","$dir/Incoming" -File -Recurse) { throw 'Aparecen archivos de descarga inesperados.' }
+        if ($VerifyPortableCandidate -and $variant -eq 'candidate') {
+            if ((Get-FileHash "$poison/preferences.ini").Hash -ne $poisonHash -or
+                @(Get-ChildItem $poison -File).Count -ne 1 -or
+                (Get-ItemPropertyValue $reg -Name UsePublicUserDirectories) -ne 0 -or
+                (Get-ItemPropertyValue $runKey -Name eMuleAutoStart) -ne 'HABITUAL-STARTUP-SENTINEL' -or
+                (Get-Item $assocKey).GetValue('') -ne 'HABITUAL-ASSOCIATION-SENTINEL') { throw 'El candidato portable alteró el perfil/registro habitual simulado.' }
+            Write-Output 'PASS portable: perfil conflictivo, modo HKCU, inicio automatico y asociacion preservados'
+        }
         $results += [ordered]@{mode=$mode;exitCode=$process.ExitCode;startupMs=$startupWatch.Elapsed.TotalMilliseconds;startupTimeouts500ms=$startupTimeouts;closeMs=$closeWatch.Elapsed.TotalMilliseconds;samples=$samples.Count;idleTimeouts=0;idleMaxMs=($samples | ForEach-Object {[double]$_.elapsed_ms} | Measure-Object -Maximum).Maximum;exeSha256=(Get-FileHash $exe).Hash}
         Write-Output "PASS ${mode}: arranque, 12 respuestas WM_NULL, cierre y rutas aisladas"
     } finally {

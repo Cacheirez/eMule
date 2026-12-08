@@ -2,7 +2,16 @@
 
 ## Siguiente tarea única
 
-**F1-REPRO — PREPARADO, PENDIENTE DEL HDD DE MIGUEL:** reproducir el bloqueo con
+**F2-SYNC-CANDIDATE — EN CURSO, AUTORIZADO EL 08-12-2026:** preparar una primera
+corrección acotada de sincronización periódica fuera de GUI, con recursos acotados,
+propiedad independiente del archivo y errores conservados. Después, modo portable
+de prueba sin otra cuenta Windows y ejecutable completo compilado/comprobado.
+Miguel indica HDD K: y rutas habituales K:\emule / K:\emule\temp; no usarlas para
+pruebas automáticas ni migrar datos. Preparar subdirectorios nuevos exclusivos.
+La sincronización GUI está confirmada en código; no se ha probado que sea la única
+causa del bloqueo. La reproducción HDD sigue pendiente y validará el candidato.
+
+Relevo anterior: **F1-REPRO — PREPARADO, PENDIENTE DEL HDD DE MIGUEL:** reproducir el bloqueo con
 datos sintéticos y configuración aislada; obtener una primera captura y analizarla
 antes de repetir comparaciones. Procedimiento en `docs/HDD_REPRO.md`. Es el límite
 de la autonomía autorizada el 08-12-2026; no se ha usado su HDD ni su perfil habitual.

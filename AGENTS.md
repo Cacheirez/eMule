@@ -12,6 +12,12 @@ locales. Leer primero `docs/ROADMAP.md`; ampliar por fichero y fragmento.
 Alcance autorizado inicial: fases 0 y 1 (preparación y diagnóstico). No iniciar
 reestructuración profunda ni fases 2–3 sin evidencias. Una tarea activa cada vez;
 cambios pequeños, completos y revisables. Registrar resultados y limitaciones.
+El 08-12-2026 Miguel pide continuar hasta un ejecutable completo sencillo de probar,
+sin otra cuenta Windows. Autoriza una primera corrección acotada de sincronización
+periódica y modo portable de prueba. HDD habitual: K:\emule\temp; no modificarlo ni
+arrancar pruebas sobre sus descargas. Preparar rutas nuevas separadas en K:.
+La influencia del almacenamiento está observada; la operación dominante sigue
+pendiente de confirmar en su HDD. No declarar resuelto el bloqueo sin esa prueba.
 
 Mantener GPL, protocolos eD2k/Kad, GUI y formatos `.part`/`.part.met`. No eliminar
 MD4/AICH/ICH ni debilitar persistencia. Respetar orden, propiedad de memoria,

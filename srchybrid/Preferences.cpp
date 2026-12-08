@@ -15,6 +15,7 @@
 //along with this program; if not, write to the Free Software
 //Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 #include "stdafx.h"
+#include "PortableTestMode.h"
 #include <share.h>
 #include <iphlpapi.h>
 #include "emule.h"
@@ -2887,9 +2888,9 @@ CString CPreferences::GetDefaultDirectory(EDefaultDirectory eDirectory, bool bCr
 		// check if our registry setting is present which forces the single or multiuser directories
 		// and lets us ignore other defaults
 		// 0 = Multiuser, 1 = Publicuser, 2 = ExecutableDir. (on Winver < Vista 1 has the same effect as 2)
-		DWORD nRegistrySetting = _UI32_MAX;
+		DWORD nRegistrySetting = PortableTestMode::Enabled() ? 2 : _UI32_MAX;
 		CRegKey rkEMuleRegKey;
-		if (rkEMuleRegKey.Open(HKEY_CURRENT_USER, _T("Software\\eMule"), KEY_READ) == ERROR_SUCCESS) {
+		if (!PortableTestMode::Enabled() && rkEMuleRegKey.Open(HKEY_CURRENT_USER, _T("Software\\eMule"), KEY_READ) == ERROR_SUCCESS) {
 			rkEMuleRegKey.QueryDWORDValue(_T("UsePublicUserDirectories"), nRegistrySetting);
 			rkEMuleRegKey.Close();
 		}
@@ -3072,6 +3073,7 @@ void CPreferences::SetMuleDirectory(EDefaultDirectory eDirectory, const CString 
 
 void CPreferences::ChangeUserDirMode(int nNewMode)
 {
+	if (PortableTestMode::Enabled()) return; // never change the habitual HKCU mode
 	if (m_nCurrentUserDirMode == nNewMode)
 		return;
 	if (nNewMode == 1 && GetWindowsVersion() < _WINVER_VISTA_) {

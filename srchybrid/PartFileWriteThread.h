@@ -15,6 +15,7 @@
 //along with this program; if not, write to the Free Software
 //Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 #pragma once
+#include "AsyncFileSync.h"
 
 struct PartFileBufferedData;
 
@@ -48,6 +49,8 @@ public:
 	void	WakeUpCall();	//completionkey == -1
 	bool	IsRunning() const							{ return m_Run > 0; }
 	bool	AddFile(CPartFile *pFile);
+	AsyncFileSync::Service& PeriodicSync() { return m_periodicSync; }
+	void ReportSyncErrors();
 	static void	RemFile(CPartFile *pFile);
 
 	CCriticalSection m_lockFlushList;
@@ -67,4 +70,5 @@ private:
 	HANDLE	m_hPort;
 	volatile char m_Run; //0 - not running; 1 - idle; 2 - processing
 	volatile char m_bNewData;
+	AsyncFileSync::Service m_periodicSync;
 };

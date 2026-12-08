@@ -16,6 +16,7 @@
 //Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 #include "stdafx.h"
 #include "DownloadIoDiagnostics.h"
+#include "PartFileWriteThread.h"
 namespace IoDiag = DownloadIoDiagnostics;
 #include <io.h>
 #include "emule.h"
@@ -362,6 +363,8 @@ bool CDownloadQueue::IsFileExisting(const uchar *fileid, bool bLogWarnings) cons
 void CDownloadQueue::Process()
 {
 	IoDiag::Scope diagScope(IoDiag::QueueProcess, this);
+	if (theApp.m_pPartFileWriteThread)
+		theApp.m_pPartFileWriteThread->ReportSyncErrors();
 	ProcessLocalRequests(); // send src requests to local server
 
 	uint32 factor;

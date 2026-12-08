@@ -86,8 +86,9 @@ foreach ($dependency in @('cryptopp','id3lib','mbedtls','miniupnpc','resizableli
 }
 $props = Join-Path $PSScriptRoot 'ReleaseSymbols.props'
 foreach ($variant in @(@{Name='baseline';Root=$baseline}, @{Name='candidate';Root=$repoRoot})) {
+    $portableTest = if ($variant.Name -eq 'candidate') { 'true' } else { 'false' }
     Invoke-Step ("app-" + $variant.Name) {
-        & $msbuild "$($variant.Root)/srchybrid/emule.vcxproj" /m:4 /t:Build /p:BuildProjectReferences=false /p:Configuration=Release /p:Platform=x64 "/p:ForceImportAfterCppProps=$props" /nologo /v:minimal
+        & $msbuild "$($variant.Root)/srchybrid/emule.vcxproj" /m:4 /t:Build /p:BuildProjectReferences=false /p:Configuration=Release /p:Platform=x64 "/p:ForceImportAfterCppProps=$props" "/p:EmulePortableTest=$portableTest" /nologo /v:minimal
     }
     $artifact = Join-Path $logRoot $variant.Name
     New-Item -ItemType Directory -Force $artifact | Out-Null

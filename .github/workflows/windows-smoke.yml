@@ -1,8 +1,7 @@
 name: Isolated Windows runtime checks
 on:
-  push:
-    branches: [modernization/async-download-io]
-    paths: ['tools/diagnostics/**', '.github/workflows/windows-smoke.yml']
+  # Optional historical smoke of the exact ac1a688 binaries. New application
+  # changes are built and tested by windows-build.yml, never these old binaries.
   workflow_dispatch:
 permissions:
   contents: read

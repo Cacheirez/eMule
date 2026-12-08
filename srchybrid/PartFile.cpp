@@ -2188,6 +2188,12 @@ uint32 CPartFile::Process(uint32 factor, UINT icounter)
 
 	UINT nOldTransSourceCount = GetSrcStatisticsValue(DS_DOWNLOADING);
 	const DWORD curTick = ::GetTickCount();
+	if (const DWORD error = m_periodicSync.Poll(m_nFileFlushTime)) {
+		LogError(LOG_STATUSBAR, _T("Failed to synchronise '%s': %s"),
+			(LPCTSTR)GetFileName(), (LPCTSTR)GetErrorMessage(error, 1));
+		SetStatus(PS_ERROR);
+		return 0;
+	}
 	if (curTick < m_nLastBufferFlushTime) {
 		ASSERT(0);
 		m_nLastBufferFlushTime = curTick;
@@ -2196,11 +2202,18 @@ uint32 CPartFile::Process(uint32 factor, UINT icounter)
 	// If buffer size exceeds limit, or if not written within time limit, flush data
 	if (m_nTotalBufferData > thePrefs.GetFileBufferSize() || curTick >= m_nLastBufferFlushTime + thePrefs.GetFileBufferTimeLimit())
 		FlushBuffer();
-	//If data keeps arriving, flush to disk sometimes for extra safety
-	if (m_nFileFlushTime && curTick >= m_nFileFlushTime + SEC2MS(31) && m_hWrite != INVALID_HANDLE_VALUE) {
-		IoDiag::Scope diagSync(IoDiag::SyncFile, this);
-		::FlushFileBuffers(m_hWrite);
-		m_nFileFlushTime = 0;
+	// Periodic durability covers the already completed dirty prefix. Later
+	// writes remain dirty; the independent bounded worker does not stall IOCP.
+	CPartFileWriteThread *syncThread = theApp.m_pPartFileWriteThread;
+	if (syncThread && syncThread->IsRunning() && m_hWrite != INVALID_HANDLE_VALUE) {
+		DWORD error = 0;
+		m_periodicSync.Start(syncThread->PeriodicSync(), m_hWrite, m_nFileFlushTime, ::GetTickCount(), error);
+		if (error && error != ERROR_BUSY && error != ERROR_SHUTDOWN_IN_PROGRESS) {
+			LogError(LOG_STATUSBAR, _T("Cannot schedule synchronisation of '%s': %s"),
+				(LPCTSTR)GetFileName(), (LPCTSTR)GetErrorMessage(error, 1));
+			SetStatus(PS_ERROR);
+			return 0;
+		}
 	}
 
 	m_datarate = 0;

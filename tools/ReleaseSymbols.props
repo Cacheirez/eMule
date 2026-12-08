@@ -3,6 +3,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
     <ClCompile>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <PreprocessorDefinitions Condition="'$(EmulePortableTest)'=='true'">EMULE_PORTABLE_TEST_BUILD;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ForcedIncludeFiles>$(MSBuildThisFileDirectory)dependencies\WindowsTlsCompat.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <ProgramDataBaseFileName>$(IntDir)$(TargetName)-compile.pdb</ProgramDataBaseFileName>

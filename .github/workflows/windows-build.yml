@@ -27,12 +27,14 @@ jobs:
           @{ image=$env:ImageVersion; os=$env:ImageOS; head=(git rev-parse HEAD); python=(python --version) } | ConvertTo-Json | Set-Content evidence/build/environment.json
       - name: Install only missing v141 and MFC components
         run: ./tools/Install-BuildPrerequisites.ps1
+      - name: Verify bounded asynchronous synchronisation with real synthetic files
+        run: ./tools/diagnostics/Test-AsyncSync.ps1 -V141
       - name: Restore verified dependency sources
         run: python tools/Restore-Dependencies.py
       - name: Compile reference and instrumented application (no execution)
         run: ./tools/Build-Pinned.ps1
       - name: Isolated TLS and application smoke (no downloads)
-        run: ./tools/diagnostics/Test-Isolated.ps1
+        run: ./tools/diagnostics/Test-Isolated.ps1 -VerifyPortableCandidate
       - name: Preserve build logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -46,6 +48,8 @@ jobs:
             evidence/build/smoke/*.log
             evidence/build/smoke/results.json
             evidence/build/smoke/*/ui.csv
+            evidence/build/smoke/*/startup.json
+            evidence/build/async-sync/*.log
           retention-days: 7
       - name: Preserve untested EXE and matching PDB
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

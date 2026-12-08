@@ -36,11 +36,26 @@ static char THIS_FILE[] = __FILE__;
 
 IMPLEMENT_DYNCREATE(CPartFileWriteThread, CWinThread)
 
+static BOOL WINAPI FlushCompletedWrites(HANDLE file)
+{
+	IoDiag::Scope diagSync(IoDiag::SyncFile, file);
+	return ::FlushFileBuffers(file);
+}
+
+void CPartFileWriteThread::ReportSyncErrors()
+{
+	// Called on the GUI/owner thread, never by the native synchronisation worker.
+	if (const DWORD error = m_periodicSync.TakeError())
+		theApp.QueueLogLineEx(LOG_ERROR, _T("Periodic download synchronisation failed: %s"),
+			(LPCTSTR)GetErrorMessage(error, 1));
+}
+
 CPartFileWriteThread::CPartFileWriteThread()
 	: m_eventThreadEnded(FALSE, TRUE)
 	, m_hPort()
 	, m_Run(RUN_STOP)
 	, m_bNewData()
+	, m_periodicSync(FlushCompletedWrites)
 {
 	AfxBeginThread(RunProc, (LPVOID)this, THREAD_PRIORITY_BELOW_NORMAL);
 }
@@ -63,6 +78,9 @@ void CPartFileWriteThread::EndThread()
 	m_Run = RUN_STOP;
 	PostQueuedCompletionStatus(m_hPort, 0, 0, NULL);
 	m_eventThreadEnded.Lock();
+	// Writes have stopped; drain accepted durability work before teardown.
+	m_periodicSync.Stop();
+	ReportSyncErrors();
 }
 
 UINT CPartFileWriteThread::RunInternal()
