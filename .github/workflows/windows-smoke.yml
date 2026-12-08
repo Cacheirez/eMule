@@ -1,0 +1,64 @@
+name: Isolated Windows runtime checks
+on:
+  push:
+    branches: [modernization/async-download-io]
+    paths: ['tools/diagnostics/**', '.github/workflows/windows-smoke.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  smoke:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Recover the exact verified application binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --exit-code ac1a68858aa071cd0bfecd9f62fff37da3a47f99 HEAD -- srchybrid mbedtls tools/dependencies/WindowsTlsCompat.h tools/dependencies/WindowsTlsCompat.cpp tools/dependencies.lock.json
+          if ($LASTEXITCODE) { throw 'Application or TLS sources differ; rebuild and repin the binaries.' }
+          gh run download 47963037917 --repo Cacheirez/eMule --name untested-windows-x64-baseline-candidate --dir evidence/runtime-input
+          if ($LASTEXITCODE) { throw 'Verified artifact unavailable; no unverified fallback.' }
+          $expected = @{baseline='e48294a31e6f5554fb6d5b7268ca0d805ce410a50ed02996e5ed8e5b5436150e';candidate='797dbfd77ccde5b1841a23662e4a077deaa9ed8623147fd6740c392bbcd18b09'}
+          foreach ($variant in @('baseline','candidate')) {
+            $files = @(Get-ChildItem evidence/runtime-input -Recurse -Filter emule.exe | Where-Object {$_.Directory.Name -eq $variant})
+            if ($files.Count -ne 1 -or (Get-FileHash $files[0].FullName).Hash -ne $expected[$variant]) { throw 'Unexpected application artifact.' }
+            New-Item -ItemType Directory -Path "evidence/build/$variant" -Force | Out-Null
+            Copy-Item "$($files[0].Directory.FullName)/*" "evidence/build/$variant"
+          }
+          New-Item -ItemType Directory -Force evidence/build | Out-Null
+          @{image=$env:ImageVersion;source=(git rev-parse HEAD);applicationSource='ac1a68858aa071cd0bfecd9f62fff37da3a47f99';python=(python --version)} | ConvertTo-Json | Set-Content evidence/build/smoke-environment.json
+      - name: Restore only the pinned TLS source
+        run: |
+          python -c "import runpy; m=runpy.run_path('tools/Restore-Dependencies.py');m['CACHE'].mkdir(parents=True,exist_ok=True);m['restore'](next(d for d in m['LOCK']['dependencies'] if d['name']=='mbedtls'))"
+          if ($LASTEXITCODE) { throw 'TLS restore failed.' }
+          python -m venv evidence/build/generator-venv
+          if ($LASTEXITCODE) { throw 'venv failed.' }
+          ./evidence/build/generator-venv/Scripts/python -m pip install -r tools/dependencies/requirements-build.txt
+          if ($LASTEXITCODE) { throw 'Generator packages failed.' }
+      - name: Configure the isolated TLS fixture with installed MSVC
+        run: |
+          $python = (Resolve-Path evidence/build/generator-venv/Scripts/python.exe).Path
+          cmake -S tools/diagnostics/tls -B evidence/build/dependencies -G 'Visual Studio 17 2022' -A x64 -DCMAKE_POLICY_DEFAULT_CMP0091=NEW "-DPython3_EXECUTABLE=$python" "-DPYTHON_EXECUTABLE=$python"
+          if ($LASTEXITCODE) { throw 'TLS configure failed.' }
+      - name: Test TLS files and baseline / candidate startup without downloads
+        run: ./tools/diagnostics/Test-Isolated.ps1
+      - name: Preserve bounded runtime results (no profiles or keys)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: isolated-runtime-evidence
+          path: |
+            evidence/build/smoke-environment.json
+            evidence/build/smoke/*.log
+            evidence/build/smoke/results.json
+            evidence/build/smoke/*/ui.csv
+          retention-days: 7

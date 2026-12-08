@@ -2,7 +2,7 @@ name: Windows x64 baseline and diagnostics
 on:
   push:
     branches: [modernization/async-download-io]
-    paths: ['srchybrid/**', 'mbedtls/**', 'tools/**', '.github/workflows/windows-build.yml']
+    paths: ['srchybrid/**', 'mbedtls/**', 'tools/Build*', 'tools/Restore-Dependencies.py', 'tools/Install-BuildPrerequisites.ps1', 'tools/ReleaseSymbols.props', 'tools/dependencies/**', 'tools/dependencies.lock.json', '.github/workflows/windows-build.yml']
   workflow_dispatch:
 permissions:
   contents: read

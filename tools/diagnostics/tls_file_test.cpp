@@ -34,11 +34,16 @@ int wmain(int argc, wchar_t** argv) {
         condInit, condFree, condSignal, condSignal, condWait);
     check(psa_crypto_init() == PSA_SUCCESS, "psa-init");
     const std::wstring root(argv[1]);
+    std::string asciiRoot;
+    for (wchar_t c : root) {
+        if (c > 127) return 2; // The narrow-path oracle must use an ASCII root.
+        asciiRoot.push_back(static_cast<char>(c));
+    }
     const std::wstring unicode = root + L"/\u00e1\u6f22\u5b57/";
     // Both paths contain the same synthetic bytes. The narrow API is an oracle
     // for parse semantics, not for translating Unicode file names.
     for (const char* name : {"cert.pem", "cert.der", "invalid", "empty"}) {
-        std::string ascii(root.begin(), root.end());
+        std::string ascii(asciiRoot);
         ascii += "/"; ascii += name;
         std::wstring wide = unicode + std::wstring(name, name + strlen(name));
         mbedtls_x509_crt a, b;
@@ -53,7 +58,7 @@ int wmain(int argc, wchar_t** argv) {
     }
     for (const char* name : {"key.pem", "key.der", "encrypted.pem", "invalid", "empty"}) {
         for (const char* password : {static_cast<const char*>(nullptr), "lab-only", "wrong"}) {
-            std::string ascii(root.begin(), root.end());
+            std::string ascii(asciiRoot);
             ascii += "/"; ascii += name;
             std::wstring wide = unicode + std::wstring(name, name + strlen(name));
             mbedtls_pk_context a, b;
@@ -64,8 +69,8 @@ int wmain(int argc, wchar_t** argv) {
                 || (std::string(name) == "encrypted.pem" && password && !strcmp(password, "lab-only"));
             check(expected == actual && (valid ? actual == 0 : actual != 0), name);
             if (actual == 0)
-                check(mbedtls_pk_get_type(&a) == mbedtls_pk_get_type(&b)
-                    && mbedtls_pk_get_bitlen(&a) == 2048 && mbedtls_pk_check_pair(&a, &b) == 0, "key-content");
+                check(mbedtls_pk_get_bitlen(&a) == 2048 && mbedtls_pk_get_bitlen(&b) == 2048
+                    && mbedtls_pk_check_pair(&a, &b) == 0, "key-content");
             mbedtls_pk_free(&a); mbedtls_pk_free(&b);
         }
     }
