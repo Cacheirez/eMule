@@ -96,6 +96,7 @@ EnableUPnP=0
     }
     if ((Get-Service MpsSvc).Status -ne 'Running' -or (Get-NetFirewallProfile | Where-Object { -not $_.Enabled })) { throw 'Firewall inactivo; no arrancar.' }
     $env:EMULE_IO_DIAG = if ($mode -eq 'candidate-on') {'1'} else {'0'}
+    $startupWatch = [Diagnostics.Stopwatch]::StartNew()
     $process = Start-Process -FilePath $exe -WorkingDirectory $dir -WindowStyle Hidden -PassThru
     try {
         $deadline = [DateTime]::UtcNow.AddSeconds(40)
@@ -106,6 +107,17 @@ EnableUPnP=0
             $window = [SmokeWindow]::FindDialog($process.Id)
         } until ($window -ne [IntPtr]::Zero -or [DateTime]::UtcNow -gt $deadline)
         if ($window -eq [IntPtr]::Zero) { throw "$mode no tiene diálogo principal eMule" }
+        # A created dialog can still be inside OnInitDialog. Record that initial
+        # wait separately; the idle smoke begins only at its first response.
+        $startupTimeouts = 0
+        do {
+            $initialReply = [UIntPtr]::Zero
+            $initialResponse = [SmokeWindow]::SendMessageTimeout($window, 0, [UIntPtr]::Zero, [IntPtr]::Zero, 3, 500, [ref]$initialReply)
+            if ($initialResponse -eq [IntPtr]::Zero) { $startupTimeouts++; Start-Sleep -Milliseconds 100 }
+        } until ($initialResponse -ne [IntPtr]::Zero -or [DateTime]::UtcNow -gt $deadline)
+        $startupWatch.Stop()
+        @{firstResponseMs=$startupWatch.Elapsed.TotalMilliseconds;timeouts500ms=$startupTimeouts;responded=($initialResponse -ne [IntPtr]::Zero)} | ConvertTo-Json | Set-Content "$dir/startup.json"
+        if ($initialResponse -eq [IntPtr]::Zero) { throw "$mode no responde durante el arranque" }
         & "$PSScriptRoot/Measure-UiLatency.ps1" -ProcessId $process.Id -WindowHandle $window.ToInt64() -CsvPath "$dir/ui.csv" -Samples 12
         $samples = @(Import-Csv "$dir/ui.csv")
         if ($samples.Count -ne 12 -or ($samples | Where-Object responded -ne 'True')) { throw "${mode}: ventana sin respuesta" }
@@ -117,7 +129,7 @@ EnableUPnP=0
         if ($saved -notmatch [regex]::Escape("$dir\Incoming") -or $saved -notmatch [regex]::Escape("$dir\Temp")) { throw 'Las rutas guardadas no coinciden con el aislamiento.' }
         if (-not (Test-Path "$dir/config/preferences.dat")) { throw 'Falta evidencia de escritura en config aislado.' }
         if (Get-ChildItem "$dir/Temp","$dir/Incoming" -File -Recurse) { throw 'Aparecen archivos de descarga inesperados.' }
-        $results += [ordered]@{mode=$mode;exitCode=$process.ExitCode;samples=$samples.Count;timeouts=0;maxMs=($samples | ForEach-Object {[double]$_.elapsed_ms} | Measure-Object -Maximum).Maximum;exeSha256=(Get-FileHash $exe).Hash}
+        $results += [ordered]@{mode=$mode;exitCode=$process.ExitCode;startupMs=$startupWatch.Elapsed.TotalMilliseconds;startupTimeouts500ms=$startupTimeouts;samples=$samples.Count;idleTimeouts=0;idleMaxMs=($samples | ForEach-Object {[double]$_.elapsed_ms} | Measure-Object -Maximum).Maximum;exeSha256=(Get-FileHash $exe).Hash}
         Write-Output "PASS ${mode}: arranque, 12 respuestas WM_NULL, cierre y rutas aisladas"
     } finally {
         if (-not $process.HasExited) { $process.Kill(); $process.WaitForExit() }

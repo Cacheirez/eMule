@@ -61,4 +61,5 @@ jobs:
             evidence/build/smoke/*.log
             evidence/build/smoke/results.json
             evidence/build/smoke/*/ui.csv
+            evidence/build/smoke/*/startup.json
           retention-days: 7
