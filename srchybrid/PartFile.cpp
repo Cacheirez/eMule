@@ -2180,6 +2180,22 @@ void CPartFile::UpdateDownloadLimit(CUpDownClient *cur_src, uint32 factor)
 		cur_src->socket->DisableDownloadLimit();
 }
 
+bool CPartFile::QueuePeriodicSync()
+{
+	if (!inSet(GetStatus(), PS_READY, PS_EMPTY)) return false;
+	CPartFileWriteThread *syncThread = theApp.m_pPartFileWriteThread;
+	if (!syncThread || !syncThread->IsRunning() || m_hWrite == INVALID_HANDLE_VALUE) return false;
+	DWORD error = 0;
+	const bool accepted = m_periodicSync.Start(syncThread->PeriodicSync(), (HANDLE)m_hpartfile,
+		m_nFileFlushTime, ::GetTickCount(), error);
+	if (error && error != ERROR_BUSY && error != ERROR_SHUTDOWN_IN_PROGRESS) {
+		LogError(LOG_STATUSBAR, _T("Cannot schedule synchronisation of '%s': %s"),
+			(LPCTSTR)GetFileName(), (LPCTSTR)GetErrorMessage(error, 1));
+		SetStatus(PS_ERROR);
+	}
+	return accepted;
+}
+
 uint32 CPartFile::Process(uint32 factor, UINT icounter)
 {
 	IoDiag::Scope diagScope(IoDiag::PartProcess, this);
@@ -2202,19 +2218,6 @@ uint32 CPartFile::Process(uint32 factor, UINT icounter)
 	// If buffer size exceeds limit, or if not written within time limit, flush data
 	if (m_nTotalBufferData > thePrefs.GetFileBufferSize() || curTick >= m_nLastBufferFlushTime + thePrefs.GetFileBufferTimeLimit())
 		FlushBuffer();
-	// Periodic durability covers the already completed dirty prefix. Later
-	// writes remain dirty; the independent bounded worker does not stall IOCP.
-	CPartFileWriteThread *syncThread = theApp.m_pPartFileWriteThread;
-	if (syncThread && syncThread->IsRunning() && m_hWrite != INVALID_HANDLE_VALUE) {
-		DWORD error = 0;
-		m_periodicSync.Start(syncThread->PeriodicSync(), (HANDLE)m_hpartfile, m_nFileFlushTime, ::GetTickCount(), error);
-		if (error && error != ERROR_BUSY && error != ERROR_SHUTDOWN_IN_PROGRESS) {
-			LogError(LOG_STATUSBAR, _T("Cannot schedule synchronisation of '%s': %s"),
-				(LPCTSTR)GetFileName(), (LPCTSTR)GetErrorMessage(error, 1));
-			SetStatus(PS_ERROR);
-			return 0;
-		}
-	}
 
 	m_datarate = 0;
 

@@ -414,6 +414,16 @@ void CDownloadQueue::Process()
 			cur_file->StopPausedFile(); //also drop sources for paused and stopped files
 	}
 
+	// Fair admission without changing the order of download/source processing.
+	const unsigned syncFileCount = static_cast<unsigned>(filelist.GetCount());
+	if (syncFileCount) {
+		POSITION syncPos = filelist.FindIndex(m_syncFileCursor % syncFileCount);
+		AsyncFileSync::ScheduleRound(syncFileCount, m_syncFileCursor, [&](unsigned) {
+			CPartFile *file = filelist.GetNext(syncPos);
+			if (!syncPos) syncPos = filelist.GetHeadPosition();
+			return file->QueuePeriodicSync();
+		});
+	}
 	IoDiag::Record(IoDiag::DownloadRate, 0, this, m_datarate);
 	average_dr_hist.AddTail(TransferredData{datarateX, curTick});
 	m_datarateMS += datarateX;

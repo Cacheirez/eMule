@@ -163,6 +163,7 @@ public:
 
 	void	InitializeFromLink(const CED2KFileLink &fileLink, UINT cat = 0);
 	uint32	Process(uint32 reducedownload, UINT icounter);
+	bool QueuePeriodicSync();
 	EPartFileLoadResult	LoadPartFile(LPCTSTR in_directory, LPCTSTR in_filename, EPartFileFormat *pOutCheckFileFormat = NULL); //filename = *.part.met
 	EPartFileLoadResult	ImportShareazaTempfile(LPCTSTR in_directory, LPCTSTR in_filename, EPartFileFormat *pOutCheckFileFormat = NULL);
 

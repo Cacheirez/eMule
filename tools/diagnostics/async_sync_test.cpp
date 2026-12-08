@@ -28,6 +28,22 @@ static void finished(const std::shared_ptr<AsyncFileSync::Request>& request) {
 }
 int wmain(int argc, wchar_t** argv) {
     if (argc != 2) return 2;
+    {
+        unsigned next = 0, budget = 32;
+        bool pending[80] = {};
+        auto submit = [&](unsigned i) {
+            if (pending[i] || !budget) return false;
+            pending[i] = true; --budget; return true;
+        };
+        AsyncFileSync::ScheduleRound(80, next, submit);
+        check(next == 32 && !budget, "bounded-admission-cursor-follows-last-accepted-file");
+        pending[0] = false; budget = 1;
+        AsyncFileSync::ScheduleRound(80, next, submit);
+        check(pending[32] && !pending[0] && next == 33, "slow-queue-does-not-starve-file-33");
+        pending[1] = false; budget = 1;
+        AsyncFileSync::ScheduleRound(80, next, submit);
+        check(pending[33] && !pending[1] && next == 34, "older-files-cannot-steal-the-next-admission-slot");
+    }
     entered = ::CreateEvent(nullptr, TRUE, FALSE, nullptr);
     releaseFlush = ::CreateEvent(nullptr, TRUE, FALSE, nullptr);
     check(entered && releaseFlush, "test-events");
@@ -70,8 +86,7 @@ int wmain(int argc, wchar_t** argv) {
         ::SetEvent(releaseFlush);
         for (auto& request : requests) finished(request);
         check(periodic.Poll(dirty) == 0 && dirty == 200 && !periodic.Pending(), "success-does-not-clear-newer-writes");
-        check(!deferred.Start(service, file, deferredDirty, 31800, error) && deferredDirty == 300, "deferred-request-backoff");
-        check(deferred.Start(service, file, deferredDirty, 32300, error), "deferred-request-retries-after-capacity-returns");
+        check(deferred.Start(service, file, deferredDirty, 31301, error), "deferred-request-immediately-retries-after-capacity-returns");
         check(service.Stop() == 0, "shutdown-drains-all-accepted-work");
         check(deferred.Poll(deferredDirty) == 0 && deferredDirty == 0, "deferred-prefix-synchronised");
         std::shared_ptr<AsyncFileSync::Request> rejected;

@@ -8,6 +8,17 @@
 #include <new>
 
 namespace AsyncFileSync {
+// Move the admission cursor only when a request is accepted. A slow full queue
+// must not always favour the first files in the download priority list.
+template<class TryFile>
+void ScheduleRound(unsigned count, unsigned& next, TryFile tryFile) {
+    if (!count) { next = 0; return; }
+    const unsigned start = next % count;
+    for (unsigned offset = 0; offset < count; ++offset) {
+        const unsigned index = (start + offset) % count;
+        if (tryFile(index)) next = (index + 1) % count;
+    }
+}
 class Service;
 class Request {
 public:
@@ -149,7 +160,7 @@ private:
 // it. Later completed writes start a new dirty interval and survive its success.
 class Periodic {
 public:
-    Periodic() : m_mark(0), m_attempt(0) {}
+    Periodic() : m_mark(0) {}
     DWORD Poll(DWORD& dirty) {
         if (!m_request || !m_request->Finished()) return 0;
         const DWORD error = m_request->Error();
@@ -159,9 +170,7 @@ public:
     }
     bool Start(Service& service, HANDLE file, DWORD& dirty, DWORD now, DWORD& error) {
         error = 0;
-        if (m_request || !dirty || static_cast<DWORD>(now - dirty) < 31000
-            || (m_attempt && static_cast<DWORD>(now - m_attempt) < 1000)) return false;
-        m_attempt = now;
+        if (m_request || !dirty || static_cast<DWORD>(now - dirty) < 31000) return false;
         if (!service.Submit(file, m_request, error)) return false;
         m_mark = dirty;
         dirty = 0; // logical dirty prefix is now owned by m_request, not discarded
@@ -170,6 +179,6 @@ public:
     bool Pending() const { return static_cast<bool>(m_request); }
 private:
     std::shared_ptr<Request> m_request;
-    DWORD m_mark, m_attempt;
+    DWORD m_mark;
 };
 }
