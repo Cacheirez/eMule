@@ -43,6 +43,13 @@ int wmain(int argc, wchar_t** argv) {
     check(started || ::GetLastError() == ERROR_IO_PENDING, "submit-real-overlapped-write");
     check(::GetOverlappedResult(file, &write, &written, TRUE) && written == sizeof(payload), "complete-prefix-before-sync");
     ::CloseHandle(write.hEvent);
+    HANDLE writer = file;
+    file = ::CreateFileW(argv[1], GENERIC_READ | GENERIC_WRITE,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    check(file != INVALID_HANDLE_VALUE, "separate-ordinary-data-handle-not-an-iocp-handle");
+    LARGE_INTEGER offset = {}; offset.QuadPart = 3;
+    check(::SetFilePointerEx(file, offset, nullptr, FILE_BEGIN) != FALSE, "set-owner-file-position");
     {
         AsyncFileSync::Service service(controlledFlush);
         AsyncFileSync::Periodic periodic;
@@ -102,6 +109,8 @@ int wmain(int argc, wchar_t** argv) {
     }
     {
         ::ResetEvent(entered); ::ResetEvent(releaseFlush);
+        LARGE_INTEGER zero = {}, position = {};
+        check(::SetFilePointerEx(file, zero, &position, FILE_CURRENT) && position.QuadPart == 3, "flush-does-not-change-owner-file-position");
         AsyncFileSync::Service service(controlledFlush);
         std::shared_ptr<AsyncFileSync::Request> request;
         DWORD error = 0;
@@ -109,6 +118,7 @@ int wmain(int argc, wchar_t** argv) {
         check(::WaitForSingleObject(entered, 5000) == WAIT_OBJECT_0, "pending-job-owns-duplicate");
         request.reset();
         ::CloseHandle(file); file = INVALID_HANDLE_VALUE;
+        ::CloseHandle(writer);
         ::SetEvent(releaseFlush);
         check(service.Stop() == 0, "owner-and-original-handle-can-disappear-safely");
     }

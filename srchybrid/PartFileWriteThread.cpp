@@ -75,12 +75,13 @@ UINT AFX_CDECL CPartFileWriteThread::RunProc(LPVOID pParam)
 void CPartFileWriteThread::EndThread()
 {
 	IoDiag::Scope diagScope(IoDiag::Shutdown, this);
+	// Stop accepting sync work and release its duplicate data handles while
+	// IOCP still owns/retire its OVERLAPPED requests. No sync job uses an IOCP handle.
+	m_periodicSync.Stop();
+	ReportSyncErrors();
 	m_Run = RUN_STOP;
 	PostQueuedCompletionStatus(m_hPort, 0, 0, NULL);
 	m_eventThreadEnded.Lock();
-	// Writes have stopped; drain accepted durability work before teardown.
-	m_periodicSync.Stop();
-	ReportSyncErrors();
 }
 
 UINT CPartFileWriteThread::RunInternal()

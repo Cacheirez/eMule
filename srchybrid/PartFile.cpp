@@ -2207,7 +2207,7 @@ uint32 CPartFile::Process(uint32 factor, UINT icounter)
 	CPartFileWriteThread *syncThread = theApp.m_pPartFileWriteThread;
 	if (syncThread && syncThread->IsRunning() && m_hWrite != INVALID_HANDLE_VALUE) {
 		DWORD error = 0;
-		m_periodicSync.Start(syncThread->PeriodicSync(), m_hWrite, m_nFileFlushTime, ::GetTickCount(), error);
+		m_periodicSync.Start(syncThread->PeriodicSync(), (HANDLE)m_hpartfile, m_nFileFlushTime, ::GetTickCount(), error);
 		if (error && error != ERROR_BUSY && error != ERROR_SHUTDOWN_IN_PROGRESS) {
 			LogError(LOG_STATUSBAR, _T("Cannot schedule synchronisation of '%s': %s"),
 				(LPCTSTR)GetFileName(), (LPCTSTR)GetErrorMessage(error, 1));
