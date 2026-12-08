@@ -3,7 +3,8 @@
 Base intacta: `eMule_v0.72a-community`, `ac3d52eafd88e9f6d9e0c2204c6dbead18db750b`.
 **Compilación integral PASS** en [CI 47963037917](https://github.com/Cacheirez/eMule/actions/runs/47963037917),
 fuentes `ac1a688`. Ambas variantes x64 Release generan EXE/PDB emparejados.
-No se ha ejecutado eMule ni pruebas reales.
+Smoke aislado PASS en CI `47974082220`: 33 comprobaciones TLS y referencia/candidato
+off/on con arranque, 36 respuestas WM_NULL y cierre normales. Sin descargas/HDD real.
 
 ## Compatibilidad TLS requerida por el tag
 
@@ -23,9 +24,9 @@ versión fijada. No se sustituye el algoritmo ni se elimina una comprobación.
 
 El header se inyecta por propiedades MSBuild a ambas variantes. Esta es una
 **referencia reconstruida con un puerto de dependencias**, no una reproducción
-bit a bit del binario oficial. La compilación del puente pasa; sus pruebas de
-Unicode/PEM/DER/errores permanecen pendientes de autorización para ejecución real.
-Compilarlo no acredita equivalencia funcional.
+bit a bit del binario oficial. El puente supera las pruebas aisladas de
+Unicode/PEM/DER/errores contra la API original sobre los mismos archivos sintéticos.
+No acredita equivalencia funcional completa ni rendimiento bajo carga.
 El ZIP x64 oficial se conserva separadamente, sin ejecutar, con SHA-256
 `8035b94e90e07510e73d64d25b290b2e1429bbbb887709b06ad4268a80777d0e`,
 para mantener una referencia binaria independiente para las comparativas reales.

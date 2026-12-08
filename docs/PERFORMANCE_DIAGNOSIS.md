@@ -74,8 +74,10 @@ Las mediciones incompletas no acreditan los umbrales de aceptación.
    o perfil de pruebas cuya selección de directorios se haya comprobado, con
    `config/preferences.ini` nuevo, Temp/Incoming nuevos y puertos de prueba.
    No arrancar el EXE de diagnóstico sobre el perfil habitual de Miguel para
-   comprobar luego si usó las rutas correctas. Esta preparación y el arranque real
-   quedan para el punto de intervención del usuario; no se han ejecutado aquí.
+   comprobar luego si usó las rutas correctas. El 08-12-2026 autoriza el smoke en
+   runner efímero: `tools/diagnostics/Test-Isolated.ps1` fuerza directorio del EXE
+   mediante HKCU solo en ese runner y bloquea la red por ejecutable. El script
+   rechaza un perfil eMule ya existente y entornos distintos de GitHub-hosted.
 2. Generar en una carpeta nueva: `python tools/diagnostics/make_synthetic.py D:\EmuleLab\source-run01 --count 4 --mib 256`.
    Guardar los SHA-256. Compartir estos archivos por eMule desde la fuente controlada;
    verificar sus hashes de red sin modificar protocolos.

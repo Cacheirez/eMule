@@ -4,8 +4,28 @@ Base intacta: `ac3d52eafd88e9f6d9e0c2204c6dbead18db750b`.
 Rama: `modernization/async-download-io`; [PR #1](https://github.com/Cacheirez/eMule/pull/1)
 en borrador, sin fusionar y contra `v0.72a`.
 
-**Fase 0 completada técnicamente; fase 1 parcial.** Se ha alcanzado la parada
-solicitada antes de la primera prueba real de eMule.
+**Fase 0 completada técnicamente; fase 1 en curso.** El 08-12-2026 Miguel autoriza
+pruebas técnicas aisladas hasta necesitar la reproducción con su HDD.
+F1-SMOKE se ejecuta en runner efímero, sin acceso al perfil habitual ni descargas.
+TLS funcional PASS en CI `47972625200`, fuente de tests `f2fb408`: 33
+comprobaciones, cero fallos. Fixture independiente con MSVC v143; aplicaciones
+v141 del run original recuperadas y comprobadas por SHA-256, sin reconstrucción.
+Smoke completo PASS: [CI 47974082220](https://github.com/Cacheirez/eMule/actions/runs/47974082220),
+tests `473542d`, aplicaciones exactas `ac1a688`. Imagen Windows-2022
+`20261129.381.1`, Python 3.12.10. Sin descargas ni acceso al perfil del usuario.
+
+| Modo | Primera respuesta (ms) | Máximo WM_NULL en reposo (ms) | Cierre (ms) |
+|---|---:|---:|---:|
+| Referencia reconstruida | 809.725 | 3.700 | 120.604 |
+| Candidato diagnóstico desactivado | 474.092 | 12.293 | 106.433 |
+| Candidato diagnóstico activado | 477.850 | 13.182 | 104.632 |
+
+12 muestras por modo, cero timeouts de reposo y cero timeouts de inicialización;
+tres cierres con código 0, preferencias guardadas en config aislado y Temp/Incoming
+de prueba comprobados, sin archivos de descarga. Red bloqueada por ejecutable,
+perfil HKCU efímero forzado a directorio del EXE. Son datos de un smoke sin carga:
+no permiten atribuir sobrecoste del registrador ni aceptar latencia bajo descargas.
+La primera respuesta incluye creación/inicialización; no es una muestra de clic.
 
 ## Resultado vigente
 
@@ -26,8 +46,8 @@ sobre `ac1a688`, 13 min 5 s. Imagen Windows-2022 `20261129.381.1`, MSVC
 | Contador de payload | PASS aislado | Alta/baja de 4096 bytes; integración/métrica real pendientes |
 | Decodificador | PASS aislado | 8192 muestras; ordenación, exclusión de ranura ocupada y rechazo de longitud/tipo inválidos |
 | Generador sintético | PASS aislado | Dos archivos de 1 MiB, SHA-256 independiente, directorio existente rechazado |
-| Sonda GUI | PASS de sintaxis | Sin medición de ventana real |
-| Puente TLS Windows | PASS de compilación | Sintaxis y PCH comprobados localmente; integrado y enlazado en CI; Unicode/PEM/DER/errores funcionales pendientes |
+| Sonda GUI | PASS sobre ventanas reales ocultas de CI | 36/36 WM_NULL; HWND y PID comprobados. Sin aceptación visual ni carga HDD |
+| Puente TLS Windows | PASS funcional aislado | PEM/DER, rutas á/漢/字, contenido de certificados/claves, contraseña válida/incorrecta/ausente, archivo vacío/inválido/ausente y ruta nula; equivalencia con API estrecha sobre los mismos bytes |
 | Rendimiento, latencia y memoria HDD/NVMe | PENDIENTE | No hay medidas de descarga ni aceptación de umbrales |
 | MD4/AICH/ICH, .part/.met y eD2k/Kad | PENDIENTE de regresión dinámica | Algoritmos y protocolos no se modifican por este bloque |
 | Disco lleno/error/desconexión/cancelación/cierre/recuperación | PENDIENTE | Sin pruebas sobre almacenamiento ni descargas reales |
@@ -48,14 +68,31 @@ no suponer esa frecuencia en otros equipos. La colisión del test se forzó una 
 | CI 47906328530 / d81646e | id3lib macroizaba `for` | Retirado CXX_HAS_BUGGY_FOR_LOOPS; xkeycheck/asserts permanecen activos |
 | CI 47908535045 / 45db480 | Localización de tfpsacrypto.lib | TARGET_FILE de CMake sustituye búsquedas por nombre |
 | CI 47910647252 / ab97d16 | Tres errores de API TLS en el tag original | Puente de rutas Unicode y declaración exacta del SHA-1 existente; tag sin modificar |
+| CI 47970104958 / c8ca5ae | El test usaba una API retirada en TLS 4.2 | Aserción adaptada; compilación local v143 /W4 /WX PASS |
+| CI 47971934168 / b642b0a | /WX del test afectaba también al adaptador original | Objetivos separados: receta original de biblioteca y /W4 /WX para el test nuevo |
+| CI 47972276172 / 9ec9020 | El test comparaba dos privadas mediante check_pair | La API exige pública/privada; comparación de DER público canónico; 33 comprobaciones PASS en f2fb408 |
+| CI 47972625200 / f2fb408 | TLS PASS; proceso baseline vivo sin MainWindowHandle | Diálogo #32770 encontrado mediante EnumWindows con PID propio en 5b310d4 |
+| CI 47973167612 / 5b310d4 | Primera muestra agotó 500 ms; siguientes 11 respondieron | Inicialización separada de reposo y registrada, sin ocultar el timeout original |
+| CI 47973560254 / dcd9c7d | Reposo respondía; cierre no validado | Fixture UTF-16 incompatible con CIni::Load (fgets/CStringA). ASCII sin BOM y WM_CLOSE asíncrono; smoke completo PASS en 473542d |
+
+CI `47969679191` cancelada al corregir la inicialización de threading del test;
+`47971934058` cancelada por reconstrucción redundante. No se repite el build de
+la aplicación: las fuentes de srchybrid, el puente TLS y el lock siguen iguales
+a `ac1a688`; el workflow rápido exige esa igualdad y los hashes conocidos.
+El artefacto original caduca a los siete días: después hay que compilar de nuevo
+y fijar run/hashes explícitos, sin recurrir a binarios desconocidos. El workflow
+completo sigue disponible para construir y ejecutar el smoke desde fuentes.
 
 El entorno local sigue sin MFC/v141_xp por falta de elevación; esto no impide
 recuperar la compilación validada en CI. Logs, ZIP y resultados generados se
 conservan localmente e ignorados. La referencia reconstruida incluye el puerto
 de dependencias: no se presenta como binario oficial ni equivalencia funcional.
 
-**No se ha arrancado ninguna versión de eMule.** No se ha confirmado la causa de
-la congelación, respuesta <100 ms, ausencia de pausas >500 ms, igualdad de
+Se han arrancado exclusivamente las tres variantes de prueba en CI efímera.
+Las ejecuciones anteriores al INI correcto no acreditan un perfil configurado ni
+rendimiento de arranque: el lector no podía interpretar las opciones UTF-16.
+No se ha confirmado la causa de
+la congelación, respuesta bajo carga <100 ms, ausencia de pausas >500 ms durante descargas, igualdad de
 throughput ni ausencia de corrupción. Compilación y pruebas aisladas no acreditan
-aceptación real. La siguiente tarea única está en ROADMAP.md y requiere autorizar
-el primer arranque/prueba funcional en entorno aislado.
+aceptación real. La siguiente tarea única está en ROADMAP.md:
+primera reproducción en el HDD de Miguel; el smoke aislado ya está superado.
