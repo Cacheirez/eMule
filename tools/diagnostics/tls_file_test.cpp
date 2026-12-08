@@ -3,18 +3,35 @@
 #include "mbedtls/x509_crt.h"
 #include "mbedtls/pk.h"
 #include "psa/crypto.h"
+#include "mbedtls/threading.h"
 #include <stdio.h>
 #include <string.h>
 #include <string>
 #include <vector>
 
 static int failures = 0;
+// Match the application's TLS initialisation. This fixture is single-threaded;
+// it checks file parsing, not the application's condition-variable contract.
+static int mutexInit(mbedtls_platform_mutex_t* m) {
+    InitializeCriticalSection(&m->cs); m->is_valid = 1; return 0;
+}
+static void mutexFree(mbedtls_platform_mutex_t* m) {
+    if (m->is_valid) { DeleteCriticalSection(&m->cs); m->is_valid = 0; }
+}
+static int mutexLock(mbedtls_platform_mutex_t* m) { EnterCriticalSection(&m->cs); return 0; }
+static int mutexUnlock(mbedtls_platform_mutex_t* m) { LeaveCriticalSection(&m->cs); return 0; }
+static int condInit(mbedtls_platform_condition_variable_t*) { return 0; }
+static void condFree(mbedtls_platform_condition_variable_t*) {}
+static int condSignal(mbedtls_platform_condition_variable_t*) { return 0; }
+static int condWait(mbedtls_platform_condition_variable_t*, mbedtls_platform_mutex_t*) { return 0; }
 static void check(bool result, const char* name) {
     printf("%s %s\n", result ? "PASS" : "FAIL", name);
     if (!result) ++failures;
 }
 int wmain(int argc, wchar_t** argv) {
     if (argc != 2) return 2;
+    mbedtls_threading_set_alt(mutexInit, mutexFree, mutexLock, mutexUnlock,
+        condInit, condFree, condSignal, condSignal, condWait);
     check(psa_crypto_init() == PSA_SUCCESS, "psa-init");
     const std::wstring root(argv[1]);
     const std::wstring unicode = root + L"/\u00e1\u6f22\u5b57/";
