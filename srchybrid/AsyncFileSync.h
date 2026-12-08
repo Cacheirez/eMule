@@ -25,6 +25,11 @@ public:
     ~Request() { if (m_file != INVALID_HANDLE_VALUE) ::CloseHandle(m_file); }
     bool Finished() const { return ::InterlockedCompareExchange(&m_finished, 0, 0) != 0; }
     DWORD Error() const { return Finished() ? m_error : ERROR_IO_PENDING; }
+    DWORD Wait() const {
+        // Completion worker only. No extra retained event handle per file.
+        while (!Finished()) ::Sleep(50);
+        return m_error;
+    }
 private:
     friend class Service;
     Request() : m_file(INVALID_HANDLE_VALUE), m_finished(0), m_error(ERROR_IO_PENDING) {}
@@ -177,6 +182,11 @@ public:
         return true;
     }
     bool Pending() const { return static_cast<bool>(m_request); }
+    bool Busy() const { return m_request && !m_request->Finished(); }
+    DWORD Wait() const {
+        const auto request = m_request;
+        return request ? request->Wait() : 0;
+    }
 private:
     std::shared_ptr<Request> m_request;
     DWORD m_mark;

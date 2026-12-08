@@ -2814,6 +2814,32 @@ BOOL CPartFile::PerformFileComplete()
 	// If that function is invoked from within the file completion thread, it's OK if we wait (and block) the thread.
 	CSingleLock sLock(&m_FileCompleteMutex, TRUE);
 
+	// Only this completion worker waits. Release the periodic duplicate before
+	// closing/renaming the ordinary data handle (MFC does not share deletion).
+	DWORD syncError = m_periodicSync.Wait();
+	if (!syncError && (HANDLE)m_hpartfile != INVALID_HANDLE_VALUE) {
+		IoDiag::Scope diagSync(IoDiag::SyncFile, this);
+		if (!::FlushFileBuffers((HANDLE)m_hpartfile)) {
+			syncError = ::GetLastError();
+			if (!syncError) syncError = ERROR_WRITE_FAULT;
+		}
+	}
+	if (syncError) {
+		theApp.QueueLogLineEx(LOG_ERROR, _T("Cannot complete '%s': synchronisation failed: %s"),
+			(LPCTSTR)GetFileName(), (LPCTSTR)GetErrorMessage(syncError, 1));
+		m_paused = m_stopped = true;
+		_SetStatus(PS_ERROR);
+		m_bCompletionError = true;
+		bNoNewReads = false;
+		// Keep the operation active until the owner consumes the completion message;
+		// a deferred cancellation must not delete its LPARAM in the meantime.
+		if (!theApp.IsClosing())
+			VERIFY(theApp.emuledlg->PostMessage(TM_FILECOMPLETED, FILE_COMPLETION_THREAD_FAILED, (LPARAM)this));
+		else
+			SetFileOp(PFOP_NONE);
+		return FALSE;
+	}
+
 	TCHAR *newfilename = _tcsdup(GetFileName());
 	if (!newfilename)
 		return FALSE;
@@ -2971,6 +2997,12 @@ BOOL CPartFile::PerformFileComplete()
 // this is to be invoked in the main thread only!
 void CPartFile::PerformFileCompleteEnd(DWORD dwResult)
 {
+	// Back on the owner thread; retain a failed dirty interval for retry.
+	m_periodicSync.Poll(m_nFileFlushTime);
+	if (!(dwResult & FILE_COMPLETION_THREAD_SUCCESS)) {
+		SetFileOp(PFOP_NONE);
+		UpdateDisplayedInfo(true);
+	}
 	if (dwResult & FILE_COMPLETION_THREAD_SUCCESS) {
 		if (!m_nCompleteSourcesCount)
 			m_nCompleteSourcesCountHi = m_nCompleteSourcesCountLo = m_nCompleteSourcesCount = 1;
@@ -3057,7 +3089,7 @@ void CPartFile::DeletePartFile()
 	// Barry - Need to tell any connected clients to stop sending the file
 	StopFile(true);
 
-	if (GetFileOp() != PFOP_NONE) { //hashing, copying, uncompressing
+	if (GetFileOp() != PFOP_NONE || m_periodicSync.Busy()) { //hashing, copying, uncompressing or syncing
 		if (!m_bDelayDelete) {
 			LogWarning(LOG_STATUSBAR, GetResString(IDS_DELETEAFTERFILEOP), (LPCTSTR)GetFileName());
 			m_bDelayDelete = true; //signal to hashing thread

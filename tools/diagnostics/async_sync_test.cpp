@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdexcept>
+#include <string>
 static HANDLE entered, releaseFlush;
 static volatile LONG calls, failCode;
 static bool throwError;
@@ -61,7 +62,7 @@ int wmain(int argc, wchar_t** argv) {
     ::CloseHandle(write.hEvent);
     HANDLE writer = file;
     file = ::CreateFileW(argv[1], GENERIC_READ | GENERIC_WRITE,
-        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+        FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
         OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     check(file != INVALID_HANDLE_VALUE, "separate-ordinary-data-handle-not-an-iocp-handle");
     LARGE_INTEGER offset = {}; offset.QuadPart = 3;
@@ -74,7 +75,7 @@ int wmain(int argc, wchar_t** argv) {
         check(periodic.Start(service, file, dirty, 31100, error) && dirty == 0, "completed-prefix-handed-off");
         check(::WaitForSingleObject(entered, 5000) == WAIT_OBJECT_0, "worker-is-blocked-in-flush");
         dirty = 200;
-        check(periodic.Poll(dirty) == 0 && dirty == 200 && periodic.Pending(), "later-writes-stay-dirty-while-worker-blocked");
+        check(periodic.Poll(dirty) == 0 && dirty == 200 && periodic.Pending() && periodic.Busy(), "later-writes-stay-dirty-while-worker-blocked");
         std::shared_ptr<AsyncFileSync::Request> requests[AsyncFileSync::Service::Capacity - 1];
         for (auto& request : requests) check(service.Submit(file, request, error), "bounded-queue-slot");
         AsyncFileSync::Periodic deferred;
@@ -87,7 +88,7 @@ int wmain(int argc, wchar_t** argv) {
         for (auto& request : requests) finished(request);
         check(periodic.Poll(dirty) == 0 && dirty == 200 && !periodic.Pending(), "success-does-not-clear-newer-writes");
         check(deferred.Start(service, file, deferredDirty, 31301, error), "deferred-request-immediately-retries-after-capacity-returns");
-        check(service.Stop() == 0, "shutdown-drains-all-accepted-work");
+        check(service.Stop() == 0 && !deferred.Busy() && deferred.Wait() == 0, "shutdown-drains-all-accepted-work");
         check(deferred.Poll(deferredDirty) == 0 && deferredDirty == 0, "deferred-prefix-synchronised");
         std::shared_ptr<AsyncFileSync::Request> rejected;
         check(!service.Submit(file, rejected, error) && error == ERROR_SHUTDOWN_IN_PROGRESS, "shutdown-rejects-new-work");
@@ -101,11 +102,13 @@ int wmain(int argc, wchar_t** argv) {
         check(periodic.Start(service, file, dirty, 31100, error), "schedule-synthetic-disk-full");
         dirty = 200;
         check(service.Stop() == ERROR_DISK_FULL, "shutdown-reports-real-flush-error");
+        check(periodic.Wait() == ERROR_DISK_FULL, "completion-wait-propagates-flush-failure");
         check(service.TakeError() == ERROR_DISK_FULL && service.TakeError() == 0
             && service.Stop() == ERROR_DISK_FULL, "owner-thread-error-handoff-retains-shutdown-history");
         check(periodic.Poll(dirty) == ERROR_DISK_FULL && dirty == 100, "failure-restores-oldest-dirty-prefix");
         ::InterlockedExchange(&failCode, 0);
     }
+    const std::wstring completed = std::wstring(argv[1]) + L".complete";
     {
         AsyncFileSync::Service service(controlledFlush);
         AsyncFileSync::Periodic periodic;
@@ -134,10 +137,13 @@ int wmain(int argc, wchar_t** argv) {
         request.reset();
         ::CloseHandle(file); file = INVALID_HANDLE_VALUE;
         ::CloseHandle(writer);
+        check(!::MoveFileExW(argv[1], completed.c_str(), 0) && ::GetLastError() == ERROR_SHARING_VIOLATION,
+            "ordinary-handle-requires-deferring-rename-and-delete-until-sync-finishes");
         ::SetEvent(releaseFlush);
         check(service.Stop() == 0, "owner-and-original-handle-can-disappear-safely");
     }
-    HANDLE read = ::CreateFileW(argv[1], GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+    check(::MoveFileExW(argv[1], completed.c_str(), MOVEFILE_WRITE_THROUGH) != FALSE, "completion-rename-succeeds-after-background-drain");
+    HANDLE read = ::CreateFileW(completed.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
     char content[sizeof(payload)] = {}; DWORD count = 0;
     check(read != INVALID_HANDLE_VALUE && ::ReadFile(read, content, sizeof(content), &count, nullptr)
         && count == sizeof(payload) && !memcmp(payload, content, count), "real-prefix-content-intact");
