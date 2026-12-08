@@ -39,8 +39,28 @@ New-ItemProperty -Path $reg -Name UsePublicUserDirectories -Value 2 -PropertyTyp
 Add-Type @'
 using System;
 using System.Runtime.InteropServices;
+using System.Text;
 public static class SmokeWindow {
  [DllImport("user32.dll", SetLastError=true)] public static extern IntPtr SendMessageTimeout(IntPtr w,uint m,UIntPtr p,IntPtr l,uint flags,uint timeout,out UIntPtr result);
+ delegate bool EnumCallback(IntPtr hwnd, IntPtr param);
+ [DllImport("user32.dll")] static extern bool EnumWindows(EnumCallback callback, IntPtr param);
+ [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+ [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd, StringBuilder name, int count);
+ [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr hwnd, StringBuilder name, int count);
+ [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr hwnd, uint command);
+ public static IntPtr FindDialog(uint pid) {
+   IntPtr found = IntPtr.Zero;
+   EnumWindows((hwnd, ignored) => {
+     uint owner; GetWindowThreadProcessId(hwnd, out owner);
+     if (owner == pid && GetWindow(hwnd, 4) == IntPtr.Zero) {
+       var cls = new StringBuilder(128); var title = new StringBuilder(256);
+       GetClassName(hwnd, cls, cls.Capacity); GetWindowText(hwnd, title, title.Capacity);
+       if (cls.ToString() == "#32770" && title.ToString().IndexOf("eMule", StringComparison.OrdinalIgnoreCase) >= 0) { found = hwnd; return false; }
+     }
+     return true;
+   }, IntPtr.Zero);
+   return found;
+ }
 }
 '@
 $results = @()
@@ -83,13 +103,14 @@ EnableUPnP=0
             Start-Sleep -Milliseconds 250
             $process.Refresh()
             if ($process.HasExited) { throw "$mode terminó antes de mostrar ventana: $($process.ExitCode)" }
-        } until ($process.MainWindowHandle -ne [IntPtr]::Zero -or [DateTime]::UtcNow -gt $deadline)
-        if ($process.MainWindowHandle -eq [IntPtr]::Zero) { throw "$mode no tiene ventana principal" }
-        & "$PSScriptRoot/Measure-UiLatency.ps1" -ProcessId $process.Id -CsvPath "$dir/ui.csv" -Samples 12
+            $window = [SmokeWindow]::FindDialog($process.Id)
+        } until ($window -ne [IntPtr]::Zero -or [DateTime]::UtcNow -gt $deadline)
+        if ($window -eq [IntPtr]::Zero) { throw "$mode no tiene diálogo principal eMule" }
+        & "$PSScriptRoot/Measure-UiLatency.ps1" -ProcessId $process.Id -WindowHandle $window.ToInt64() -CsvPath "$dir/ui.csv" -Samples 12
         $samples = @(Import-Csv "$dir/ui.csv")
         if ($samples.Count -ne 12 -or ($samples | Where-Object responded -ne 'True')) { throw "${mode}: ventana sin respuesta" }
         $reply = [UIntPtr]::Zero
-        $sent = [SmokeWindow]::SendMessageTimeout($process.MainWindowHandle, 0x10, [UIntPtr]::Zero, [IntPtr]::Zero, 3, 5000, [ref]$reply)
+        $sent = [SmokeWindow]::SendMessageTimeout($window, 0x10, [UIntPtr]::Zero, [IntPtr]::Zero, 3, 5000, [ref]$reply)
         if ($sent -eq [IntPtr]::Zero -or -not $process.WaitForExit(30000)) { throw "$mode no cerró limpiamente" }
         if ($process.ExitCode -ne 0) { throw "$mode código de cierre $($process.ExitCode)" }
         $saved = [IO.File]::ReadAllText("$dir/config/preferences.ini")
