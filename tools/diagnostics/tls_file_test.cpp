@@ -68,9 +68,14 @@ int wmain(int argc, wchar_t** argv) {
             const bool valid = std::string(name) == "key.pem" || std::string(name) == "key.der"
                 || (std::string(name) == "encrypted.pem" && password && !strcmp(password, "lab-only"));
             check(expected == actual && (valid ? actual == 0 : actual != 0), name);
-            if (actual == 0)
+            if (actual == 0 && expected == 0) {
+                unsigned char publicA[512] = {}, publicB[512] = {};
+                const int sizeA = mbedtls_pk_write_pubkey_der(&a, publicA, sizeof(publicA));
+                const int sizeB = mbedtls_pk_write_pubkey_der(&b, publicB, sizeof(publicB));
                 check(mbedtls_pk_get_bitlen(&a) == 2048 && mbedtls_pk_get_bitlen(&b) == 2048
-                    && mbedtls_pk_check_pair(&a, &b) == 0, "key-content");
+                    && sizeA > 0 && sizeA == sizeB
+                    && !memcmp(publicA + sizeof(publicA) - sizeA, publicB + sizeof(publicB) - sizeB, sizeA), "key-content");
+            }
             mbedtls_pk_free(&a); mbedtls_pk_free(&b);
         }
     }
