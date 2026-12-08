@@ -17,6 +17,7 @@
 #pragma once
 #include "AsyncFileSync.h"
 
+class CPartFile;
 struct PartFileBufferedData;
 
 struct ToWrite
