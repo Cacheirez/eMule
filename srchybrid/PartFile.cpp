@@ -3317,6 +3317,25 @@ void CPartFile::StopFile(bool bCancel, bool resort)
 
 void CPartFile::StopPausedFile()
 {
+	// Written payload must not pin the global receive budget while a healthy
+	// file is paused. Reuse normal retirement/hash/metadata checks only once
+	// every retained buffer has completed; never retry failed or pending writes.
+	const EPartFileStatus state = GetStatus();
+	if (inSet(state, PS_PAUSED, PS_INSUFFICIENT, PS_ERROR)) {
+		if (const DWORD error = m_periodicSync.Poll(m_nFileFlushTime)) {
+			LogError(LOG_STATUSBAR, _T("Failed to synchronise '%s': %s"),
+				(LPCTSTR)GetFileName(), (LPCTSTR)GetErrorMessage(error, 1));
+			SetStatus(PS_ERROR);
+		}
+	}
+	if (GetStatus() == PS_PAUSED && !m_bDelayDelete && GetFileOp() == PFOP_NONE
+		&& !m_BufferedData_list.IsEmpty()) {
+		bool written = true;
+		for (POSITION pos = m_BufferedData_list.GetHeadPosition(); pos;) {
+			if (m_BufferedData_list.GetNext(pos)->flushed != PB_WRITTEN) { written = false; break; }
+		}
+		if (written) FlushBuffer();
+	}
 	//Once an hour, remove any sources for files which are no longer active downloads
 	if (inSet(GetStatus(), PS_PAUSED, PS_INSUFFICIENT, PS_ERROR) && !m_stopped && time(NULL) >= m_iLastPausePurge + HR2S(1))
 		StopFile();
