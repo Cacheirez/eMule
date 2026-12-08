@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "../../srchybrid/AsyncFileSync.h"
+#include "../../srchybrid/DownloadWriteBudget.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -29,6 +30,21 @@ static void finished(const std::shared_ptr<AsyncFileSync::Request>& request) {
 }
 int wmain(int argc, wchar_t** argv) {
     if (argc != 2) return 2;
+    {
+        using namespace DownloadWriteBudget;
+        check(Bytes() == 0 && !Paused(), "write-budget-initially-open-without-recorder");
+        ::SetLastError(0x5a5a);
+        Track(HighWater);
+        const bool paused = Paused();
+        const DWORD error = ::GetLastError();
+        check(paused && error == 0x5a5a, "write-budget-pauses-at-128-MiB-preserving-last-error");
+        Track(-1);
+        check(Paused(), "write-budget-hysteresis-prevents-receive-chatter");
+        Track(-(HighWater - LowWater - 1));
+        check(Bytes() == LowWater && !Paused(), "write-budget-resumes-at-64-MiB");
+        Track(-LowWater);
+        check(Bytes() == 0 && !Paused(), "write-budget-returns-to-zero");
+    }
     {
         unsigned next = 0, budget = 32;
         bool pending[80] = {};

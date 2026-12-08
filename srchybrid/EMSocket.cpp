@@ -269,7 +269,7 @@ void CEMSocket::OnReceive(int nErrorCode)
 	byConnected = EMS_CONNECTED; // EMS_DISCONNECTED, EMS_NOTCONNECTED, EMS_CONNECTED
 
 	// CPU load improvement
-	if (downloadLimitEnable && downloadLimit == 0 && nErrorCode != WSAESHUTDOWN) {
+	if (((downloadLimitEnable && downloadLimit == 0) || PauseDownloadRead()) && nErrorCode != WSAESHUTDOWN) {
 		EMTrace("CEMSocket::OnReceive blocked by limit");
 		pendingOnReceive = true;
 		return;

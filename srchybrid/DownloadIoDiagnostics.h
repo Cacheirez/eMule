@@ -2,6 +2,7 @@
 // Opt-in, bounded flight recorder. Read only from a stopped process/full dump.
 #pragma once
 #include <windows.h>
+#include "DownloadWriteBudget.h"
 
 namespace DownloadIoDiagnostics {
 enum Kind {
@@ -72,6 +73,8 @@ inline ULONGLONG Record(Kind kind, unsigned phase, const void* object = nullptr,
 }
 inline void TrackPayloadBytes(LONGLONG delta) noexcept
 {
+    // Flow control must remain correct even with the recorder disabled.
+    DownloadWriteBudget::Track(delta);
     if (!Enabled())
         return;
     const DWORD error = ::GetLastError();
