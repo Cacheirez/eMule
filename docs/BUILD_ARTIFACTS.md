@@ -1,5 +1,33 @@
 # Artefactos y relevo — 8 de diciembre de 2026
 
+## Entrega vigente: cliente completo portable HDD
+
+[CI 48034932883](https://github.com/Cacheirez/eMule/actions/runs/48034932883): **PASS** sobre `1fc625798dd90a47077cbc478108301e9835f805`.
+Compilación integral referencia/candidato x64 Release, test nativo v141 y TLS
+33 comprobaciones, cero fallos. Tres arranques/cierres con código 0 y 36 respuestas
+WM_NULL sin timeout en reposo. Candidato off/on conserva el perfil conflictivo,
+modo HKCU, inicio automático y asociación simulados; rutas propias comprobadas.
+Esto no mide rendimiento con descargas ni prueba el HDD real.
+
+Paquete local: `evidence/eMule-Prueba-HDD-1fc6257.zip`, 51310981 bytes.
+SHA-256 `28957bc1fe511084b37bbb4ae2a1c36c724634d863aaed4a39d083f575b98bb2`. CRC y 12 archivos de fuentes GPL PASS.
+Incluye recursos y lenguajes oficiales, configuración nueva, CMD de arranque,
+EXE/PDB emparejados y evidencia técnica. Nunca se ha ejecutado sobre K:.
+
+EXE: 9448448 bytes; SHA-256 `45027c3b601111f6ab6610bdffb38d25100d225f94bf0482b6f9b45fed0abf55`.
+PDB: 56610816 bytes; SHA-256 `1c8a343a885987152a8f38686028fd484b52286fd577c7f0069ffe7e53a688cd`.
+GUID `e6a031bf-9fdb-4e92-9d93-8891d7f1f5c2`, age 1, coincidente con CodeView del EXE.
+
+Recuperación: artefactos `untested-windows-x64-baseline-candidate` y
+`windows-build-evidence` del run anterior, preservados en `evidence/ci-48034932883`.
+El nombre histórico del artefacto binario no describe el smoke posterior del mismo run.
+Empaquetador reproducible: `tools/Package-Portable.py`; informe local
+`evidence/eMule-Prueba-HDD-1fc6257.verification.json`. Fuentes exactas compiladas
+incluidas en el ZIP; el commit de relevo posterior solo modifica documentación.
+Instrucciones sencillas: [HDD_REPRO.md](HDD_REPRO.md). HDD real PENDIENTE.
+
+## Evidencia histórica: paquetes anteriores
+
 ## Resultado técnico
 
 [CI 47963037917](https://github.com/Cacheirez/eMule/actions/runs/47963037917): PASS,

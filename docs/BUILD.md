@@ -1,5 +1,10 @@
 # Compilación x64 de referencia y diagnóstico
 
+Candidato HDD nuevo compilado y comprobado en CI `48034932883` (fuente `1fc6257`): sincronización periódica fuera de GUI y build
+portable `EmulePortableTest=true`. Contrato en ASYNC_SYNC_CANDIDATE.md; los PASS
+históricos siguientes corresponden al diagnóstico anterior. El workflow completo
+prueba el helper con v141 y valida el candidato contra un perfil simulado conflictivo.
+
 Base intacta: `eMule_v0.72a-community`, `ac3d52eafd88e9f6d9e0c2204c6dbead18db750b`.
 **Compilación integral PASS** en [CI 47963037917](https://github.com/Cacheirez/eMule/actions/runs/47963037917),
 fuentes `ac1a688`. Ambas variantes x64 Release generan EXE/PDB emparejados.

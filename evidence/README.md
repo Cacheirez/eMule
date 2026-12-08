@@ -40,3 +40,18 @@ Consultar `docs/TEST_RESULTS.md`.
   `delivery-hdd-verification.json`: CRC, cuatro binarios y 12 fuentes PASS.
 - Siguiente tarea única: primera reproducción con el HDD de Miguel; procedimiento
   `docs/HDD_REPRO.md`. Ninguna prueba ha usado su perfil o sus descargas habituales.
+
+## Cliente completo HDD vigente
+
+[CI 48034932883](https://github.com/Cacheirez/eMule/actions/runs/48034932883): **PASS** sobre `1fc625798dd90a47077cbc478108301e9835f805`.
+Compilación integral referencia/candidato x64 Release, test nativo v141 y TLS
+33 comprobaciones, cero fallos. Tres arranques/cierres con código 0 y 36 respuestas
+WM_NULL sin timeout en reposo. Candidato off/on conserva el perfil conflictivo,
+modo HKCU, inicio automático y asociación simulados; rutas propias comprobadas.
+Esto no mide rendimiento con descargas ni prueba el HDD real.
+- `ci-48034932883`: evidencia y EXE/PDB originales preservados.
+- `artifact-verification-48034932883.json`: PE/PDB emparejados y hashes PASS.
+- `eMule-Prueba-HDD-1fc6257.zip`: 51310981 bytes,
+  SHA-256 `28957bc1fe511084b37bbb4ae2a1c36c724634d863aaed4a39d083f575b98bb2`; CRC, configuración y 12 fuentes PASS.
+- `async-sync-test-run09.log` y `recorder-budget-validation.log`: PASS local.
+- Siguiente paso único: ensayo del WD por Miguel. No se ha usado K:.

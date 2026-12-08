@@ -2,14 +2,18 @@
 
 ## Siguiente tarea única
 
-**F2-SYNC-CANDIDATE — EN CURSO, AUTORIZADO EL 08-12-2026:** preparar una primera
-corrección acotada de sincronización periódica fuera de GUI, con recursos acotados,
-propiedad independiente del archivo y errores conservados. Después, modo portable
-de prueba sin otra cuenta Windows y ejecutable completo compilado/comprobado.
-Miguel indica HDD K: y rutas habituales K:\emule / K:\emule\temp; no usarlas para
-pruebas automáticas ni migrar datos. Preparar subdirectorios nuevos exclusivos.
-La sincronización GUI está confirmada en código; no se ha probado que sea la única
-causa del bloqueo. La reproducción HDD sigue pendiente y validará el candidato.
+**F2-HDD — PENDIENTE DE MIGUEL:** probar el cliente completo portable
+`evidence/eMule-Prueba-HDD-1fc6257.zip` en el WD Elements K:, siguiendo
+`docs/HDD_REPRO.md`. Cerrar eMule habitual, extraer la carpeta nueva en K: y abrir
+INICIAR_PRUEBA.cmd; usar descargas nuevas, sin mover K:\emule\temp.
+
+**F2-SYNC-CANDIDATE COMPLETADO TÉCNICO:** fuente `1fc6257`, CI `48034932883`
+PASS (compilación, test nativo, TLS, arranque/cierre y perfil conflictivo).
+Sync periódica fuera de GUI, guarda de admisión payload 128/64 MiB y modo portable.
+Paquete completo con recursos oficiales, símbolos emparejados y fuentes GPL;
+CRC y hashes verificados. No se ha ejecutado en K: ni alterado descargas habituales.
+El origen exacto del bloqueo y su resolución siguen pendientes del ensayo real;
+otras rutas de disco continúan siendo síncronas. Detener trabajo hasta ese resultado.
 
 Relevo anterior: **F1-REPRO — PREPARADO, PENDIENTE DEL HDD DE MIGUEL:** reproducir el bloqueo con
 datos sintéticos y configuración aislada; obtener una primera captura y analizarla
@@ -32,7 +36,7 @@ hashes en `docs/BUILD_ARTIFACTS.md`; el PASS de compilación no es aceptación r
 | F1-INSTRUMENT | INTEGRADO Y COMPILADO | Registrador nativo probado y símbolos presentes; funcionamiento/medidas reales pendientes |
 | F1-SMOKE | COMPLETADO TÉCNICO | TLS funcional y referencia/candidato off/on en runner efímero, sin descargas |
 | F1-REPRO | PREPARADO, REQUIERE HDD DE MIGUEL | Primera captura sintética HDD; NVMe/comparaciones adicionales según evidencia |
-| F2-FIX | PROPUESTO | Primera barrera de sincronización asíncrona si las mediciones lo justifican |
+| F2-FIX | CANDIDATO COMPLETADO TÉCNICO | CI propia PASS; cliente portable completo; HDD y aceptación pendientes |
 | F3-OPTIMIZE | PROPUESTO | Agrupación, límites y control de flujo según medidas |
 | F4-ACCEPT | PENDIENTE | Matriz completa, sin umbrales acreditados todavía |
 
@@ -45,15 +49,17 @@ modificado el checkout de OpenFodder ni el clon del usuario.
 
 ## Próximos pasos ordenados
 
-1. **F1-REPRO — REQUIERE HDD DE MIGUEL:** primera descarga sintética única y múltiple
-   y captura del bloqueo. Depende de perfil de pruebas, fuente suficiente y HDD.
-   Comparar NVMe/otras variantes solo si hace falta tras examinar esa captura.
-2. **F1-CLOSE — AUTORIZADO PARA ANÁLISIS:** clasificar causas y coste del diagnóstico
-   usando evidencia real. Depende de las capturas; no inventar resultados.
-3. **F2-FIX — PROPUESTO:** diseñar la corrección mínima del cuello confirmado y revisar
-   garantías de persistencia/cierre antes de implementarla.
+1. **F2-HDD — AUTORIZADO, REQUIERE MIGUEL:** varias descargas nuevas con carga
+   parecida a la del bloqueo. Resultado: respuesta de ventana, progreso y finalización.
+   Depende únicamente de extraer el paquete y probar el WD; no exige otra cuenta.
+2. **F2-ANALYSIS — AUTORIZADO TRAS EL RESULTADO:** valorar el comportamiento;
+   si persiste el bloqueo, preparar una captura focalizada con los símbolos incluidos.
+   Resultado: siguiente cuello confirmado, sin repetir validaciones ya válidas.
+3. **F2-NEXT — PROPUESTO SEGÚN EVIDENCIA:** corregir otra ruta únicamente si el
+   ensayo lo justifica. Dependencia: resultado real y revisión del alcance concreto.
+4. **F4-ACCEPT — PROPUESTO:** ampliar a integridad, reanudación, errores y redes
+   antes de una aceptación general. No iniciar automáticamente esa matriz extensa.
 
-Autorización ampliada del 08-12-2026: avanzar con pruebas técnicas aisladas hasta
-necesitar reproducir la versión con el HDD de Miguel. Fase 0
-cerrada técnicamente; fase 1 pendiente de la reproducción HDD del usuario. No se ha
-confirmado la causa ni corregido todavía la congelación. PR #1 en borrador, sin fusionar.
+Siguiente acción única: prueba F2-HDD de Miguel. Es el límite de la autonomía actual.
+No hace falta nueva autorización para preparar el candidato: ya está entregable.
+PR #1 sigue en borrador, sin fusionar. No declarar resuelto el bloqueo todavía.

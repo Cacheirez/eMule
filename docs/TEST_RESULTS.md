@@ -1,5 +1,35 @@
 # Pruebas y estado — 8 de diciembre de 2026
 
+## Candidato HDD portable nuevo
+
+Alcance ampliado por Miguel: primera corrección acotada y cliente completo para
+probar sin otra cuenta Windows. Código de aplicación final en `1fc6257`; build,
+símbolos y smoke propios PASS. Los resultados históricos se conservan separados.
+Pruebas nativas focalizadas locales MSVC 14.44 `/W4 /WX /O2 /MT /Zi /DEBUG`: PASS
+en `evidence/async-sync-test-run09.log`, incluida guarda de recepción. Registrador
+enabled/disabled también PASS tras el nuevo contador. Contrato y límites en
+[ASYNC_SYNC_CANDIDATE.md](ASYNC_SYNC_CANDIDATE.md).
+
+CI `48023921628`: test v141 detenido por C4307, overflow intencional de constante.
+CI `48025728498`: detenido por C4309, truncamiento explícito de constante.
+El caso de reloj usa ahora el tick esperado independiente `26904`, sin silenciar
+avisos. Los intentos de compilación cancelados se sustituyen por la revisión final;
+no acreditan un ejecutable entregable. CI `48028005995` pasó el test nativo v141 y
+compiló la referencia; el candidato se detuvo por la declaración adelantada de
+`CPartFile` ausente en PartFileWriteThread.h, corregida en `65fdf8f`.
+[CI 48034932883](https://github.com/Cacheirez/eMule/actions/runs/48034932883): **PASS** sobre `1fc625798dd90a47077cbc478108301e9835f805`.
+Compilación integral referencia/candidato x64 Release, test nativo v141 y TLS
+33 comprobaciones, cero fallos. Tres arranques/cierres con código 0 y 36 respuestas
+WM_NULL sin timeout en reposo. Candidato off/on conserva el perfil conflictivo,
+modo HKCU, inicio automático y asociación simulados; rutas propias comprobadas.
+Esto no mide rendimiento con descargas ni prueba el HDD real.
+
+PE x64 y PDB emparejados por GUID/age y SHA-256 verificados localmente.
+Paquete completo, CRC, configuración y 12 archivos de fuentes verificados: PASS. No se ha ejecutado ningún
+candidato en K: ni se han modificado los temporales habituales.
+
+## Evidencia histórica: diagnóstico anterior
+
 Base intacta: `ac3d52eafd88e9f6d9e0c2204c6dbead18db750b`.
 Rama: `modernization/async-download-io`; [PR #1](https://github.com/Cacheirez/eMule/pull/1)
 en borrador, sin fusionar y contra `v0.72a`.
