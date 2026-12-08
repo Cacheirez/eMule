@@ -42,6 +42,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 public static class SmokeWindow {
  [DllImport("user32.dll", SetLastError=true)] public static extern IntPtr SendMessageTimeout(IntPtr w,uint m,UIntPtr p,IntPtr l,uint flags,uint timeout,out UIntPtr result);
+ [DllImport("user32.dll", SetLastError=true)] public static extern bool PostMessage(IntPtr w,uint m,UIntPtr p,IntPtr l);
  delegate bool EnumCallback(IntPtr hwnd, IntPtr param);
  [DllImport("user32.dll")] static extern bool EnumWindows(EnumCallback callback, IntPtr param);
  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
@@ -90,7 +91,9 @@ OpenPortsOnStartUp=0
 [UPnP]
 EnableUPnP=0
 "@
-    [IO.File]::WriteAllText("$dir/config/preferences.ini", $ini, [Text.Encoding]::Unicode)
+    # CIni::Load uses fgets/CStringA, not the Windows UTF-16 profile API.
+    if ($ini.ToCharArray() | Where-Object {[int]$_ -gt 127}) { throw 'El fixture INI requiere rutas ASCII.' }
+    [IO.File]::WriteAllText("$dir/config/preferences.ini", $ini, [Text.Encoding]::ASCII)
     foreach ($direction in @('Inbound','Outbound')) {
         New-NetFirewallRule -DisplayName "eMule isolated $mode $direction" -Direction $direction -Program $exe -Action Block -Enabled True -Profile Any | Out-Null
     }
@@ -121,15 +124,16 @@ EnableUPnP=0
         & "$PSScriptRoot/Measure-UiLatency.ps1" -ProcessId $process.Id -WindowHandle $window.ToInt64() -CsvPath "$dir/ui.csv" -Samples 12
         $samples = @(Import-Csv "$dir/ui.csv")
         if ($samples.Count -ne 12 -or ($samples | Where-Object responded -ne 'True')) { throw "${mode}: ventana sin respuesta" }
-        $reply = [UIntPtr]::Zero
-        $sent = [SmokeWindow]::SendMessageTimeout($window, 0x10, [UIntPtr]::Zero, [IntPtr]::Zero, 3, 5000, [ref]$reply)
-        if ($sent -eq [IntPtr]::Zero -or -not $process.WaitForExit(30000)) { throw "$mode no cerró limpiamente" }
+        $closeWatch = [Diagnostics.Stopwatch]::StartNew()
+        if (-not [SmokeWindow]::PostMessage($window, 0x10, [UIntPtr]::Zero, [IntPtr]::Zero)) { throw 'No se pudo enviar WM_CLOSE.' }
+        if (-not $process.WaitForExit(30000)) { throw "$mode no cerró limpiamente" }
+        $closeWatch.Stop()
         if ($process.ExitCode -ne 0) { throw "$mode código de cierre $($process.ExitCode)" }
         $saved = [IO.File]::ReadAllText("$dir/config/preferences.ini")
         if ($saved -notmatch [regex]::Escape("$dir\Incoming") -or $saved -notmatch [regex]::Escape("$dir\Temp")) { throw 'Las rutas guardadas no coinciden con el aislamiento.' }
         if (-not (Test-Path "$dir/config/preferences.dat")) { throw 'Falta evidencia de escritura en config aislado.' }
         if (Get-ChildItem "$dir/Temp","$dir/Incoming" -File -Recurse) { throw 'Aparecen archivos de descarga inesperados.' }
-        $results += [ordered]@{mode=$mode;exitCode=$process.ExitCode;startupMs=$startupWatch.Elapsed.TotalMilliseconds;startupTimeouts500ms=$startupTimeouts;samples=$samples.Count;idleTimeouts=0;idleMaxMs=($samples | ForEach-Object {[double]$_.elapsed_ms} | Measure-Object -Maximum).Maximum;exeSha256=(Get-FileHash $exe).Hash}
+        $results += [ordered]@{mode=$mode;exitCode=$process.ExitCode;startupMs=$startupWatch.Elapsed.TotalMilliseconds;startupTimeouts500ms=$startupTimeouts;closeMs=$closeWatch.Elapsed.TotalMilliseconds;samples=$samples.Count;idleTimeouts=0;idleMaxMs=($samples | ForEach-Object {[double]$_.elapsed_ms} | Measure-Object -Maximum).Maximum;exeSha256=(Get-FileHash $exe).Hash}
         Write-Output "PASS ${mode}: arranque, 12 respuestas WM_NULL, cierre y rutas aisladas"
     } finally {
         if (-not $process.HasExited) { $process.Kill(); $process.WaitForExit() }
