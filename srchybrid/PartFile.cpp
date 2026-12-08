@@ -2215,8 +2215,17 @@ uint32 CPartFile::Process(uint32 factor, UINT icounter)
 		m_nLastBufferFlushTime = curTick;
 	}
 
-	// If buffer size exceeds limit, or if not written within time limit, flush data
-	if (m_nTotalBufferData > thePrefs.GetFileBufferSize() || curTick >= m_nLastBufferFlushTime + thePrefs.GetFileBufferTimeLimit())
+	// Under global pressure, small files must also submit/retire their data;
+	// otherwise a full receive budget could wait for the normal 60-second timer.
+	bool pressureWork = false;
+	if (m_nTotalBufferData && DownloadWriteBudget::Paused()) {
+		for (POSITION pos = m_BufferedData_list.GetHeadPosition(); pos;) {
+			if (m_BufferedData_list.GetNext(pos)->flushed != PB_PENDING) { pressureWork = true; break; }
+		}
+	}
+	// Pure pending I/O does not add extra disk queries to the original cadence.
+	if (pressureWork || m_nTotalBufferData > thePrefs.GetFileBufferSize()
+		|| curTick >= m_nLastBufferFlushTime + thePrefs.GetFileBufferTimeLimit())
 		FlushBuffer();
 
 	m_datarate = 0;
