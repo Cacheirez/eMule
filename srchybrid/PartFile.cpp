@@ -2833,9 +2833,10 @@ BOOL CPartFile::PerformFileComplete()
 		bNoNewReads = false;
 		// Keep the operation active until the owner consumes the completion message;
 		// a deferred cancellation must not delete its LPARAM in the meantime.
-		if (!theApp.IsClosing())
+		if (!theApp.IsClosing()) {
+			sLock.Unlock(); // match the normal completion hand-off before notifying GUI
 			VERIFY(theApp.emuledlg->PostMessage(TM_FILECOMPLETED, FILE_COMPLETION_THREAD_FAILED, (LPARAM)this));
-		else
+		} else
 			SetFileOp(PFOP_NONE);
 		return FALSE;
 	}
