@@ -54,14 +54,15 @@ modificado el checkout de OpenFodder ni el clon del usuario.
 
 ## Próximos pasos ordenados
 
-1. **F2-HDD — AUTORIZADO, REQUIERE MIGUEL:** varias descargas nuevas con carga
-   parecida a la del bloqueo. Resultado: respuesta de ventana, progreso y finalización.
-   Depende únicamente de extraer el paquete y probar el WD; no exige otra cuenta.
-2. **F2-ANALYSIS — AUTORIZADO TRAS EL RESULTADO:** valorar el comportamiento;
-   si persiste el bloqueo, preparar una captura focalizada con los símbolos incluidos.
-   Resultado: siguiente cuello confirmado, sin repetir validaciones ya válidas.
-3. **F2-NEXT — PROPUESTO SEGÚN EVIDENCIA:** corregir otra ruta únicamente si el
-   ensayo lo justifica. Dependencia: resultado real y revisión del alcance concreto.
+1. **F2-DUMP-CONTEXT — REQUIERE RESPUESTA DE MIGUEL:** precisar si la captura
+   coincide con ventana sin respuesta, descargas paradas o recuperación. Sin repetir
+   por ahora pruebas genéricas; análisis del primer dump completado.
+2. **F2-CAPTURE — CONDICIONAL, AUTORIZADO:** si la ventana no respondía pero el
+   dump llegó tras recuperarse, preparar captura focalizada durante esa espera.
+   Depende de la respuesta anterior, sin otra cuenta ni instalaciones innecesarias.
+3. **F2-IOCP — PROPUESTO SEGÚN EVIDENCIA:** acotar escrituras en vuelo y alternar
+   envíos/finalizaciones sin cambiar formatos ni garantías. La acumulación está
+   comprobada; falta relacionarla con el síntoma exacto antes de definir el cambio.
 4. **F4-ACCEPT — PROPUESTO:** ampliar a integridad, reanudación, errores y redes
    antes de una aceptación general. No iniciar automáticamente esa matriz extensa.
 
