@@ -2,15 +2,19 @@
 
 ## Siguiente tarea única
 
-**F2-DUMP — ANÁLISIS COMPLETADO, SÍNTOMA PENDIENTE DE PRECISAR:** el 11-12-2026
-Miguel informa de que persiste el problema y aporta un dump del candidato exacto.
-Interfaz en GetMessage al capturar; trabajador en WriteFile; 1.788 escrituras
-pendientes en Windows, 8.196 aún en cola, payload 100,72 MiB. Sync periódica
-inactiva y sin errores. Anillo recuperado: solo 0,682 s finales, sin bloqueo GUI
-acreditado en ese intervalo. Informe: docs/HDD_DUMP_20261211.md.
-Siguiente tarea única: aclarar si el dump coincide con ventana congelada, descargas
-paradas o recuperación. Pregunta enviada a Miguel; conservar dump privado.
-No se ha cambiado el código ni se da por aceptado el candidato.
+**F2-RESIZE-CONTRACT — SIGUIENTE TAREA RECOMENDADA:** delimitar la corrección
+focalizada de ampliación normal de archivos fuera de la recepción/GUI, con las
+garantías enumeradas en `docs/HDD_DUMP2_20261211.md`. No aplicar todavía un cambio
+rápido de SetLength ni una reestructuración amplia de IOCP.
+
+**F2-DUMP COMPLETADO:** Miguel precisa descargas detenidas brevemente y aporta
+segundo dump. Esta captura sí encuentra GUI en SetEndOfFile dentro de recepción
+de paquetes: ampliación de 184.320 bytes; duración final desconocida. Payload
+18,82 MiB, guarda abierta, sync periódica inactiva y sin errores. Primera captura:
+acumulación de miles de escrituras, GUI en GetMessage. Son procesos distintos.
+Informes `docs/HDD_DUMP_20261211.md` y `docs/HDD_DUMP2_20261211.md`.
+No hace falta más captura genérica para localizar esta ruta. Código sin cambios;
+candidato no aceptado. Dumps y logs completos privados, fuera de GitHub.
 
 **F2-SYNC-CANDIDATE COMPLETADO TÉCNICO:** fuente `1fc6257`, CI `48034932883`
 PASS (compilación, test nativo, TLS, arranque/cierre y perfil conflictivo).
@@ -54,18 +58,17 @@ modificado el checkout de OpenFodder ni el clon del usuario.
 
 ## Próximos pasos ordenados
 
-1. **F2-DUMP-CONTEXT — REQUIERE RESPUESTA DE MIGUEL:** precisar si la captura
-   coincide con ventana sin respuesta, descargas paradas o recuperación. Sin repetir
-   por ahora pruebas genéricas; análisis del primer dump completado.
-2. **F2-CAPTURE — CONDICIONAL, AUTORIZADO:** si la ventana no respondía pero el
-   dump llegó tras recuperarse, preparar captura focalizada durante esa espera.
-   Depende de la respuesta anterior, sin otra cuenta ni instalaciones innecesarias.
-3. **F2-IOCP — PROPUESTO SEGÚN EVIDENCIA:** acotar escrituras en vuelo y alternar
-   envíos/finalizaciones sin cambiar formatos ni garantías. La acumulación está
-   comprobada; falta relacionarla con el síntoma exacto antes de definir el cambio.
+1. **F2-RESIZE-CONTRACT — RECOMENDADO:** acotar propiedad, extensión/escrituras,
+   errores y ciclo de vida antes de implementar. Depende de los dumps ya analizados;
+   no requiere otra prueba humana para esta delimitación técnica.
+2. **F2-RESIZE-FIX — PROPUESTO TRAS EL CONTRATO:** implementar y validar el cambio
+   acotado y entregar otro cliente completo, manteniendo integridad y persistencia.
+   Resultado esperado: recepción independiente de la ampliación síncrona capturada.
+3. **F2-HDD-RETEST — REQUIERE MIGUEL TRAS NUEVO CANDIDATO:** repetir carga comparable
+   únicamente cuando haya un binario nuevo comprobado; observar pausas y finalización.
 4. **F4-ACCEPT — PROPUESTO:** ampliar a integridad, reanudación, errores y redes
    antes de una aceptación general. No iniciar automáticamente esa matriz extensa.
 
-Siguiente acción única: precisar el síntoma del dump, según F2-DUMP. Es el límite de la autonomía actual.
+Siguiente acción única recomendada: contrato F2-RESIZE-CONTRACT basado en el segundo dump.
 No hace falta nueva autorización para preparar el candidato: ya está entregable.
 PR #1 sigue en borrador, sin fusionar. No declarar resuelto el bloqueo todavía.

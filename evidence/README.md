@@ -62,4 +62,11 @@ Esto no mide rendimiento con descargas ni prueba el HDD real.
 - PDB coincide con candidato 1fc6257; anillo activo, 8.192 eventos / 0,682 s.
 - Dump SHA-256 `aa3a57e80a64407fd7ebcce70b8146cd02c7152452745af66165d0b844de0b18`.
 - Candidato no aceptado; informe público sin nombres de descargas en
-  docs/HDD_DUMP_20261211.md. Síntoma durante la captura pendiente de precisar.
+  docs/HDD_DUMP_20261211.md. Miguel precisa paradas breves y aporta segundo dump.
+
+## Segundo dump HDD 11-12-2026
+
+- `hdd-dump2-20261211`: volcado privado, stacks, anillo y colas.
+- SHA-256 `28d75d083b1ebd4cbe34171d2f4194f04d31811e07089413b7ab034980402f2c`.
+- GUI en SetEndOfFile dentro de recepción; ampliación de 184.320 bytes.
+- Comparación y límites en `docs/HDD_DUMP2_20261211.md`. No publicar dumps/logs.

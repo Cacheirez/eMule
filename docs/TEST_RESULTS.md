@@ -9,6 +9,13 @@ capturar, mucha E/S pendiente. No prueba la causa de un bloqueo visual.
 Informe y límites: [HDD_DUMP_20261211.md](HDD_DUMP_20261211.md).
 Sin cambios de código ni repetición de pruebas automáticas válidas.
 
+Segundo dump: Miguel precisa paradas breves de descargas. Hilo principal en
+SetEndOfFile/CFile::SetLength dentro de recepción; aumento de 184.320 bytes.
+La duración final de esa operación no se conoce. Guarda abierta a 18,82 MiB,
+sync periódica inactiva/sin errores. La captura localiza otra ruta síncrona concreta;
+no demuestra que sea la causa única de todas las paradas. Comparación y límites:
+[HDD_DUMP2_20261211.md](HDD_DUMP2_20261211.md). No necesita otro dump genérico ahora.
+
 ## Candidato HDD portable nuevo
 
 Alcance ampliado por Miguel: primera corrección acotada y cliente completo para
