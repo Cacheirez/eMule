@@ -55,3 +55,11 @@ Esto no mide rendimiento con descargas ni prueba el HDD real.
   SHA-256 `28957bc1fe511084b37bbb4ae2a1c36c724634d863aaed4a39d083f575b98bb2`; CRC, configuración y 12 fuentes PASS.
 - `async-sync-test-run09.log` y `recorder-budget-validation.log`: PASS local.
 - Siguiente paso único: ensayo del WD por Miguel. No se ha usado K:.
+
+## Dump real HDD 11-12-2026
+
+- hdd-dump-20261211: copia privada de dump, stacks, anillo y resumen de colas.
+- PDB coincide con candidato 1fc6257; anillo activo, 8.192 eventos / 0,682 s.
+- Dump SHA-256 `aa3a57e80a64407fd7ebcce70b8146cd02c7152452745af66165d0b844de0b18`.
+- Candidato no aceptado; informe público sin nombres de descargas en
+  docs/HDD_DUMP_20261211.md. Síntoma durante la captura pendiente de precisar.

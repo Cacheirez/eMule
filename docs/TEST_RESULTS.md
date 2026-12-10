@@ -1,4 +1,13 @@
-# Pruebas y estado — 8 de diciembre de 2026
+# Pruebas y estado — 11 de diciembre de 2026
+
+## Resultado real del 11-12-2026
+
+Miguel informa de persistencia del problema: aceptación HDD **NO CONSEGUIDA**.
+Dump exacto del candidato identificado por PDB y analizado localmente; anillo
+recuperado y listas de escritura verificadas. Interfaz esperando mensajes al
+capturar, mucha E/S pendiente. No prueba la causa de un bloqueo visual.
+Informe y límites: [HDD_DUMP_20261211.md](HDD_DUMP_20261211.md).
+Sin cambios de código ni repetición de pruebas automáticas válidas.
 
 ## Candidato HDD portable nuevo
 
