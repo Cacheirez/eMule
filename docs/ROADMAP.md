@@ -2,18 +2,18 @@
 
 ## Siguiente tarea única
 
-**PUBLICACIÓN DETENIDA:** desde el commit local `b0d72a4` hay un informe derivado
-de volcados privados sin publicar. Auto-review rechazó git push por falta de
-autorización expresa para publicar esos metadatos. Se pidió mantenerlo local o
-autorizar informe/relevo. No hacer push ni publicar por conector esta cadena de
-commits hasta resolver esa decisión; no interpretar el trabajo de código futuro
-como permiso para publicar este informe. Originales y análisis se conservan locales.
+**PUBLICACIÓN AUTORIZADA POR MIGUEL EL 11-12-2026:** publicar el informe técnico y
+su relevo; nunca dumps, capturas ni datos de descargas. La autorización expresa
+resuelve el rechazo anterior de auto-review. Se conservan originales y logs en local.
 
-**F2-IOCP-CONTRACT — SIGUIENTE TAREA RECOMENDADA:** delimitar admisión acotada de
+**F2-IOCP — EN CURSO, AUTORIZADO POR MIGUEL:** delimitar admisión acotada de
 escrituras en vuelo y progreso envío/finalización sin perder despertares, errores,
 cancelación ni cierre. Los dumps 3–6 de `6b9f4df`, misma ejecución y 175 s entre
 extremos, muestran hasta 9.391 operaciones pendientes en Windows. Guarda pausada
 a 121,57 MiB; no desactivarla. Informe `docs/HDD_RESIDUAL_20261211.md`.
+Contrato, implementación, pruebas y otro cliente completo para HDD autorizados.
+Una tarea activa: límite y progreso IOCP. No iniciar el guardado INI asíncrono ni
+modificar la configuración habitual. Mantener el candidato y sus temporales separados.
 
 **F2-RESIDUAL-DUMP COMPLETADO:** hilo GUI en backup INI al cerrar Preferencias:
 primero preferences.ini, después statistics.ini, en K:. Sync/growth inactivos y
