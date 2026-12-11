@@ -300,6 +300,7 @@ CPartFile::~CPartFile()
 		m_hpartfile.Close();
 		// Update met file (with the current directory entry)
 		SavePartFile(false, true); // final shutdown snapshot is persisted before owner destruction
+		WaitPartMetadata(); // also drain an earlier snapshot if final serialization/admission failed
 	} else
 		CPartFileWriteThread::RemFile(this);
 
@@ -1506,9 +1507,11 @@ bool CPartFile::SavePartFile(bool bDontOverrideBak, bool wait)
 		auto snapshot = AsyncPartMetadata::Service::Snapshot((HANDLE)m_hpartfile,
 			RemoveFileExtension(m_fullname), m_fullname, file.GetBuffer(), static_cast<size_t>(size), commit, bDontOverrideBak, error);
 		if (!snapshot) {
-			if (error == ERROR_BUSY) { m_metadataNeedsSave = true; m_metadataPreserve |= bDontOverrideBak; }
-			else MetadataError(error, 0);
-			return false;
+			if (error == ERROR_BUSY) {
+				m_metadataNeedsSave = true; m_metadataPreserve |= bDontOverrideBak;
+				return wait ? WaitPartMetadata() : true; // final snapshot must wait for budget too
+			}
+			MetadataError(error, 0); return false;
 		}
 		m_metadataPending = snapshot; // one active + one immutable queued snapshot per owner
 		m_metadataNeedsSave = false; m_metadataPreserve = false;
