@@ -73,10 +73,14 @@ renombrado diferido y drenaje al cerrar. Solo archivos sintéticos locales.
 
 PASS local MSVC 14.44 /std:c++14 /W4 /WX /O2 /MT /Zi /DEBUG en
 `evidence/build/async-growth02`, incluida la revisión de concurrencia del fixture.
-La misma suite se ejecutará con v141 en CI. No acredita todavía el
-PASS del ejecutable completo nuevo ni su comportamiento real en K:.
+[CI 48680454122](https://github.com/Cacheirez/eMule/actions/runs/48680454122): **PASS**, fuentes `6b9f4df52164fcac57221d137ee759260a13ee6c`. Compilación x64 Release referencia/candidato,
+ambas suites nativas v141 (sync/payload y crecimiento), TLS 33 comprobaciones,
+tres arranques/cierres con código 0 y 36 respuestas WM_NULL en reposo sin timeout.
+Perfil conflictivo, registro, asociaciones y autostart simulados preservados.
+No acredita comportamiento real con descargas en K:.
 
-Pendientes: build completo propio, smoke de aislamiento, verificación EXE/PDB y
-paquete, ensayo HDD de Miguel e integridad/reanudación y cancelación bajo carga
+
+Build completo, smoke de aislamiento, EXE/PDB emparejados y paquete: PASS.
+Pendientes: ensayo HDD de Miguel e integridad/reanudación y cancelación bajo carga
 real de eMule. La preasignación completa y sparse no se han ejercitado dinámicamente
 por este cambio; conservarlas no equivale a declarar su cobertura PASS.

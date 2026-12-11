@@ -1,5 +1,14 @@
 # Compilación x64 de referencia y diagnóstico
 
+[CI 48680454122](https://github.com/Cacheirez/eMule/actions/runs/48680454122): **PASS**, fuentes `6b9f4df52164fcac57221d137ee759260a13ee6c`. Compilación x64 Release referencia/candidato,
+ambas suites nativas v141 (sync/payload y crecimiento), TLS 33 comprobaciones,
+tres arranques/cierres con código 0 y 36 respuestas WM_NULL en reposo sin timeout.
+Perfil conflictivo, registro, asociaciones y autostart simulados preservados.
+No acredita comportamiento real con descargas en K:.
+Contrato actual: [ASYNC_GROWTH_CANDIDATE.md](ASYNC_GROWTH_CANDIDATE.md).
+
+## Compilaciones anteriores
+
 Candidato HDD nuevo compilado y comprobado en CI `48034932883` (fuente `1fc6257`): sincronización periódica fuera de GUI y build
 portable `EmulePortableTest=true`. Contrato en ASYNC_SYNC_CANDIDATE.md; los PASS
 históricos siguientes corresponden al diagnóstico anterior. El workflow completo

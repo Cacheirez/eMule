@@ -70,3 +70,17 @@ Esto no mide rendimiento con descargas ni prueba el HDD real.
 - SHA-256 `28d75d083b1ebd4cbe34171d2f4194f04d31811e07089413b7ab034980402f2c`.
 - GUI en SetEndOfFile dentro de recepción; ampliación de 184.320 bytes.
 - Comparación y límites en `docs/HDD_DUMP2_20261211.md`. No publicar dumps/logs.
+
+## Segundo cliente completo HDD: ampliación normal
+
+[CI 48680454122](https://github.com/Cacheirez/eMule/actions/runs/48680454122): **PASS**, fuentes `6b9f4df52164fcac57221d137ee759260a13ee6c`. Compilación x64 Release referencia/candidato,
+ambas suites nativas v141 (sync/payload y crecimiento), TLS 33 comprobaciones,
+tres arranques/cierres con código 0 y 36 respuestas WM_NULL en reposo sin timeout.
+Perfil conflictivo, registro, asociaciones y autostart simulados preservados.
+No acredita comportamiento real con descargas en K:.
+
+- `ci-48680454122`: build y evidencia originales, sin datos privados del HDD.
+- `artifact-verification-48680454122.json`: GUID/age y hashes PASS.
+- `eMule-Prueba-HDD-Resize-6b9f4df.zip`: 51351774 bytes; SHA-256 `1f19e45f66417096dd8bc32acd98e9145d377524829f83eef76749aca5b95438`.
+- `build/async-growth02`: pruebas locales focalizadas PASS.
+- Siguiente paso: prueba real de Miguel. No se ha tocado K: automáticamente.

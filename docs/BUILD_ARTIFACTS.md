@@ -1,6 +1,29 @@
-# Artefactos y relevo — 8 de diciembre de 2026
+# Artefactos y relevo — 11 de diciembre de 2026
 
-## Entrega vigente: cliente completo portable HDD
+## Entrega vigente: ampliación normal HDD en segundo plano
+
+[CI 48680454122](https://github.com/Cacheirez/eMule/actions/runs/48680454122): **PASS**, fuentes `6b9f4df52164fcac57221d137ee759260a13ee6c`. Compilación x64 Release referencia/candidato,
+ambas suites nativas v141 (sync/payload y crecimiento), TLS 33 comprobaciones,
+tres arranques/cierres con código 0 y 36 respuestas WM_NULL en reposo sin timeout.
+Perfil conflictivo, registro, asociaciones y autostart simulados preservados.
+No acredita comportamiento real con descargas en K:.
+
+Paquete local `evidence/eMule-Prueba-HDD-Resize-6b9f4df.zip`, 51351774 bytes.
+SHA-256 `1f19e45f66417096dd8bc32acd98e9145d377524829f83eef76749aca5b95438`. CRC y 12 archivos de fuentes GPL PASS.
+Carpeta raíz `eMule-Prueba-Resize`, con recursos/idiomas oficiales, EXE/PDB,
+configuración nueva y evidencia. Original y candidatos anteriores preservados.
+
+EXE: 9450496 bytes; SHA-256 `bee0413b71d82bad11b14a61bf92ac59594352cd06d807ed9ae846c2beb46497`.
+PDB: 56635392 bytes; SHA-256 `3637895e9bdc11a1d5b66e81d7423f41528ecb5125e3e661b8e717e3cef7c855`.
+GUID `94041a7e-33ba-45e8-b9b3-778ac1ae8388`, age 1, coincidente con CodeView.
+Descarga original CI preservada en `evidence/ci-48680454122`; informe
+`evidence/artifact-verification-48680454122.json` y verificación ZIP adyacente.
+Fuentes exactas compiladas incluidas. El relevo posterior solo modifica documentos.
+Ver [HDD_REPRO.md](HDD_REPRO.md). Prueba real de este candidato PENDIENTE.
+
+## Entrega anterior: sincronización periódica (no aceptada en HDD)
+
+### Candidato 1fc6257
 
 [CI 48034932883](https://github.com/Cacheirez/eMule/actions/runs/48034932883): **PASS** sobre `1fc625798dd90a47077cbc478108301e9835f805`.
 Compilación integral referencia/candidato x64 Release, test nativo v141 y TLS

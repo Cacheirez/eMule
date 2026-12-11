@@ -7,7 +7,16 @@ Autorizado el 11-12-2026 tras el segundo dump. Implementación y contrato en
 sync/payload y crecimiento PASS, MSVC 14.44 /std:c++14 /W4 /WX /O2 /MT /Zi /DEBUG,
 `evidence/build/async-growth02`. Archivo sintético real e IOCP; contenido, puntero,
 identidad, fallo de disco lleno inyectado y drenaje. No es una prueba HDD real.
-Build completo y smoke nuevos PENDIENTES; no atribuirles los PASS de `1fc6257`.
+[CI 48680454122](https://github.com/Cacheirez/eMule/actions/runs/48680454122): **PASS**, fuentes `6b9f4df52164fcac57221d137ee759260a13ee6c`. Compilación x64 Release referencia/candidato,
+ambas suites nativas v141 (sync/payload y crecimiento), TLS 33 comprobaciones,
+tres arranques/cierres con código 0 y 36 respuestas WM_NULL en reposo sin timeout.
+Perfil conflictivo, registro, asociaciones y autostart simulados preservados.
+No acredita comportamiento real con descargas en K:.
+
+EXE/PDB emparejados por GUID/age y SHA-256: PASS. ZIP `eMule-Prueba-HDD-Resize-6b9f4df.zip`: CRC,
+configuración, binarios y 12 archivos de fuentes GPL PASS. Se conserva la entrega
+anterior y sus pruebas como históricas; prueba del WD e integridad eMule real PENDIENTES.
+
 
 ## Resultado real del 11-12-2026
 

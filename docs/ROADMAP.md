@@ -2,13 +2,15 @@
 
 ## Siguiente tarea única
 
-**F2-RESIZE-FIX — EN CURSO, AUTORIZADO POR MIGUEL EL 11-12-2026:** trasladar la
-ampliación normal fuera de recepción/GUI, conservar errores/integridad/cierre,
-validar y preparar otro cliente completo para HDD. Contrato delimitado en
-`docs/ASYNC_GROWTH_CANDIDATE.md`. Helper e integración implementados; suites nativas
-locales PASS en `evidence/build/async-growth02`. Siguiente tarea única: compilación
-integral y smoke propios de este código; después verificar símbolos y empaquetar.
-No ejecutar el cliente en K: ni sustituir el paquete/directorios anteriores.
+**F2-HDD-RETEST — PENDIENTE DE MIGUEL:** probar `eMule-Prueba-HDD-Resize-6b9f4df.zip`, carpeta nueva
+`K:\eMule-Prueba-Resize`, sin sobrescribir `K:\eMule-Prueba` ni `K:\emule`.
+Procedimiento sencillo en `docs/HDD_REPRO.md`. Ninguna prueba automática usa K:.
+
+**F2-RESIZE-FIX COMPLETADO TÉCNICO:** contrato e implementación autorizados por
+Miguel el 11-12-2026. Fuente `6b9f4df`; CI `48680454122` PASS, símbolos y paquete
+completo verificados. Crecimiento normal fuera de recepción, datos retenidos hasta
+admisión segura y errores mediante la ruta existente. Preasignación completa
+opcional y sparse conservan sus rutas; no hay aceptación HDD todavía.
 
 **F2-DUMP COMPLETADO:** Miguel precisa descargas detenidas brevemente y aporta
 segundo dump. Esta captura sí encuentra GUI en SetEndOfFile dentro de recepción
@@ -61,16 +63,16 @@ modificado el checkout de OpenFodder ni el clon del usuario.
 
 ## Próximos pasos ordenados
 
-1. **F2-RESIZE-VALIDATE — AUTORIZADO, EN CURSO:** build completo, test nativo v141
-   y smoke de aislamiento. Contrato y prueba local completados. No repetir pruebas
-   válidas sin cambios; atender solo fallos reales de este bloque.
-2. **F2-RESIZE-PACKAGE — AUTORIZADO TRAS PASS:** verificar EXE/PDB y preparar otra
-   carpeta portable completa, con recursos, fuentes y rollback independiente.
-3. **F2-HDD-RETEST — REQUIERE MIGUEL TRAS NUEVO CANDIDATO:** repetir carga comparable
-   únicamente cuando haya un binario nuevo comprobado; observar pausas y finalización.
-4. **F4-ACCEPT — PROPUESTO:** ampliar a integridad, reanudación, errores y redes
+1. **F2-HDD-RETEST — AUTORIZADO, REQUIERE MIGUEL:** nuevas descargas con carga
+   comparable en el WD. Observar paradas breves, respuesta y finalización.
+   Depende solo de extraer la carpeta nueva y abrir INICIAR_PRUEBA.cmd.
+2. **F2-RESULT — AUTORIZADO TRAS EL ENSAYO:** analizar el resultado; si persisten
+   pausas, capturar el nuevo proceso con sus nuevos PDB. No reutilizar símbolos viejos.
+3. **F2-IOCP — PROPUESTO SEGÚN EVIDENCIA:** valorar límites de escrituras en vuelo
+   por la acumulación del primer dump, únicamente si el resultado lo justifica.
+4. **F4-ACCEPT — PROPUESTO:** ampliar integridad, reanudación, errores y redes
    antes de una aceptación general. No iniciar automáticamente esa matriz extensa.
 
-Siguiente acción única: validación integral propia de F2-RESIZE-FIX.
-No hace falta nueva autorización para validar y empaquetar el candidato.
-PR #1 sigue en borrador, sin fusionar. No declarar resuelto el bloqueo todavía.
+Siguiente acción única: prueba F2-HDD-RETEST de Miguel. No hace falta otra
+autorización para este candidato ya preparado. Detener ejecución hasta ese resultado.
+PR #1 permanece en borrador, sin fusionar. No declarar resueltas todas las pausas.
