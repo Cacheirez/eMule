@@ -50,6 +50,14 @@ recarga inmediatamente conserva una barrera explícita. Durante hashing no se
 crea un snapshot nuevo: se drenan los capturados sin girar sobre una marca dirty.
 El loader histórico permanece intacto y reconoce los formatos previos.
 
+El conversor general drena su último guardado antes de publicar la descarga en
+la cola, para no dejar ese guardado del conversor concurrente con el polling GUI.
+Un error de metadata impide declarar la conversión correcta y conserva los
+archivos convertidos para recuperación. El estado hashing puede omitir legítimamente
+una captura nueva; se espera igualmente todo lo ya aceptado. No se afirma una
+reescritura de toda la sincronización histórica del conversor ni una prueba
+integral de importaciones: esta barrera se comprueba por inspección y build.
+
 ## Evidencia y límites
 
 PASS local: cuatro suites nativas MSVC 14.44 C++14, /W4 /WX, Release; sync/payload,
