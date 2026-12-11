@@ -6,10 +6,15 @@
 su relevo; nunca dumps, capturas ni datos de descargas. La autorización expresa
 resuelve el rechazo anterior de auto-review. Se conservan originales y logs en local.
 
-**F2-IO32-HDD — PENDIENTE DE MIGUEL:** probar `eMule-Prueba-HDD-IO32-6990c84.zip`, raíz nueva
-`K:\eMule-Prueba-IO32`. No sobrescribir candidatos anteriores ni el cliente habitual.
-Descargas nuevas y carga comparable, incluyendo cierre de Preferencias. Procedimiento
-en `docs/HDD_REPRO.md`. Ninguna prueba automática ha ejecutado el cliente en K:.
+**F2-IO32-HDD — PENDIENTE DE ENSAYO IDENTIFICADO:** el dump 7 aportado por Miguel
+es de `1fc6257`, ejecutado desde K:\eMule-Prueba, con GUI en SetLength durante
+recepción. El proceso observado después seguía siendo ese cliente antiguo. No
+contiene crecimiento async ni límite 32; no atribuir este dump a IO32.
+Se han comprobado por SHA los tres EXE instalados: IO32 `6990c84` está correcto en
+`K:\eMule-Prueba-IO32`. Siguiente tarea única: Miguel cierra el antiguo y abre
+`K:\eMule-Prueba-IO32\INICIAR_PRUEBA.cmd`, sin descarga nueva ni mover temporales.
+Después, ensayo/dump del proceso correcto. Informe `docs/HDD_DUMP7_IDENTITY.md`.
+Sin cambios de código ni CI repetida; ninguna prueba automática sobre descargas K:.
 
 **F2-IOCP COMPLETADO TÉCNICO:** contrato, límite 32, progreso, errores y drenaje
 implementados y comprobados. Fuente `6990c84`, CI `48769857626` PASS; EXE/PDB y paquete

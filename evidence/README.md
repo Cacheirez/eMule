@@ -92,6 +92,11 @@ No acredita comportamiento real con descargas en K:.
 
 ## Cliente completo IO32
 
+Dump 7 analizado después, en `hdd-io32-dump7`: el módulo real es `1fc6257`, no
+IO32. Copia privada, SHA/GUID en identity.json y logs con sus símbolos correctos.
+Comprobados los tres EXE instalados por SHA; no se modificaron ni ejecutaron.
+Informe técnico `docs/HDD_DUMP7_IDENTITY.md`; ensayo de IO32 identificado pendiente.
+
 [CI 48769857626](https://github.com/Cacheirez/eMule/actions/runs/48769857626): **PASS**, fuente `6990c8459f403e6ba2ef72ef8c600234d8bce99d`.
 Tres suites nativas v141 (sync/payload, crecimiento y pump IOCP), compilación
 referencia/candidato x64 Release, TLS 33 comprobaciones; tres arranques/cierres

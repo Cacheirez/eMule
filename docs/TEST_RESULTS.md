@@ -2,6 +2,14 @@
 
 ## Tercer candidato: 32 escrituras pendientes de finalización
 
+Dump 7: identidad comprobada `1fc6257`, ruta K:\eMule-Prueba, PDB e6a031bf...
+El proceso vivo consultado coincidía. Pila correcta: SetLength en recepción,
+ajena a Preferencias. Es un estado del primer candidato, no una prueba IO32.
+Los EXE de las tres carpetas coinciden por SHA con sus artefactos; IO32 sí está
+instalado correctamente. Ensayo identificado de `6990c84` PENDIENTE, sin descartar
+otros bloqueos comunicados. Informe [HDD_DUMP7_IDENTITY.md](HDD_DUMP7_IDENTITY.md).
+No se ha cambiado ni recompilado la aplicación por este resultado.
+
 Autorizado por Miguel tras los cuatro volcados. Contrato e implementación en
 [BOUNDED_IOCP_CANDIDATE.md](BOUNDED_IOCP_CANDIDATE.md). PASS local MSVC 14.44,
 /std:c++14 /W4 /WX /O2 /MT /Zi /DEBUG, `evidence/build/bounded-io01`: suites
