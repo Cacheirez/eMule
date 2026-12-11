@@ -48,6 +48,8 @@ public static class SmokeWindow {
  [DllImport("user32.dll")] static extern bool EnumWindows(EnumCallback callback, IntPtr param);
  [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, EnumCallback callback, IntPtr param);
  [DllImport("user32.dll")] static extern int GetDlgCtrlID(IntPtr hwnd);
+ [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr hwnd, int id);
+ [DllImport("user32.dll", EntryPoint="SendMessageTimeoutW", CharSet=CharSet.Unicode, SetLastError=true)] public static extern IntPtr SendText(IntPtr w,uint m,UIntPtr p,string text,uint flags,uint timeout,out UIntPtr result);
  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd, StringBuilder name, int count);
  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr hwnd, StringBuilder name, int count);
@@ -75,12 +77,21 @@ public static class SmokeWindow {
    }, IntPtr.Zero);
    return found;
  }
+ public static IntPtr FindLinkDialog(uint pid) {
+   IntPtr found = IntPtr.Zero;
+   EnumWindows((hwnd, ignored) => {
+     uint owner; GetWindowThreadProcessId(hwnd, out owner);
+     if (owner == pid && GetDlgItem(hwnd, 2010) != IntPtr.Zero && GetDlgItem(hwnd, 1) != IntPtr.Zero) { found = hwnd; return false; }
+     return true;
+   }, IntPtr.Zero);
+   return found;
+ }
 }
 '@
 function Assert-Metadata([string]$Directory) {
     $files = @(Get-ChildItem "$Directory/Temp" -File)
     $met = @($files | Where-Object Name -Match '^\d+\.part\.met$')
-    if ($met.Count -ne 1 -or $files.Count -ne 3 -or (Get-ChildItem "$Directory/Incoming" -File)) { throw 'Fixture metadata: archivos inesperados.' }
+    if ($met.Count -ne 1 -or $files.Count -ne 3 -or (Get-ChildItem "$Directory/Incoming" -File)) { throw "Fixture metadata: archivos inesperados: $($files.Name -join ', ')" }
     $bytes = [IO.File]::ReadAllBytes($met[0].FullName)
     if ($bytes.Length -lt 21 -or $bytes[0] -ne 0xe0 -or ([BitConverter]::ToString($bytes,5,16)).Replace('-','') -ne '0123456789ABCDEF0123456789ABCDEF') { throw 'Cabecera/hash metadata no coincide con fixture.' }
     $dataPath = $met[0].FullName.Substring(0,$met[0].FullName.Length-4)
@@ -143,9 +154,7 @@ EnableUPnP=0
     $env:EMULE_IO_DIAG = if ($mode -eq 'candidate-on') {'1'} else {'0'}
     $startupWatch = [Diagnostics.Stopwatch]::StartNew()
     $metadataFixture = $VerifyMetadataCandidate -and $mode -eq 'candidate-on'
-    $startArgs = @{FilePath=$exe;WorkingDirectory=$dir;WindowStyle='Hidden';PassThru=$true}
-    if ($metadataFixture) { $startArgs.ArgumentList = '"ed2k://|file|synthetic-metadata.bin|65536|0123456789ABCDEF0123456789ABCDEF|/"' }
-    $process = Start-Process @startArgs
+    $process = Start-Process -FilePath $exe -WorkingDirectory $dir -WindowStyle Hidden -PassThru
     try {
         $deadline = [DateTime]::UtcNow.AddSeconds(40)
         do {
@@ -170,6 +179,19 @@ EnableUPnP=0
         $samples = @(Import-Csv "$dir/ui.csv")
         if ($samples.Count -ne 12 -or ($samples | Where-Object responded -ne 'True')) { throw "${mode}: ventana sin respuesta" }
         if ($metadataFixture) {
+            # Use the actual Direct Download dialog. The upstream cold-start
+            # CLI stores m_strPendingLink but dispatches an empty sendstruct;
+            # that route does not exercise creation and is outside this fix.
+            if (-not [SmokeWindow]::PostMessage($window,0x111,[UIntPtr]10247,[IntPtr]::Zero)) { throw 'No se pudo abrir descarga directa.' }
+            $deadline = [DateTime]::UtcNow.AddSeconds(10)
+            do {
+                Start-Sleep -Milliseconds 100
+                $linkDialog = [SmokeWindow]::FindLinkDialog($process.Id)
+            } until ($linkDialog -ne [IntPtr]::Zero -or [DateTime]::UtcNow -gt $deadline)
+            if ($linkDialog -eq [IntPtr]::Zero) { throw 'No se encuentra el diálogo de descarga directa.' }
+            $textReply = [UIntPtr]::Zero
+            $textResult = [SmokeWindow]::SendText([SmokeWindow]::GetDlgItem($linkDialog,2010),0xc,[UIntPtr]::Zero,'ed2k://|file|synthetic-metadata.bin|65536|0123456789ABCDEF0123456789ABCDEF|/',3,5000,[ref]$textReply)
+            if ($textResult -eq [IntPtr]::Zero -or $textReply -eq [UIntPtr]::Zero -or -not [SmokeWindow]::PostMessage($linkDialog,0x111,[UIntPtr]1,[IntPtr]::Zero)) { throw 'No se pudo dar de alta el fixture mediante descarga directa.' }
             $deadline = [DateTime]::UtcNow.AddSeconds(30)
             do {
                 Start-Sleep -Milliseconds 250
@@ -223,6 +245,10 @@ EnableUPnP=0
         $results += [ordered]@{mode=$mode;exitCode=$process.ExitCode;startupMs=$startupWatch.Elapsed.TotalMilliseconds;startupTimeouts500ms=$startupTimeouts;closeMs=$closeWatch.Elapsed.TotalMilliseconds;samples=$samples.Count;idleTimeouts=0;idleMaxMs=($samples | ForEach-Object {[double]$_.elapsed_ms} | Measure-Object -Maximum).Maximum;exeSha256=(Get-FileHash $exe).Hash}
         Write-Output "PASS ${mode}: arranque, 12 respuestas WM_NULL, cierre y rutas aisladas"
     } finally {
+        if ($metadataFixture) {
+            @(Get-ChildItem "$dir/Temp","$dir/Incoming" -File -Recurse | Select-Object Name,Length) | ConvertTo-Json | Set-Content "$dir/inventory.json"
+            Get-ChildItem $dir -Filter '*.log' -File -Recurse | Where-Object Name -ne 'client-tail.log' | ForEach-Object { Get-Content -LiteralPath $_.FullName -Tail 80 } | Set-Content "$dir/client-tail.log"
+        }
         if (-not $process.HasExited) { $process.Kill(); $process.WaitForExit() }
     }
 }

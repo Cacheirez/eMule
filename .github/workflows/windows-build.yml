@@ -32,6 +32,7 @@ jobs:
       - name: Restore verified dependency sources
         run: python tools/Restore-Dependencies.py
       - name: Compile reference and instrumented application (no execution)
+        id: build
         run: ./tools/Build-Pinned.ps1
       - name: Isolated TLS, application and metadata reload (network blocked)
         run: ./tools/diagnostics/Test-Isolated.ps1 -VerifyPortableCandidate -VerifyMetadataCandidate
@@ -50,9 +51,12 @@ jobs:
             evidence/build/smoke/metadata-result.json
             evidence/build/smoke/*/ui.csv
             evidence/build/smoke/*/startup.json
+            evidence/build/smoke/*/inventory.json
+            evidence/build/smoke/*/client-tail.log
             evidence/build/async-sync/*.log
           retention-days: 7
       - name: Preserve untested EXE and matching PDB
+        if: always() && steps.build.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: untested-windows-x64-baseline-candidate

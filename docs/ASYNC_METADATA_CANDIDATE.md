@@ -65,3 +65,12 @@ Después: comprobar EXE/PDB, preparar ZIP con recursos y fuentes GPL y entregar.
 La prueba real en K: corresponde a Miguel; ningún PASS sintético la sustituye.
 Siguen siendo síncronas otras rutas, incluidos INI, creación del .part y consultas
 de espacio; no se promete eliminar todos los bloqueos USB con este único cambio.
+
+CI `48816994166`, fuente `3c48667`: build completo, cuatro suites v141, TLS y
+smoke baseline/candidate-off PASS. El fixture de alta mediante URI de arranque
+no creó la descarga: el código previo conserva m_strPendingLink pero llama al
+handler con sendstruct vacío, que se descarta antes de llegar al guardado.
+No se declara PASS de metadata ni se entrega ese run. El fixture corregido usa
+el diálogo real Descarga directa y conserva inventario/log sintéticos al fallar;
+no se modifica la ruta CLI ajena a este alcance. `48816055175` se canceló durante
+preparación al quedar superado por la revisión de cierre/budget; no es un PASS.
