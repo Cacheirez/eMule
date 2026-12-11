@@ -1,30 +1,33 @@
-# Tercer candidato: máximo de 32 escrituras pendientes de finalización
+# Cuarto candidato: guardado de .part.met y backups fuera de GUI
 
-Paquete `eMule-Prueba-HDD-IO32-6990c84.zip`, aplicación `6990c84`. Cliente completo portable, sin otra
-cuenta Windows, INI manual, registro ni depurador. Conserva crecimiento y sync en
-segundo plano y añade admisión IOCP acotada; el guardado INI sigue siendo síncrono.
+Paquete `eMule-Prueba-HDD-Metadatos-cb36760.zip`, fuente `cb36760`. Cliente completo portable, sin otra
+cuenta Windows, INI manual, registro ni depurador. Conserva IOCP32, crecimiento
+y sincronización periódica fuera de GUI; añade snapshots de metadata y backups.
 
 1. Cierra cualquier eMule abierto.
-2. Extrae la carpeta **eMule-Prueba-IO32** directamente en `K:\`.
-3. Abre `K:\eMule-Prueba-IO32\INICIAR_PRUEBA.cmd`, conecta y añade descargas nuevas.
+2. Extrae la carpeta **eMule-Prueba-Metadatos** directamente en `K:\`.
+3. Abre `K:\eMule-Prueba-Metadatos\INICIAR_PRUEBA.cmd`, conecta y añade descargas nuevas.
 
-No sobrescribas carpetas anteriores ni copies `.part/.met` viejos. Temp e Incoming
-quedan dentro de la carpeta nueva. El EXE mantiene aislamiento también si se abre
-directamente; el CMD activa el diagnóstico y comprueba unidad/otra instancia.
+Usa una carpeta nueva y conserva las anteriores. Temp e Incoming quedan en ella;
+no copies ni mezcles descargas/configuración del cliente habitual. El modo portable
+también funciona al abrir el EXE directamente. El CMD activa el diagnóstico en
+memoria, comprueba la unidad K: y evita otra instancia eMule ya abierta.
 
-Con carga comparable, observa avance, paradas, respuesta y finalización. Comprueba
-también abrir y cerrar Preferencias, como en la captura anterior. No cambies DPI,
-compatibilidad ni ubicación de configuración en este primer ensayo del límite.
-Config sigue en K: para comparar el cambio; aún puede existir una espera INI.
+Con carga comparable, observa avance y respuesta; añade otra descarga mientras
+las anteriores escriben. La nueva puede permanecer esperando hasta que termine
+su primer guardado. Comprueba después el cierre normal. Si aparece error de
+metadata, conserva su mensaje/etapa y evita reintentos repetidos. Reanudar permite
+un reintento explícito. No fuerces disco lleno, desconexión USB ni cierre del proceso.
 
-El cierre drena trabajos aceptados. Puede esperar si el disco va lento; no se
-promete un plazo seguro para un dispositivo que no responde. No desconectes el
-HDD ni fuerces disco lleno para esta primera comprobación.
+El cierre drena trabajos aceptados y puede tardar si el disco no responde. El
+guardado INI de Preferencias/estadísticas conserva su ruta síncrona y la creación
+del .part también; este paquete no acredita la eliminación de toda espera USB.
+No cambies DPI, compatibilidad o ubicación del config durante esta primera prueba.
 
-Si persiste una espera prolongada, conserva un dump nuevo en el NVMe e indica
-si coincidía con el síntoma. El PDB nuevo va junto al EXE; no reutilices símbolos
-anteriores ni publiques el dump/capturas. El diagnóstico permite inspeccionar
-profundidad y máximo IOCP. No hace falta capturar si el resultado ya es claro.
+Si vuelve una espera prolongada, conserva un dump nuevo en el NVMe e indica
+si coincidía con el síntoma. El PDB emparejado está junto al EXE; no reutilices
+símbolos anteriores ni publiques dumps/capturas. El anillo incluye MetadataStage.
+No hace falta capturar si el resultado ya es claro.
 
 Para recuperar el uso habitual, cierra este cliente y abre el habitual. Conserva
 la carpeta si quedan descargas de prueba. CI PASS no equivale a aceptación HDD.

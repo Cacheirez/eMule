@@ -67,12 +67,23 @@ preservar backup, drenaje y fallos inyectados en las ocho etapas de escritura,
 commit y reemplazo. Comprueba conservación del principal/backup anterior y
 publicación de errores incluso si el principal ya cambió. Usa archivos sintéticos.
 
-Pendiente: compilación completa v141 x64, repetir nativos con v141, TLS y smoke
-aislado, incluida creación con el codificador real y recarga por el loader real.
-Después: comprobar EXE/PDB, preparar ZIP con recursos y fuentes GPL y entregar.
-La prueba real en K: corresponde a Miguel; ningún PASS sintético la sustituye.
+[CI 48822352710](https://github.com/Cacheirez/eMule/actions/runs/48822352710): **PASS**, fuente `cb36760675a3d9549788fffdfe09a1db2211e9b1`.
+Cuatro suites nativas v141 (sync/payload, crecimiento, IOCP32 y metadata),
+compilación referencia/candidato x64 Release y 33 comprobaciones TLS PASS.
+Tres modos de arranque/cierre y 36 respuestas WM_NULL sin timeout en reposo;
+el candidato crea una descarga sintética, guarda principal/backup idénticos,
+cierra, vuelve a arrancar sin URI y el loader real restaura una descarga.
+Segundo cierre correcto; .part de 0 bytes y formato 0xe0/hash esperados.
+Perfil conflictivo, registro, asociaciones y autostart simulados preservados.
+Firewall bloquea red; no hay transferencias ni prueba del HDD K:.
+
+EXE/PDB y ZIP completo verificados. Prueba real de Miguel en K: PENDIENTE;
+ningún PASS sintético la sustituye. Los fallos inyectados ejercitan el helper
+de producción, no toda la integración MFC ni una pérdida eléctrica real.
 Siguen siendo síncronas otras rutas, incluidos INI, creación del .part y consultas
 de espacio; no se promete eliminar todos los bloqueos USB con este único cambio.
+
+## Intentos anteriores conservados
 
 CI `48816994166`, fuente `3c48667`: build completo, cuatro suites v141, TLS y
 smoke baseline/candidate-off PASS. El fixture de alta mediante URI de arranque

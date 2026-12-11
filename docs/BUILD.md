@@ -1,5 +1,19 @@
 # Compilación x64 de referencia y diagnóstico
 
+## Candidato metadata x64 comprobado
+
+[CI 48822352710](https://github.com/Cacheirez/eMule/actions/runs/48822352710): **PASS**, fuente `cb36760675a3d9549788fffdfe09a1db2211e9b1`.
+Cuatro suites nativas v141 (sync/payload, crecimiento, IOCP32 y metadata),
+compilación referencia/candidato x64 Release y 33 comprobaciones TLS PASS.
+Tres modos de arranque/cierre y 36 respuestas WM_NULL sin timeout en reposo;
+el candidato crea una descarga sintética, guarda principal/backup idénticos,
+cierra, vuelve a arrancar sin URI y el loader real restaura una descarga.
+Segundo cierre correcto; .part de 0 bytes y formato 0xe0/hash esperados.
+Perfil conflictivo, registro, asociaciones y autostart simulados preservados.
+Firewall bloquea red; no hay transferencias ni prueba del HDD K:.
+
+Contrato [ASYNC_METADATA_CANDIDATE.md](ASYNC_METADATA_CANDIDATE.md).
+
 [CI 48769857626](https://github.com/Cacheirez/eMule/actions/runs/48769857626): **PASS**, fuente `6990c8459f403e6ba2ef72ef8c600234d8bce99d`.
 Tres suites nativas v141 (sync/payload, crecimiento y pump IOCP), compilación
 referencia/candidato x64 Release, TLS 33 comprobaciones; tres arranques/cierres

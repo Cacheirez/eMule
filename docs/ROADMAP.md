@@ -6,14 +6,18 @@
 su relevo; nunca dumps, capturas ni datos de descargas. La autorización expresa
 resuelve el rechazo anterior de auto-review. Se conservan originales y logs en local.
 
-**F2-METADATA — AUTORIZADO, EN CURSO:** Miguel autoriza implementar el guardado
-`.part.met`/backups fuera de GUI, pruebas técnicas y otro ejecutable completo.
-Contrato e implementación local con snapshots, creación inicial, commit/reemplazo,
-errores/reintento, cancelación, cierre y recuperación. Cuatro suites nativas locales
-PASS. Siguiente tarea única: compilación completa y CI con creación/recarga real
-de metadata sintética, antes de empaquetar y entregar para prueba humana en K:.
-No iniciar toda la persistencia ni suprimir backups/flushes. Contrato y límites
-en `docs/ASYNC_METADATA_CANDIDATE.md`; diagnóstico en `docs/HDD_DUMP8_IO32_METADATA.md`.
+**F2-METADATA-HDD — SIGUIENTE TAREA ÚNICA, REQUIERE MIGUEL:** extraer la nueva
+carpeta `eMule-Prueba-Metadatos` en K: y probar descargas nuevas, alta de otra
+descarga bajo carga, avance y cierre normal. Procedimiento en `docs/HDD_REPRO.md`.
+No se ha ejecutado sobre K: ni alterado el perfil habitual.
+
+**F2-METADATA — COMPLETADO TÉCNICO:** alcance autorizado el 11-12-2026; snapshots
+`.part.met`/backups fuera de GUI, creación inicial protegida, errores/reintento,
+cancelación/finalización y drenaje seguro. Fuente `cb36760`, CI `48822352710` PASS,
+cuatro suites nativas y creación/recarga real sintética comprobadas. Paquete
+completo, EXE/PDB y fuentes verificados. No equivale a aceptación HDD ni a
+cobertura integral de CPartFile bajo fallos. Contrato `docs/ASYNC_METADATA_CANDIDATE.md`.
+INI, creación .part y otras consultas de disco siguen con sus rutas anteriores.
 
 **F2-IO32-HDD — BLOQUEO REPRODUCIDO, NO ACEPTADO:** dump 8 sí es `6990c84` y su
 PDB correcto. Máximo 32 y 15 solicitudes pendientes al capturar: la cota funciona.
@@ -87,8 +91,8 @@ hashes en `docs/BUILD_ARTIFACTS.md`; el PASS de compilación no es aceptación r
 | F3-OPTIMIZE | PROPUESTO | Agrupación, límites y control de flujo según medidas |
 | F4-ACCEPT | PENDIENTE | Matriz completa, sin umbrales acreditados todavía |
 
-El fork `Cacheirez/eMule` quedó creado durante la sesión. El commit de implementación
-`0ed9c16` está publicado en la [PR #1](https://github.com/Cacheirez/eMule/pull/1),
+El fork es `Cacheirez/eMule`. La fuente del ejecutable comprobado es
+`cb36760`, publicada en la [PR #1](https://github.com/Cacheirez/eMule/pull/1),
 abierta en borrador y sin fusionar. Base de la PR: **`v0.72a`**, SHA `ac3d52e`;
 `master` del fork apunta a una versión anterior (`88a8c8f`) y permanece intacta.
 La copia de trabajo aislada conserva los cambios y evidencia local; no se ha
@@ -96,20 +100,19 @@ modificado el checkout de OpenFodder ni el clon del usuario.
 
 ## Próximos pasos ordenados
 
-1. **F2-METADATA-CONTRACT — RECOMENDADO:** acotar snapshot y transacción `.part.met`,
-   creación inicial, errores, cancelación, cierre y recuperación fuera de GUI.
-   Dependencia: dump 8 ya analizado. No requiere más captura de esta espera.
-2. **F2-METADATA-FIX — PROPUESTO TRAS EL CONTRATO:** implementación y pruebas
-   focalizadas antes de otro binario; conservar commit/reemplazo/backup y formatos.
-   No se autoriza por esta hoja de ruta toda la persistencia INI/metadatos del cliente.
-3. **F2-STORAGE — PROPUESTO, SEPARADO:** revisión no destructiva de K:/camino USB y
-   reintentos; contadores CIM no disponibles. No instalar herramientas ni cambiar
-   drivers, timeouts o conexiones automáticamente. Una medida de hardware no equivale
-   a corregir el bloqueo GUI, ni el límite 32 prueba salud del disco.
-4. **F4-ACCEPT — PROPUESTO:** ampliar errores reales, integridad/reanudación y redes
-   antes de una aceptación general. No iniciar automáticamente esa matriz extensa.
+1. **F2-METADATA-HDD — AUTORIZADO, REQUIERE MIGUEL:** prueba del nuevo cliente
+   en K: con descargas nuevas y carga comparable, incluyendo añadir otra descarga
+   y cerrar normalmente. Resultado: respuesta/progreso observados en el disco real.
+2. **F2-METADATA-RESULT — AUTORIZADO TRAS EL ENSAYO:** evaluar el resultado;
+   si persiste una espera larga, correlacionar un dump nuevo con el PDB nuevo y
+   etapas de metadata. No pedir capturas genéricas si ya hay evidencia suficiente.
+3. **F2-CONFIG — PROPUESTO SEGÚN EVIDENCIA:** abordar el guardado INI o contrastar
+   configuración aislada en NVMe con temporales K:, sin tocar el perfil habitual.
+   No iniciar toda la persistencia ni modificar el dispositivo por conjetura.
+4. **F4-ACCEPT — PROPUESTO:** ampliar errores reales, recuperación/reanudación y
+   redes antes de aceptación general; los tests sintéticos no cubren esa matriz.
 
-Siguiente acción única recomendada: contrato F2-METADATA-CONTRACT. El ensayo
-identificado y el análisis del dump 8 están completados; falta definir el cambio
-de persistencia antes de implementarlo. No hay otra prueba humana pendiente ahora.
-PR #1 sigue en borrador, sin fusionar. No declarar resuelto el bloqueo todavía.
+Siguiente acción recomendada: F2-METADATA-HDD de Miguel. Es la comprobación que
+falta para valorar el cambio en el entorno que reproduce el problema. No se
+requiere otra autorización para el paquete entregado; detenerse hasta su resultado.
+PR #1 permanece abierta, en borrador y sin fusionar. No declarar resuelto el bloqueo.

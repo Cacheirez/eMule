@@ -1,5 +1,29 @@
 # Evidencia local reproducible
 
+## Candidato metadata: evidencia preservada
+
+[CI 48822352710](https://github.com/Cacheirez/eMule/actions/runs/48822352710): **PASS**, fuente `cb36760675a3d9549788fffdfe09a1db2211e9b1`.
+Cuatro suites nativas v141 (sync/payload, crecimiento, IOCP32 y metadata),
+compilación referencia/candidato x64 Release y 33 comprobaciones TLS PASS.
+Tres modos de arranque/cierre y 36 respuestas WM_NULL sin timeout en reposo;
+el candidato crea una descarga sintética, guarda principal/backup idénticos,
+cierra, vuelve a arrancar sin URI y el loader real restaura una descarga.
+Segundo cierre correcto; .part de 0 bytes y formato 0xe0/hash esperados.
+Perfil conflictivo, registro, asociaciones y autostart simulados preservados.
+Firewall bloquea red; no hay transferencias ni prueba del HDD K:.
+
+Paquete `evidence/eMule-Prueba-HDD-Metadatos-cb36760.zip`, 51424048 bytes; SHA-256
+`36a68b5abce0d8eb9d5f5c9b6e76b69f07068c2a2b5eb59a9f0795bae1c63a43`. CRC, binarios, configuración y 12 archivos de fuentes GPL PASS.
+Raíz `eMule-Prueba-Metadatos`, recursos oficiales, cuatro idiomas, EXE/PDB,
+configuración independiente y evidencia técnica sintética. Anteriores conservados.
+
+EXE 9464832 bytes; SHA-256 `6412e27620ab8a8323acf2c17872aeca821f2bd751127dac1032a308798d5e32`.
+PDB 56692736 bytes; SHA-256 `4893db3cb48b7c72a0d093c4fe9cbef685dc1fecc41a9b0b1da0540ed2001ea7`.
+GUID `00b32a55-58d4-4729-b689-5a565b46f45d`, age 1, coincidente entre CodeView y PDB.
+Artefactos en `evidence/ci-48822352710` y verificación
+`evidence/artifact-verification-48822352710.json`; verificación ZIP adyacente al paquete.
+El relevo posterior es documental: el cliente y las fuentes empaquetadas son `cb36760`.
+
 - `baseline-build.log`: único intento `MSBuild srchybrid/emule.sln /m /t:Build
   /p:Configuration=Release /p:Platform=x64 /nologo /v:minimal`; exit 1/MSB3202.
 - `tools/Build-Release.ps1 -VerifyOnly`: exit 2, detecta seis proyectos externos,
