@@ -11,7 +11,7 @@ $vcvars = Join-Path $vsInstall 'VC/Auxiliary/Build/vcvars64.bat'
 $version = if ($V141) { '-vcvars_ver=14.16' } else { '' }
 Push-Location $repoRoot
 try {
-    foreach ($case in @(@{Source='async_sync_test'; Stem='test'}, @{Source='growth_test'; Stem='growth-test'})) {
+    foreach ($case in @(@{Source='async_sync_test'; Stem='test'}, @{Source='growth_test'; Stem='growth-test'}, @{Source='bounded_io_test'; Stem='bounded-io-test'})) {
         $stem = Join-Path $out $case.Stem
         @('@echo off', ('call "' + $vcvars + '" ' + $version + ' >nul'),
           'if errorlevel 1 exit /b 1',

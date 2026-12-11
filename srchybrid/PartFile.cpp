@@ -2224,7 +2224,7 @@ uint32 CPartFile::Process(uint32 factor, UINT icounter)
 		}
 	}
 	// Pure pending I/O does not add extra disk queries to the original cadence.
-	if (m_resizeRequest || m_resizeDeferred || pressureWork || m_nTotalBufferData > thePrefs.GetFileBufferSize()
+	if (::InterlockedCompareExchange(&m_asyncWriteError, 0, 0) || m_resizeRequest || m_resizeDeferred || pressureWork || m_nTotalBufferData > thePrefs.GetFileBufferSize()
 		|| curTick >= m_nLastBufferFlushTime + thePrefs.GetFileBufferTimeLimit())
 		FlushBuffer();
 
@@ -3104,6 +3104,7 @@ void CPartFile::DeletePartFile()
 		if (m_BufferedData_list.GetNext(pos)->flushed == PB_PENDING) { writesPending = true; break; }
 	}
 	if (GetFileOp() != PFOP_NONE || m_periodicSync.Busy() || writesPending
+		|| ::InterlockedCompareExchange(&m_iWrites, 0, 0) > 0
 		|| (m_resizeRequest && !m_resizeRequest->Finished())) { //defer; never wait on GUI
 		if (!m_bDelayDelete) {
 			LogWarning(LOG_STATUSBAR, GetResString(IDS_DELETEAFTERFILEOP), (LPCTSTR)GetFileName());
@@ -3348,7 +3349,8 @@ void CPartFile::StopPausedFile()
 		for (POSITION pos = m_BufferedData_list.GetHeadPosition(); pos;) {
 			if (m_BufferedData_list.GetNext(pos)->flushed != PB_WRITTEN) { written = false; break; }
 		}
-		if (written || m_resizeRequest || m_resizeDeferred) FlushBuffer();
+		if (written || m_resizeRequest || m_resizeDeferred
+			|| ::InterlockedCompareExchange(&m_asyncWriteError, 0, 0)) FlushBuffer();
 	}
 	//Once an hour, remove any sources for files which are no longer active downloads
 	if (inSet(GetStatus(), PS_PAUSED, PS_INSUFFICIENT, PS_ERROR) && !m_stopped && time(NULL) >= m_iLastPausePurge + HR2S(1))
@@ -4108,6 +4110,8 @@ void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 	//	AddDebugLogLine(false, _T("Flushing file %s - buffer size = %ld bytes (%ld queued items) transferred = %ld [time = %ld]"), (LPCTSTR)GetFileName(), m_nTotalBufferData, m_BufferedData_list.GetCount(), m_uTransferred, m_nLastBufferFlushTime);
 
 	try {
+		if (const DWORD error = static_cast<DWORD>(::InterlockedExchange(&m_asyncWriteError, 0)))
+			CFileException::ThrowOsError(static_cast<LONG>(error), m_hpartfile.GetFileName());
 		if (m_resizeRequest && m_resizeRequest->Finished()) {
 			const DWORD error = m_resizeRequest->Error();
 			m_resizeRequest.reset();
@@ -4189,32 +4193,36 @@ void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 
 		//pass only already-sized data to the writing thread
 		if (pThread && pThread->IsRunning()) {
-			bool bLocked = false;
-			for (POSITION pos = m_BufferedData_list.GetHeadPosition(); pos != NULL;) {
-				PartFileBufferedData *item = m_BufferedData_list.GetNext(pos);
-				if (item->flushed == PB_READY) {
-					// Keep uncovered data owned by this file until a grow succeeds.
-					if (IsNormalFile() && item->end >= cursize) continue;
-					if (!bLocked) {
-						bLocked = true;
+			CSingleLock lock(&pThread->m_lockFlushList, FALSE);
+			try {
+				for (POSITION pos = m_BufferedData_list.GetHeadPosition(); pos;) {
+					PartFileBufferedData* item = m_BufferedData_list.GetNext(pos);
+					if (item->flushed != PB_READY || (IsNormalFile() && item->end >= cursize)) continue;
+					if (!lock.IsLocked()) {
 						IoDiag::Scope diagLock(IoDiag::QueueLock, this);
-						pThread->m_lockFlushList.Lock();
-						diagLock.Stop();
-						if (uAllocate == 1) //an extra byte to allocate
-							pThread->m_FlushList.AddHead(ToWrite{ this, new PartFileBufferedData{m_nFileSize, m_nFileSize}, IoDiag::Now() });
+						lock.Lock(); diagLock.Stop();
+						if (!pThread->IsRunning()) { lock.Unlock(); break; } // shutdown admission fence
+						if (uAllocate == 1) {
+							std::unique_ptr<PartFileBufferedData> allocation(new PartFileBufferedData{m_nFileSize, m_nFileSize});
+							pThread->m_FlushList.AddHead(ToWrite{this, allocation.get(), IoDiag::Now()});
+							allocation.release();
+							::InterlockedIncrement(&m_iWrites);
+						}
 					}
-					if (uAllocate == 2 && pos == NULL) //using the last item for allocation
+					if (uAllocate == 2 && pos == NULL)
 						pThread->m_FlushList.AddHead(ToWrite{this, item, IoDiag::Now()});
-					else
-						pThread->m_FlushList.AddTail(ToWrite{this, item, IoDiag::Now()});
-					item->dwError = 0; //reset error (this could be a retry)
+					else pThread->m_FlushList.AddTail(ToWrite{this, item, IoDiag::Now()});
+					::InterlockedIncrement(&m_iWrites); // owns file until failure/completion
+					item->dwError = 0;
 					item->flushed = PB_PENDING;
 				}
+			} catch (...) {
+				if (lock.IsLocked()) lock.Unlock();
+				pThread->WakeUpCall(); // already-admitted work must not be stranded by allocation failure
+				throw;
 			}
-			if (bLocked)
-				pThread->m_lockFlushList.Unlock();
-			if (!pThread->m_FlushList.IsEmpty()) //let it sleep if nothing to do
-				pThread->WakeUpCall();
+			if (lock.IsLocked()) lock.Unlock();
+			pThread->WakeUpCall();
 		}
 
 		//process data from the writing thread
@@ -4223,7 +4231,7 @@ void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 			PartFileBufferedData *item = m_BufferedData_list.GetNext(pos);
 			switch (item->flushed) {
 			case PB_READY:
-				ASSERT(!pThread || !pThread->IsRunning());
+				ASSERT(!pThread || !pThread->IsRunning() || (IsNormalFile() && item->end >= cursize));
 			case PB_PENDING:
 				continue;
 			case PB_ERROR:

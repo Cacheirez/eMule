@@ -94,7 +94,7 @@ def main():
         b'  pause\r\n  exit /b 1\r\n)\r\n'
         b'set EMULE_IO_DIAG=1\r\n'
         b'start "" /D "%~dp0" "%~dp0emule.exe"\r\nexit /b\r\n')
-    readme = '''eMule completo de prueba - sincronización y ampliación HDD en segundo plano
+    readme = '''eMule completo de prueba - cola HDD con máximo de 32 escrituras simultáneas
 
 1. Cierra tu eMule habitual para dejar libres sus puertos.
 2. Extrae la carpeta eMule-Prueba del ZIP directamente en K:\\.
@@ -111,8 +111,11 @@ Prueba varias descargas durante unos minutos, con una carga parecida a la que
 provocaba el bloqueo. Indica si la ventana sigue respondiendo y si las descargas
 progresan. No hace falta usar un depurador para esta primera comprobación.
 
-Esta versión mueve también la ampliación normal del temporal fuera de recepción.
-Conserva la sincronización periódica en segundo plano. La preasignación completa
+Esta versión limita a 32 las escrituras enviadas pendientes de finalizar.
+Conserva la ampliación normal y la sincronización periódica en segundo plano.
+Los datos restantes permanecen en eMule con su protección de memoria.
+El guardado de Preferencias/estadísticas conserva su ruta; todavía puede esperar.
+La preasignación completa
 opcional mantiene su ruta anterior; todavía quedan otras rutas de disco síncronas.
 La prueba en tu HDD determinará
 si elimina tus bloqueos o si necesitamos una captura adicional.

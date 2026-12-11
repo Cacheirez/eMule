@@ -6,13 +6,16 @@
 su relevo; nunca dumps, capturas ni datos de descargas. La autorización expresa
 resuelve el rechazo anterior de auto-review. Se conservan originales y logs en local.
 
-**F2-IOCP — EN CURSO, AUTORIZADO POR MIGUEL:** delimitar admisión acotada de
+**F2-IOCP — EN CURSO, AUTORIZADO POR MIGUEL:** admisión acotada de
 escrituras en vuelo y progreso envío/finalización sin perder despertares, errores,
 cancelación ni cierre. Los dumps 3–6 de `6b9f4df`, misma ejecución y 175 s entre
 extremos, muestran hasta 9.391 operaciones pendientes en Windows. Guarda pausada
 a 121,57 MiB; no desactivarla. Informe `docs/HDD_RESIDUAL_20261211.md`.
 Contrato, implementación, pruebas y otro cliente completo para HDD autorizados.
-Una tarea activa: límite y progreso IOCP. No iniciar el guardado INI asíncrono ni
+Contrato e implementación en `docs/BOUNDED_IOCP_CANDIDATE.md`: límite 32,
+errores/finalizaciones, progreso, admisión y drenaje al cerrar. Tres suites nativas
+locales PASS en `evidence/build/bounded-io01`. Siguiente tarea única: build y smoke
+propios con v141, después símbolos y paquete. No iniciar el guardado INI asíncrono ni
 modificar la configuración habitual. Mantener el candidato y sus temporales separados.
 
 **F2-RESIDUAL-DUMP COMPLETADO:** hilo GUI en backup INI al cerrar Preferencias:
@@ -81,16 +84,16 @@ modificado el checkout de OpenFodder ni el clon del usuario.
 
 ## Próximos pasos ordenados
 
-1. **F2-IOCP-CONTRACT — RECOMENDADO:** acotar trabajos en vuelo y definir progreso,
-   finalización, fallos y cierre. Depende de la evidencia ya disponible; no pide otro dump.
-2. **F2-IOCP-FIX — PROPUESTO TRAS EL CONTRATO:** implementar, verificar y empaquetar
-   un candidato si el alcance queda suficientemente delimitado.
+1. **F2-IOCP-VALIDATE — AUTORIZADO, EN CURSO:** build completo y smoke con pruebas
+   nativas v141. Contrato, implementación y pruebas locales completados.
+2. **F2-IOCP-PACKAGE — AUTORIZADO TRAS PASS:** verificar EXE/PDB y cliente completo
+   nuevo en carpeta separada; no ejecutar en K: automáticamente.
 3. **F2-CONFIG — PROPUESTO, SEPARADO:** evaluar guardado INI o configuración aislada
    en NVMe con temporales K:. No mezclar una comparación de ubicación con prueba de
    corrección de CIni; no tocar el perfil habitual ni eliminar backups.
 4. **F4-ACCEPT — PROPUESTO:** ampliar integridad, reanudación, errores y redes
    antes de una aceptación general. No iniciar automáticamente esa matriz extensa.
 
-Siguiente acción única recomendada: contrato IOCP acotado, usando las cuatro capturas.
+Siguiente acción única: validación integral del candidato IOCP acotado.
 Los dumps requeridos ya se han analizado; no hay otra captura humana pendiente ahora.
 PR #1 permanece en borrador, sin fusionar. No declarar resueltas todas las pausas.

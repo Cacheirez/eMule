@@ -16,6 +16,7 @@
 //Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 #pragma once
 #include "AsyncFileSync.h"
+#include "BoundedWritePump.h"
 
 class CPartFile;
 struct PartFileBufferedData;
@@ -48,8 +49,9 @@ public:
 
 	void	EndThread();	//completionkey == 0
 	void	WakeUpCall();	//completionkey == -1
-	bool	IsRunning() const							{ return m_Run > 0; }
-	bool	AddFile(CPartFile *pFile);
+	bool	IsRunning() const { return ::InterlockedCompareExchange(&m_Run, 0, 0) > 0
+		&& ::InterlockedCompareExchange(&m_accepting, 0, 0) != 0; }
+	bool	AddFile(CPartFile *pFile, DWORD& error);
 	AsyncFileSync::Service& PeriodicSync() { return m_periodicSync; }
 	void ReportSyncErrors();
 	static void	RemFile(CPartFile *pFile);
@@ -58,18 +60,25 @@ public:
 	CList<ToWrite> m_FlushList;
 
 private:
+	friend struct PartFileWriteBackend;
 	static UINT AFX_CDECL RunProc(LPVOID pParam);
 	UINT	RunInternal();
 
-	void	WriteBuffers();
-	void	WriteCompletionRoutine(DWORD dwBytesWritten, const OverlappedWrite_Struct *pOvWrite);
+	void CollectIncoming();
+	void WriteOneBuffer();
+	void WriteCompletionRoutine(DWORD bytes, const OverlappedWrite_Struct *request, DWORD error);
+	void FailUnsubmitted(const ToWrite& item, DWORD error);
+	void FailPortAndDrain(DWORD error);
+	bool HasPendingFile(const CPartFile* file) const;
 
 	CList<ToWrite>	m_listToWrite;
 	CTypedPtrList<CPtrList, OverlappedWrite_Struct*>	m_listPendingIO;
 
 	CEvent	m_eventThreadEnded;
 	HANDLE	m_hPort;
-	volatile char m_Run; //0 - not running; 1 - idle; 2 - processing
-	volatile char m_bNewData;
+	mutable volatile LONG m_Run;
+	mutable volatile LONG m_accepting;
+	volatile LONG m_stopRequested, m_wakePosted, m_portError;
+	unsigned m_peakInFlight; // inspectable even with the recorder disabled
 	AsyncFileSync::Service m_periodicSync;
 };

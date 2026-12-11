@@ -1,5 +1,15 @@
 # Pruebas y estado — 11 de diciembre de 2026
 
+## Tercer candidato: 32 escrituras pendientes de finalización
+
+Autorizado por Miguel tras los cuatro volcados. Contrato e implementación en
+[BOUNDED_IOCP_CANDIDATE.md](BOUNDED_IOCP_CANDIDATE.md). PASS local MSVC 14.44,
+/std:c++14 /W4 /WX /O2 /MT /Zi /DEBUG, `evidence/build/bounded-io01`: suites
+sync/payload, crecimiento y pump IOCP de producción. 1.101 trabajos, máximo 32,
+contenido de dos archivos, errores inyectados/cancelación real de pipe, productor
+tardío sin wakes y drenaje. No es prueba completa de CPartFile/MD4/AICH bajo carga.
+Build completo y smoke propios PENDIENTES; no atribuir los PASS de `6b9f4df`.
+
 ## Segundo candidato: ampliación normal asíncrona
 
 Dumps 3–6 aportados después: misma ejecución y PDB de `6b9f4df`, 175 s entre
