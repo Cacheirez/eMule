@@ -289,6 +289,9 @@ void CPartFile::Init()
 
 CPartFile::~CPartFile()
 {
+	// Metadata jobs own snapshots, but must finish before this owner closes/deletes paths.
+	if (m_metadataDeleting) { m_metadataPending.reset(); m_metadataNeedsSave = false; }
+	WaitPartMetadata();
 	// Barry - Ensure all buffered data is written
 	if ((HANDLE)m_hpartfile != INVALID_HANDLE_VALUE) {
 		// commit file and directory entry
@@ -296,7 +299,7 @@ CPartFile::~CPartFile()
 		CPartFileWriteThread::RemFile(this);
 		m_hpartfile.Close();
 		// Update met file (with the current directory entry)
-		SavePartFile();
+		SavePartFile(false, true); // final shutdown snapshot is persisted before owner destruction
 	} else
 		CPartFileWriteThread::RemFile(this);
 
@@ -451,6 +454,7 @@ void CPartFile::CreatePartFile(UINT cat)
 	if (thePrefs.AutoFilenameCleanup())
 		SetFileName(CleanupFilename(GetFileName()));
 
+	m_metadataInitial = true;
 	SavePartFile();
 	SetActive(theApp.IsConnected());
 }
@@ -693,8 +697,8 @@ EPartFileLoadResult CPartFile::ImportShareazaTempfile(LPCTSTR in_directory, LPCT
 
 	// The part below would be a copy of the CPartFile::LoadPartFile,
 	// so it is smarter to save and reload the file instead of duplicating the whole stuff
-	if (!SavePartFile())
-		return PLR_FAILED_OTHER;
+	if (!SavePartFile(false, true))
+		return PLR_FAILED_OTHER; // conversion immediately reloads this file
 
 	m_FileIdentifier.DeleteMD4Hashset();
 	m_gaplist.RemoveAll();
@@ -1159,49 +1163,106 @@ EPartFileLoadResult CPartFile::LoadPartFile(LPCTSTR in_directory, LPCTSTR in_fil
 	return PLR_LOADSUCCESS;
 }
 
-bool CPartFile::SavePartFile(bool bDontOverrideBak)
+static BOOL WINAPI PartMetadataDate(HANDLE data, LPCWSTR path, DWORD& date, LONGLONG& modified)
+{
+	try {
+		FILETIME ft = {};
+		if (!::GetFileTime(data, NULL, NULL, &ft)) return FALSE;
+		time_t raw = static_cast<time_t>(FileTimeToUnixTime(ft));
+		time_t utc = raw;
+		AdjustNTFSDaylightFileTime(utc, path);
+		modified = static_cast<LONGLONG>(raw); date = static_cast<DWORD>(utc); return TRUE;
+	} catch (CException* ex) { ex->Delete(); return FALSE; }
+}
+
+static BOOL WINAPI PartMetadataStage(AsyncPartMetadata::Stage stage, const AsyncPartMetadata::Request& request)
+{
+	IoDiag::Record(IoDiag::MetadataStage, 0, &request, stage);
+	return TRUE;
+}
+
+static AsyncPartMetadata::Service& PartMetadataService()
+{
+	static AsyncPartMetadata::Service service(PartMetadataDate, PartMetadataStage);
+	return service;
+}
+
+void CPartFile::StopMetadataService() { PartMetadataService().Stop(); }
+
+void CPartFile::MetadataError(DWORD error, unsigned stage)
+{
+	m_metadataFailed = true;
+	m_metadataPending.reset(); m_metadataNeedsSave = false;
+	LogError(LOG_STATUSBAR, _T("Failed to save metadata for '%s' (stage %u): %s"), (LPCTSTR)GetFileName(), stage,
+		(LPCTSTR)GetErrorMessage(error, 1));
+	m_paused = true; m_datarate = 0;
+	if (m_metadataRegistered && !theApp.IsClosing() && !m_metadataDeleting) { m_paused = false; PauseFile(false, false); }
+}
+
+void CPartFile::SubmitPartMetadata()
+{
+	if (m_metadataActive || !m_metadataPending || m_metadataFailed || m_metadataDeleting) return;
+	DWORD error = 0;
+	if (PartMetadataService().Submit(m_metadataPending, error)) m_metadataActive.swap(m_metadataPending);
+	else if (error != ERROR_BUSY) MetadataError(error, 0);
+}
+
+void CPartFile::PollPartMetadata(bool complete)
+{
+	if (complete) m_metadataRegistered = true;
+	if (m_metadataActive && m_metadataActive->Finished()) {
+		const DWORD error = m_metadataActive->Error();
+		const unsigned stage = m_metadataActive->CurrentStage();
+		if (m_metadataActive->PrimaryCommitted()) {
+			m_tLastModified = static_cast<time_t>(m_metadataActive->Modified());
+			m_tUTClastModified = static_cast<time_t>(m_metadataActive->PersistedDate());
+		}
+		m_metadataActive.reset();
+		if (error) MetadataError(error, stage);
+		else { m_metadataInitial = false; if (m_metadataRegistered && !m_metadataDeleting && !theApp.IsClosing()) UpdateDisplayedInfo(true); }
+	}
+	if (!m_metadataDeleting && !m_metadataFailed) {
+		SubmitPartMetadata();
+		if (m_metadataNeedsSave && !m_metadataPending) SavePartFile();
+		if (complete && m_metadataComplete && !MetadataBusy() && !theApp.IsClosing()) {
+			m_metadataComplete = false; CompleteFile(m_metadataHashDone);
+		}
+	}
+}
+
+bool CPartFile::WaitPartMetadata()
+{
+	bool captured = true;
+	for (;;) {
+		// Hashing/completion never serializes a fresh snapshot. Still drain all
+		// already captured jobs; do not spin forever on a deferred dirty marker.
+		if (m_metadataNeedsSave && (status == PS_WAITINGFORHASH || status == PS_HASHING
+			|| status == PS_COMPLETE || GetFileOp() == PFOP_COPYING || m_metadataDeleting)) {
+			m_metadataNeedsSave = false; m_metadataPreserve = false; captured = false;
+		}
+		PollPartMetadata(false);
+		if (m_metadataFailed) {
+			if (m_metadataActive) { m_metadataActive->Wait(); PollPartMetadata(false); }
+			return false;
+		}
+		if (!MetadataBusy()) return captured;
+		::Sleep(20); // shutdown, conversion reload or completion worker; never normal download GUI
+	}
+}
+
+bool CPartFile::SavePartFile(bool bDontOverrideBak, bool wait)
 {
 	IoDiag::Scope diagScope(IoDiag::SaveMetadata, this);
-	if (status == PS_WAITINGFORHASH || status == PS_HASHING)
-		return false;
-	// search part file
-	const CString &searchpath(RemoveFileExtension(m_fullname));
-	CFileFind ff;
-	BOOL bFound = ff.FindFile(searchpath);
-	if (bFound)
-		ff.FindNextFile();
-	if (!bFound || ff.IsDirectory()) {
-		LogError(GetResString(IDS_ERR_SAVEMET) + _T(" - %s")
-			, (LPCTSTR)m_partmetfilename
-			, (LPCTSTR)GetFileName()
-			, (LPCTSTR)GetResString(IDS_ERR_PART_FNF));
-		return false;
+	if (status == PS_WAITINGFORHASH || status == PS_HASHING || status == PS_COMPLETE
+		|| GetFileOp() == PFOP_COPYING || m_metadataDeleting) return false;
+	if (m_metadataFailed && !theApp.IsClosing()) return false;
+	if (theApp.IsClosing()) m_metadataFailed = false; // one final snapshot, drained explicitly
+	if (m_metadataPending) {
+		m_metadataNeedsSave = true; m_metadataPreserve |= bDontOverrideBak;
+		return wait ? WaitPartMetadata() : true;
 	}
-	// get file date
-	FILETIME lwtime;
-	if (ff.GetLastWriteTime(&lwtime)) {
-		m_tUTClastModified = m_tLastModified = (time_t)FileTimeToUnixTime(lwtime);
-		AdjustNTFSDaylightFileTime(m_tUTClastModified, ff.GetFilePath());
-	} else {
-		m_tUTClastModified = m_tLastModified = (time_t)-1;
-		if (thePrefs.GetVerbose())
-			AddDebugLogLine(false, _T("Failed to get file date of \"%s\" (%s)"), (LPCTSTR)m_partmetfilename, (LPCTSTR)GetFileName());
-	}
-	ff.Close();
-
-	// save file data to part.met file
-	const CString &strTmpFile(m_fullname + PARTMET_TMP_EXT);
-	CSafeBufferedFile file;
-	CFileException fex;
-	if (!file.Open(strTmpFile, CFile::modeWrite | CFile::modeCreate | CFile::typeBinary | CFile::shareDenyWrite, &fex)) {
-		LogError(GetResString(IDS_ERR_SAVEMET) + _T("%s")
-			, (LPCTSTR)m_partmetfilename
-			, (LPCTSTR)GetFileName()
-			, (LPCTSTR)CExceptionStrDash(fex));
-		return false;
-	}
-	::setvbuf(file.m_pStream, NULL, _IOFBF, 16384);
-
+	bDontOverrideBak |= m_metadataPreserve;
+	CSafeMemFile file; // all tags/gaps serialized by their original owner, no filesystem calls
 	try {
 		//version
 		// only use 64 bit tags, when PARTFILE_VERSION_LARGEFILE is set!
@@ -1438,40 +1499,24 @@ bool CPartFile::SavePartFile(bool bDontOverrideBak)
 		file.Seek(uTagCountFilePos, CFile::begin);
 		file.WriteUInt32(uTagCount);
 		file.SeekToEnd();
-		IoDiag::Scope diagCommit(IoDiag::CommitMetadata, this);
-		CommitAndClose(file);
-		diagCommit.Stop();
-	} catch (CFileException *ex) {
-		LogError(GetResString(IDS_ERR_SAVEMET) + _T("%s")
-			, (LPCTSTR)m_partmetfilename
-			, (LPCTSTR)GetFileName()
-			, (LPCTSTR)CExceptionStrDash(*ex));
-		ex->Delete();
-
-		// remove the partially written or otherwise damaged temporary file,
-		// need to close the file before removing it.
-		file.Abort(); // 'Abort' instead of 'Close' to avoid ASSERT.
-		(void)_tremove(strTmpFile);
-		return false;
-	}
-
-	// after successful write, rename the temporary file to part.met
-	IoDiag::Scope diagReplace(IoDiag::ReplaceMetadata, this);
-	if (!::MoveFileEx(strTmpFile, m_fullname, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-		LogError(GetResString(IDS_ERR_SAVEMET) + _T(" - %s")
-			, (LPCTSTR)m_partmetfilename
-			, (LPCTSTR)GetFileName()
-			, (LPCTSTR)GetErrorMessage(::GetLastError()));
-		return false;
-	}
-
-	diagReplace.Stop();
-	// create a backup of the successfully written part.met file
-	IoDiag::Scope diagBackup(IoDiag::BackupMetadata, this);
-	if (!::CopyFile(m_fullname, m_fullname + PARTMET_BAK_EXT, static_cast<BOOL>(bDontOverrideBak)) && !bDontOverrideBak)
-		DebugLogError(_T("Failed to create backup of %s (%s) - %s"), (LPCTSTR)m_fullname, (LPCTSTR)GetFileName(), (LPCTSTR)GetErrorMessage(::GetLastError()));
-
-	return true;
+		const ULONGLONG size = file.GetLength();
+		DWORD error = 0;
+		if (size > static_cast<ULONGLONG>(AsyncPartMetadata::Budget)) { MetadataError(ERROR_FILE_TOO_LARGE, 0); return false; }
+		const bool commit = thePrefs.GetCommitFiles() >= 2 || (thePrefs.GetCommitFiles() >= 1 && theApp.IsClosing());
+		auto snapshot = AsyncPartMetadata::Service::Snapshot((HANDLE)m_hpartfile,
+			RemoveFileExtension(m_fullname), m_fullname, file.GetBuffer(), static_cast<size_t>(size), commit, bDontOverrideBak, error);
+		if (!snapshot) {
+			if (error == ERROR_BUSY) { m_metadataNeedsSave = true; m_metadataPreserve |= bDontOverrideBak; }
+			else MetadataError(error, 0);
+			return false;
+		}
+		m_metadataPending = snapshot; // one active + one immutable queued snapshot per owner
+		m_metadataNeedsSave = false; m_metadataPreserve = false;
+		SubmitPartMetadata();
+		return wait ? WaitPartMetadata() : !m_metadataFailed;
+	} catch (CException* ex) {
+		ex->Delete(); MetadataError(ERROR_NOT_ENOUGH_MEMORY, 0); return false;
+	} catch (...) { MetadataError(ERROR_UNHANDLED_EXCEPTION, 0); return false; }
 }
 
 void CPartFile::PartFileHashFinished(CKnownFile *result)
@@ -2129,6 +2174,9 @@ uint64 CPartFile::GetNeededSpace() const
 
 EPartFileStatus CPartFile::GetStatus(bool ignorepause) const
 {
+	if (m_metadataFailed) return PS_ERROR;
+	if (m_metadataInitial && inSet(status, PS_READY, PS_EMPTY)
+		&& ((!m_paused && !m_insufficient) || ignorepause)) return PS_PREPARING_METADATA;
 	if ((!m_paused && !m_insufficient) || inSet(status, PS_ERROR, PS_COMPLETING, PS_COMPLETE) || ignorepause)
 		return status;
 	return m_paused ? PS_PAUSED : PS_INSUFFICIENT;
@@ -2665,6 +2713,9 @@ bool CPartFile::RemoveBlockFromList(uint64 start, uint64 end)
 
 void CPartFile::CompleteFile(bool bIsHashingDone)
 {
+	if (MetadataBusy() || m_metadataFailed) {
+		m_metadataComplete = true; m_metadataHashDone = bIsHashingDone; return;
+	}
 	ASSERT(m_iWrites <= 0 && m_gaplist.IsEmpty() && m_BufferedData_list.IsEmpty());
 	CPartFileWriteThread::RemFile(this);
 	m_nFileFlushTime = 0;
@@ -2825,6 +2876,7 @@ BOOL CPartFile::PerformFileComplete()
 
 	// Only this completion worker waits. Release the periodic duplicate before
 	// closing/renaming the ordinary data handle (MFC does not share deletion).
+	ASSERT(!MetadataBusy() && !m_metadataFailed); // GUI completion gate already consumed metadata results
 	DWORD syncError = m_periodicSync.Wait();
 	if (!syncError && (HANDLE)m_hpartfile != INVALID_HANDLE_VALUE) {
 		IoDiag::Scope diagSync(IoDiag::SyncFile, this);
@@ -2969,6 +3021,7 @@ BOOL CPartFile::PerformFileComplete()
 	}
 
 	// remove backup files
+	(void)::DeleteFile(m_fullname + PARTMET_BAK_EXT + PARTMET_TMP_EXT);
 	const CString &BAKName(m_fullname + PARTMET_BAK_EXT);
 	if (!_taccess(BAKName, 0) && !::DeleteFile(BAKName)) {
 		CString sFmt(GetResString(IDS_ERR_DELETE));
@@ -3096,6 +3149,8 @@ void CPartFile::DeletePartFile()
 {
 	ASSERT(!m_bPreviewing);
 
+	// Reject future snapshots; unsubmitted state must not recreate files after deletion.
+	m_metadataDeleting = true; m_metadataPending.reset(); m_metadataNeedsSave = false;
 	// Barry - Need to tell any connected clients to stop sending the file
 	StopFile(true);
 
@@ -3104,6 +3159,7 @@ void CPartFile::DeletePartFile()
 		if (m_BufferedData_list.GetNext(pos)->flushed == PB_PENDING) { writesPending = true; break; }
 	}
 	if (GetFileOp() != PFOP_NONE || m_periodicSync.Busy() || writesPending
+		|| (m_metadataActive && !m_metadataActive->Finished())
 		|| ::InterlockedCompareExchange(&m_iWrites, 0, 0) > 0
 		|| (m_resizeRequest && !m_resizeRequest->Finished())) { //defer; never wait on GUI
 		if (!m_bDelayDelete) {
@@ -3122,7 +3178,7 @@ void CPartFile::DeletePartFile()
 		m_hpartfile.Close();
 
 	static LPCTSTR const pszErrfmt = _T(" - %s");
-	if (_tremove(m_fullname)) {
+	if (_tremove(m_fullname) && errno != ENOENT) {
 		CString sFmt(GetResString(IDS_ERR_DELETE));
 		sFmt.AppendFormat(pszErrfmt, _tcserror(errno));
 		LogError(LOG_STATUSBAR, sFmt, (LPCTSTR)m_fullname);
@@ -3135,6 +3191,7 @@ void CPartFile::DeletePartFile()
 		LogError(LOG_STATUSBAR, sFmt, (LPCTSTR)partfilename);
 	}
 
+	(void)::DeleteFile(m_fullname + PARTMET_BAK_EXT + PARTMET_TMP_EXT);
 	const CString &BAKName(m_fullname + PARTMET_BAK_EXT);
 	if (!_taccess(BAKName, 0) && !::DeleteFile(BAKName)) {
 		CString sFmt(GetResString(IDS_ERR_DELETE));
@@ -3422,6 +3479,7 @@ void CPartFile::PauseFile(bool bInsufficient, bool resort)
 
 bool CPartFile::CanResumeFile() const
 {
+	if (m_metadataFailed) return true;
 	switch (GetStatus()) {
 	case PS_ERROR:
 		return GetCompletionError();
@@ -3434,6 +3492,10 @@ bool CPartFile::CanResumeFile() const
 
 void CPartFile::ResumeFile(bool resort)
 {
+	if (m_metadataFailed) {
+		m_metadataFailed = false; m_paused = m_stopped = m_insufficient = false;
+		SavePartFile(); NotifyStatusChange(); UpdateDisplayedInfo(true); return;
+	}
 	if (status == PS_COMPLETE || status == PS_COMPLETING)
 		return;
 	if (status == PS_ERROR && m_bCompletionError) {

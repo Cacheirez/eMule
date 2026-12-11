@@ -33,8 +33,8 @@ jobs:
         run: python tools/Restore-Dependencies.py
       - name: Compile reference and instrumented application (no execution)
         run: ./tools/Build-Pinned.ps1
-      - name: Isolated TLS and application smoke (no downloads)
-        run: ./tools/diagnostics/Test-Isolated.ps1 -VerifyPortableCandidate
+      - name: Isolated TLS, application and metadata reload (network blocked)
+        run: ./tools/diagnostics/Test-Isolated.ps1 -VerifyPortableCandidate -VerifyMetadataCandidate
       - name: Preserve build logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -47,6 +47,7 @@ jobs:
             evidence/build/environment.json
             evidence/build/smoke/*.log
             evidence/build/smoke/results.json
+            evidence/build/smoke/metadata-result.json
             evidence/build/smoke/*/ui.csv
             evidence/build/smoke/*/startup.json
             evidence/build/async-sync/*.log

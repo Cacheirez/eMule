@@ -1,5 +1,5 @@
 # Only an ephemeral GitHub-hosted Windows machine; never the user's profile.
-param([switch]$VerifyPortableCandidate)
+param([switch]$VerifyPortableCandidate, [switch]$VerifyMetadataCandidate)
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
     throw 'Este script solo admite un runner efímero alojado por GitHub.'
@@ -46,6 +46,8 @@ public static class SmokeWindow {
  [DllImport("user32.dll", SetLastError=true)] public static extern bool PostMessage(IntPtr w,uint m,UIntPtr p,IntPtr l);
  delegate bool EnumCallback(IntPtr hwnd, IntPtr param);
  [DllImport("user32.dll")] static extern bool EnumWindows(EnumCallback callback, IntPtr param);
+ [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, EnumCallback callback, IntPtr param);
+ [DllImport("user32.dll")] static extern int GetDlgCtrlID(IntPtr hwnd);
  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd, StringBuilder name, int count);
  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr hwnd, StringBuilder name, int count);
@@ -63,8 +65,30 @@ public static class SmokeWindow {
    }, IntPtr.Zero);
    return found;
  }
+ public static IntPtr FindDownloadList(IntPtr parent, uint pid) {
+   IntPtr found = IntPtr.Zero;
+   EnumChildWindows(parent, (hwnd, ignored) => {
+     uint owner; GetWindowThreadProcessId(hwnd, out owner);
+     var cls = new StringBuilder(128); GetClassName(hwnd, cls, cls.Capacity);
+     if (owner == pid && GetDlgCtrlID(hwnd) == 2048 && cls.ToString() == "SysListView32") { found = hwnd; return false; }
+     return true;
+   }, IntPtr.Zero);
+   return found;
+ }
 }
 '@
+function Assert-Metadata([string]$Directory) {
+    $files = @(Get-ChildItem "$Directory/Temp" -File)
+    $met = @($files | Where-Object Name -Match '^\d+\.part\.met$')
+    if ($met.Count -ne 1 -or $files.Count -ne 3 -or (Get-ChildItem "$Directory/Incoming" -File)) { throw 'Fixture metadata: archivos inesperados.' }
+    $bytes = [IO.File]::ReadAllBytes($met[0].FullName)
+    if ($bytes.Length -lt 21 -or $bytes[0] -ne 0xe0 -or ([BitConverter]::ToString($bytes,5,16)).Replace('-','') -ne '0123456789ABCDEF0123456789ABCDEF') { throw 'Cabecera/hash metadata no coincide con fixture.' }
+    $dataPath = $met[0].FullName.Substring(0,$met[0].FullName.Length-4)
+    if ((Get-Item -LiteralPath $dataPath).Length -ne 0) { throw 'Se escribieron datos de descarga en el fixture sin red.' }
+    $hash = (Get-FileHash -LiteralPath $met[0].FullName).Hash
+    if ((Get-FileHash -LiteralPath ($met[0].FullName+'.bak')).Hash -ne $hash) { throw 'Primary y backup no son el mismo snapshot.' }
+    return @{bytes=$bytes.Length;sha256=$hash;dataBytes=0;format=224;fixtureHash='0123456789ABCDEF0123456789ABCDEF'}
+}
 $results = @()
 foreach ($mode in @('baseline','candidate-off','candidate-on')) {
     $dir = Join-Path $out $mode
@@ -118,7 +142,10 @@ EnableUPnP=0
     if ((Get-Service MpsSvc).Status -ne 'Running' -or (Get-NetFirewallProfile | Where-Object { -not $_.Enabled })) { throw 'Firewall inactivo; no arrancar.' }
     $env:EMULE_IO_DIAG = if ($mode -eq 'candidate-on') {'1'} else {'0'}
     $startupWatch = [Diagnostics.Stopwatch]::StartNew()
-    $process = Start-Process -FilePath $exe -WorkingDirectory $dir -WindowStyle Hidden -PassThru
+    $metadataFixture = $VerifyMetadataCandidate -and $mode -eq 'candidate-on'
+    $startArgs = @{FilePath=$exe;WorkingDirectory=$dir;WindowStyle='Hidden';PassThru=$true}
+    if ($metadataFixture) { $startArgs.ArgumentList = '"ed2k://|file|synthetic-metadata.bin|65536|0123456789ABCDEF0123456789ABCDEF|/"' }
+    $process = Start-Process @startArgs
     try {
         $deadline = [DateTime]::UtcNow.AddSeconds(40)
         do {
@@ -142,6 +169,14 @@ EnableUPnP=0
         & "$PSScriptRoot/Measure-UiLatency.ps1" -ProcessId $process.Id -WindowHandle $window.ToInt64() -CsvPath "$dir/ui.csv" -Samples 12
         $samples = @(Import-Csv "$dir/ui.csv")
         if ($samples.Count -ne 12 -or ($samples | Where-Object responded -ne 'True')) { throw "${mode}: ventana sin respuesta" }
+        if ($metadataFixture) {
+            $deadline = [DateTime]::UtcNow.AddSeconds(30)
+            do {
+                Start-Sleep -Milliseconds 250
+                $created = @(Get-ChildItem "$dir/Temp" -Filter '*.part.met.bak' -File)
+            } until ($created.Count -eq 1 -or [DateTime]::UtcNow -gt $deadline)
+            $createdMetadata = Assert-Metadata $dir
+        }
         $closeWatch = [Diagnostics.Stopwatch]::StartNew()
         if (-not [SmokeWindow]::PostMessage($window, 0x10, [UIntPtr]::Zero, [IntPtr]::Zero)) { throw 'No se pudo enviar WM_CLOSE.' }
         if (-not $process.WaitForExit(30000)) { throw "$mode no cerró limpiamente" }
@@ -150,7 +185,33 @@ EnableUPnP=0
         $saved = [IO.File]::ReadAllText("$dir/config/preferences.ini")
         if ($saved -notmatch [regex]::Escape("$dir\Incoming") -or $saved -notmatch [regex]::Escape("$dir\Temp")) { throw 'Las rutas guardadas no coinciden con el aislamiento.' }
         if (-not (Test-Path "$dir/config/preferences.dat")) { throw 'Falta evidencia de escritura en config aislado.' }
-        if (Get-ChildItem "$dir/Temp","$dir/Incoming" -File -Recurse) { throw 'Aparecen archivos de descarga inesperados.' }
+        if ($metadataFixture) {
+            $closedMetadata = Assert-Metadata $dir
+            # A second process must load the actual MFC-produced .part.met via
+            # the unchanged loader, without repeating the URI or using a test parser.
+            $process = Start-Process -FilePath $exe -WorkingDirectory $dir -WindowStyle Hidden -PassThru
+            $deadline = [DateTime]::UtcNow.AddSeconds(40)
+            $loadedCount = -1
+            do {
+                Start-Sleep -Milliseconds 250
+                $process.Refresh()
+                if ($process.HasExited) { throw 'El candidato terminó al recargar metadata.' }
+                $window = [SmokeWindow]::FindDialog($process.Id)
+                if ($window -ne [IntPtr]::Zero) {
+                    $list = [SmokeWindow]::FindDownloadList($window,$process.Id)
+                    if ($list -ne [IntPtr]::Zero) {
+                        $count = [UIntPtr]::Zero
+                        $reply = [SmokeWindow]::SendMessageTimeout($list,0x1004,[UIntPtr]::Zero,[IntPtr]::Zero,3,500,[ref]$count)
+                        if ($reply -ne [IntPtr]::Zero) { $loadedCount = $count.ToUInt64() }
+                    }
+                }
+            } until ($loadedCount -eq 1 -or [DateTime]::UtcNow -gt $deadline)
+            if ($loadedCount -ne 1) { throw "El loader no restauró una descarga: $loadedCount" }
+            if (-not [SmokeWindow]::PostMessage($window,0x10,[UIntPtr]::Zero,[IntPtr]::Zero) -or -not $process.WaitForExit(30000) -or $process.ExitCode -ne 0) { throw 'La recarga no cerró limpiamente.' }
+            $reloadedMetadata = Assert-Metadata $dir
+            @{created=$createdMetadata;closed=$closedMetadata;reloaded=$reloadedMetadata;loadedDownloadCount=$loadedCount;networkBlocked=$true;restartExitCode=$process.ExitCode} | ConvertTo-Json -Depth 5 | Set-Content "$out/metadata-result.json"
+            Write-Output 'PASS metadata: creación real, backup idéntico, cierre, recarga de una descarga y segundo cierre'
+        } elseif (Get-ChildItem "$dir/Temp","$dir/Incoming" -File -Recurse) { throw 'Aparecen archivos de descarga inesperados.' }
         if ($VerifyPortableCandidate -and $variant -eq 'candidate') {
             if ((Get-FileHash "$poison/preferences.ini").Hash -ne $poisonHash -or
                 @(Get-ChildItem $poison -File).Count -ne 1 -or
@@ -166,4 +227,4 @@ EnableUPnP=0
     }
 }
 $results | ConvertTo-Json | Set-Content "$out/results.json"
-Write-Output 'PASS aislado; sin descargas ni medición HDD. No acredita rendimiento real.'
+Write-Output 'PASS aislado; sin transferencias de red ni medición HDD. No acredita rendimiento real.'

@@ -167,6 +167,7 @@ CDownloadQueue::~CDownloadQueue()
 {
 	while (!filelist.IsEmpty())
 		delete filelist.RemoveHead();
+	CPartFile::StopMetadataService();
 	m_srcwnd.DestroyWindow(); // just to avoid an MFC warning
 }
 
@@ -398,6 +399,7 @@ void CDownloadQueue::Process()
 	//file list is already sorted by prio, therefore I removed all the extra loops.
 	for (POSITION pos = filelist.GetHeadPosition(); pos != NULL;) {
 		CPartFile *cur_file = filelist.GetNext(pos);
+		cur_file->PollPartMetadata();
 
 		// maintain global download stats
 		theStats.m_fGlobalDone += (float)cur_file->GetCompletedSize();

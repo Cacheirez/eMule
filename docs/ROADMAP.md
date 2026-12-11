@@ -6,10 +6,14 @@
 su relevo; nunca dumps, capturas ni datos de descargas. La autorización expresa
 resuelve el rechazo anterior de auto-review. Se conservan originales y logs en local.
 
-**F2-METADATA-CONTRACT — SIGUIENTE TAREA RECOMENDADA:** delimitar guardado de
-`.part.met`/backup fuera de GUI con snapshot, creación inicial, commit/reemplazo,
-errores, cancelación, cierre y recuperación. No iniciar toda la persistencia ni
-suprimir backups/flushes. Informe `docs/HDD_DUMP8_IO32_METADATA.md`.
+**F2-METADATA — AUTORIZADO, EN CURSO:** Miguel autoriza implementar el guardado
+`.part.met`/backups fuera de GUI, pruebas técnicas y otro ejecutable completo.
+Contrato e implementación local con snapshots, creación inicial, commit/reemplazo,
+errores/reintento, cancelación, cierre y recuperación. Cuatro suites nativas locales
+PASS. Siguiente tarea única: compilación completa y CI con creación/recarga real
+de metadata sintética, antes de empaquetar y entregar para prueba humana en K:.
+No iniciar toda la persistencia ni suprimir backups/flushes. Contrato y límites
+en `docs/ASYNC_METADATA_CANDIDATE.md`; diagnóstico en `docs/HDD_DUMP8_IO32_METADATA.md`.
 
 **F2-IO32-HDD — BLOQUEO REPRODUCIDO, NO ACEPTADO:** dump 8 sí es `6990c84` y su
 PDB correcto. Máximo 32 y 15 solicitudes pendientes al capturar: la cota funciona.

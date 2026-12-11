@@ -8,7 +8,7 @@ from pathlib import Path
 KINDS = ('Timer QueueProcess PartProcess FlushBuffer SyncFile FileLength FreeSpace '
          'ResizeFile HashPart HashRead SaveMetadata CommitMetadata ReplaceMetadata '
          'BackupMetadata QueueLock WriteSubmit WriteComplete BufferState DrawItem '
-         'UpdateItem QueueState Shutdown WriteQueueAge DownloadRate GlobalBufferBytes WriteInFlight').split()
+         'UpdateItem QueueState Shutdown WriteQueueAge DownloadRate GlobalBufferBytes WriteInFlight MetadataStage').split()
 FIELDS = 'sequence qpc span kind phase thread object value depth duration'.split()
 SLOT = struct.Struct('<II10Q')
 
