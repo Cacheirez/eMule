@@ -1,5 +1,10 @@
 # Límite de escrituras simultáneas — contrato F2 autorizado 11-12-2026
 
+La distinción entre error del puerto y finalización fallida sigue el contrato de
+[GetQueuedCompletionStatus](https://learn.microsoft.com/en-us/windows/win32/api/ioapiset/nf-ioapiset-getqueuedcompletionstatus).
+En recuperación se solicita [CancelIo desde el hilo emisor](https://learn.microsoft.com/en-us/windows/win32/fileio/cancelio)
+y se espera el resultado; solicitar cancelación no equivale a haber terminado la E/S.
+
 ## Objetivo y alcance
 
 Miguel autoriza publicar el informe técnico sin dumps/capturas, continuar con el
@@ -80,8 +85,15 @@ La nueva suite usa archivos reales, IOCP y el pump de producción:
 
 No se han ejercitado disco realmente lleno, desconexión USB ni toda la cancelación,
 persistencia `.part.met`, MD4/AICH o cierre de la aplicación bajo carga de red real.
-No extrapolar el PASS del planificador a esos casos. Siguen pendientes build/smoke
-propios, paquete verificado y ensayo HDD de Miguel. No se ha ejecutado sobre K:.
+No extrapolar el PASS del planificador a esos casos. Build/smoke propios y paquete verificado: PASS. Ensayo HDD de Miguel PENDIENTE.
+No se ha ejecutado automáticamente sobre K:.
+
+[CI 48769857626](https://github.com/Cacheirez/eMule/actions/runs/48769857626): **PASS**, fuente `6990c8459f403e6ba2ef72ef8c600234d8bce99d`.
+Tres suites nativas v141 (sync/payload, crecimiento y pump IOCP), compilación
+referencia/candidato x64 Release, TLS 33 comprobaciones; tres arranques/cierres
+con código 0 y 36 respuestas WM_NULL en reposo sin timeout. Perfil conflictivo,
+registro, asociaciones y autostart simulados preservados. Sin descargas/HDD real.
+
 
 ## Diagnóstico añadido
 

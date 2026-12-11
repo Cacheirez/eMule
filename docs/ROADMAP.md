@@ -6,17 +6,16 @@
 su relevo; nunca dumps, capturas ni datos de descargas. La autorización expresa
 resuelve el rechazo anterior de auto-review. Se conservan originales y logs en local.
 
-**F2-IOCP — EN CURSO, AUTORIZADO POR MIGUEL:** admisión acotada de
-escrituras en vuelo y progreso envío/finalización sin perder despertares, errores,
-cancelación ni cierre. Los dumps 3–6 de `6b9f4df`, misma ejecución y 175 s entre
-extremos, muestran hasta 9.391 operaciones pendientes en Windows. Guarda pausada
-a 121,57 MiB; no desactivarla. Informe `docs/HDD_RESIDUAL_20261211.md`.
-Contrato, implementación, pruebas y otro cliente completo para HDD autorizados.
-Contrato e implementación en `docs/BOUNDED_IOCP_CANDIDATE.md`: límite 32,
-errores/finalizaciones, progreso, admisión y drenaje al cerrar. Tres suites nativas
-locales PASS en `evidence/build/bounded-io01`. Siguiente tarea única: build y smoke
-propios con v141, después símbolos y paquete. No iniciar el guardado INI asíncrono ni
-modificar la configuración habitual. Mantener el candidato y sus temporales separados.
+**F2-IO32-HDD — PENDIENTE DE MIGUEL:** probar `eMule-Prueba-HDD-IO32-6990c84.zip`, raíz nueva
+`K:\eMule-Prueba-IO32`. No sobrescribir candidatos anteriores ni el cliente habitual.
+Descargas nuevas y carga comparable, incluyendo cierre de Preferencias. Procedimiento
+en `docs/HDD_REPRO.md`. Ninguna prueba automática ha ejecutado el cliente en K:.
+
+**F2-IOCP COMPLETADO TÉCNICO:** contrato, límite 32, progreso, errores y drenaje
+implementados y comprobados. Fuente `6990c84`, CI `48769857626` PASS; EXE/PDB y paquete
+completo verificados. Informe técnico publicado con autorización expresa, sin
+dumps ni capturas. No se ha modificado el guardado INI ni su ubicación; tampoco
+se ha aceptado el resultado real. Contrato `docs/BOUNDED_IOCP_CANDIDATE.md`.
 
 **F2-RESIDUAL-DUMP COMPLETADO:** hilo GUI en backup INI al cerrar Preferencias:
 primero preferences.ini, después statistics.ini, en K:. Sync/growth inactivos y
@@ -84,16 +83,17 @@ modificado el checkout de OpenFodder ni el clon del usuario.
 
 ## Próximos pasos ordenados
 
-1. **F2-IOCP-VALIDATE — AUTORIZADO, EN CURSO:** build completo y smoke con pruebas
-   nativas v141. Contrato, implementación y pruebas locales completados.
-2. **F2-IOCP-PACKAGE — AUTORIZADO TRAS PASS:** verificar EXE/PDB y cliente completo
-   nuevo en carpeta separada; no ejecutar en K: automáticamente.
-3. **F2-CONFIG — PROPUESTO, SEPARADO:** evaluar guardado INI o configuración aislada
-   en NVMe con temporales K:. No mezclar una comparación de ubicación con prueba de
-   corrección de CIni; no tocar el perfil habitual ni eliminar backups.
-4. **F4-ACCEPT — PROPUESTO:** ampliar integridad, reanudación, errores y redes
+1. **F2-IO32-HDD — AUTORIZADO, REQUIERE MIGUEL:** carga comparable en el HDD K:;
+   observar pausas, respuesta, finalización y cierre de Preferencias. Depende de
+   extraer y abrir el cliente nuevo; no exige otra cuenta ni mover descargas viejas.
+2. **F2-IO32-RESULT — AUTORIZADO TRAS EL ENSAYO:** evaluar el resultado. Si persiste
+   una espera prolongada, analizar dump nuevo con PDB nuevo y profundidad/peak IOCP.
+3. **F2-CONFIG — PROPUESTO SEGÚN EVIDENCIA:** guardado INI fuera de GUI o comparación
+   aislada con configuración en NVMe y temporales K:. No confundir ambas medidas
+   ni modificar el perfil habitual; no iniciar toda la persistencia asíncrona.
+4. **F4-ACCEPT — PROPUESTO:** ampliar errores reales, integridad/reanudación y redes
    antes de una aceptación general. No iniciar automáticamente esa matriz extensa.
 
-Siguiente acción única: validación integral del candidato IOCP acotado.
-Los dumps requeridos ya se han analizado; no hay otra captura humana pendiente ahora.
-PR #1 permanece en borrador, sin fusionar. No declarar resueltas todas las pausas.
+Siguiente acción única: prueba F2-IO32-HDD de Miguel. No se requiere autorización
+adicional para el candidato ya preparado. Detener ejecución hasta ese resultado.
+PR #1 sigue en borrador, sin fusionar. No declarar resuelto el bloqueo todavía.

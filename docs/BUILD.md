@@ -1,5 +1,14 @@
 # Compilación x64 de referencia y diagnóstico
 
+[CI 48769857626](https://github.com/Cacheirez/eMule/actions/runs/48769857626): **PASS**, fuente `6990c8459f403e6ba2ef72ef8c600234d8bce99d`.
+Tres suites nativas v141 (sync/payload, crecimiento y pump IOCP), compilación
+referencia/candidato x64 Release, TLS 33 comprobaciones; tres arranques/cierres
+con código 0 y 36 respuestas WM_NULL en reposo sin timeout. Perfil conflictivo,
+registro, asociaciones y autostart simulados preservados. Sin descargas/HDD real.
+Contrato actual: [BOUNDED_IOCP_CANDIDATE.md](BOUNDED_IOCP_CANDIDATE.md).
+
+## Compilaciones anteriores
+
 [CI 48680454122](https://github.com/Cacheirez/eMule/actions/runs/48680454122): **PASS**, fuentes `6b9f4df52164fcac57221d137ee759260a13ee6c`. Compilación x64 Release referencia/candidato,
 ambas suites nativas v141 (sync/payload y crecimiento), TLS 33 comprobaciones,
 tres arranques/cierres con código 0 y 36 respuestas WM_NULL en reposo sin timeout.

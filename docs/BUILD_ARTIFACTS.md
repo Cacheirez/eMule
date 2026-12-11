@@ -1,6 +1,29 @@
 # Artefactos y relevo — 11 de diciembre de 2026
 
-## Entrega vigente: ampliación normal HDD en segundo plano
+## Entrega vigente: IOCP con cota 32
+
+[CI 48769857626](https://github.com/Cacheirez/eMule/actions/runs/48769857626): **PASS**, fuente `6990c8459f403e6ba2ef72ef8c600234d8bce99d`.
+Tres suites nativas v141 (sync/payload, crecimiento y pump IOCP), compilación
+referencia/candidato x64 Release, TLS 33 comprobaciones; tres arranques/cierres
+con código 0 y 36 respuestas WM_NULL en reposo sin timeout. Perfil conflictivo,
+registro, asociaciones y autostart simulados preservados. Sin descargas/HDD real.
+
+Paquete local `evidence/eMule-Prueba-HDD-IO32-6990c84.zip`, 51375256 bytes.
+SHA-256 `5e04a404da6eabdf03d14eb3cb5eff36ad9c837a861208124b019ac194860f71`. CRC y 12 archivos de fuentes GPL PASS.
+Raíz `eMule-Prueba-IO32`, recursos/idiomas oficiales, EXE/PDB, configuración nueva,
+fuentes exactas compiladas y evidencia técnica. Los paquetes anteriores se conservan.
+
+EXE 9453568 bytes; SHA-256 `5cec419311fc651f40f717ab723e717934106ab60afe43968e7effded2ffdee5`.
+PDB 56659968 bytes; SHA-256 `19bcaa4a94593b8d30e50fe2adb8581402ef8b35da959831f2a937aad6c010fd`.
+GUID `8dd46406-ec0a-4e6d-9878-00b8db1e60ea`, age 1, coincidente con CodeView.
+Artefactos originales preservados en `evidence/ci-48769857626` e informe
+`evidence/artifact-verification-48769857626.json`; verificación ZIP adyacente al paquete.
+Relevo posterior solo documental; aplicación y fuentes del ZIP corresponden a `6990c84`.
+HDD real PENDIENTE. Instrucciones [HDD_REPRO.md](HDD_REPRO.md).
+
+## Entrega anterior: ampliación, mejora parcial sin aceptación final
+
+### Candidato 6b9f4df
 
 [CI 48680454122](https://github.com/Cacheirez/eMule/actions/runs/48680454122): **PASS**, fuentes `6b9f4df52164fcac57221d137ee759260a13ee6c`. Compilación x64 Release referencia/candidato,
 ambas suites nativas v141 (sync/payload y crecimiento), TLS 33 comprobaciones,

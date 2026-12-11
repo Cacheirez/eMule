@@ -89,3 +89,18 @@ No acredita comportamiento real con descargas en K:.
 - `eMule-Prueba-HDD-Resize-6b9f4df.zip`: 51351774 bytes; SHA-256 `1f19e45f66417096dd8bc32acd98e9145d377524829f83eef76749aca5b95438`.
 - `build/async-growth02`: pruebas locales focalizadas PASS.
 - Siguiente paso: prueba real de Miguel. No se ha tocado K: automáticamente.
+
+## Cliente completo IO32
+
+[CI 48769857626](https://github.com/Cacheirez/eMule/actions/runs/48769857626): **PASS**, fuente `6990c8459f403e6ba2ef72ef8c600234d8bce99d`.
+Tres suites nativas v141 (sync/payload, crecimiento y pump IOCP), compilación
+referencia/candidato x64 Release, TLS 33 comprobaciones; tres arranques/cierres
+con código 0 y 36 respuestas WM_NULL en reposo sin timeout. Perfil conflictivo,
+registro, asociaciones y autostart simulados preservados. Sin descargas/HDD real.
+
+- `ci-48769857626`: build y evidencia originales, sin datos privados del HDD.
+- `artifact-verification-48769857626.json`: PE/PDB emparejados y hashes PASS.
+- `eMule-Prueba-HDD-IO32-6990c84.zip`: 51375256 bytes; SHA-256 `5e04a404da6eabdf03d14eb3cb5eff36ad9c837a861208124b019ac194860f71`.
+- `build/bounded-io01`: pruebas locales focalizadas PASS.
+- Informe técnico publicado con autorización; dumps/capturas privados en sus
+  directorios anteriores. Ninguna prueba automática sobre K:. HDD PENDIENTE.
