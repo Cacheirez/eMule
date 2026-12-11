@@ -2,6 +2,13 @@
 
 ## Siguiente tarea única
 
+**PUBLICACIÓN DETENIDA:** desde el commit local `b0d72a4` hay un informe derivado
+de volcados privados sin publicar. Auto-review rechazó git push por falta de
+autorización expresa para publicar esos metadatos. Se pidió mantenerlo local o
+autorizar informe/relevo. No hacer push ni publicar por conector esta cadena de
+commits hasta resolver esa decisión; no interpretar el trabajo de código futuro
+como permiso para publicar este informe. Originales y análisis se conservan locales.
+
 **F2-IOCP-CONTRACT — SIGUIENTE TAREA RECOMENDADA:** delimitar admisión acotada de
 escrituras en vuelo y progreso envío/finalización sin perder despertares, errores,
 cancelación ni cierre. Los dumps 3–6 de `6b9f4df`, misma ejecución y 175 s entre
