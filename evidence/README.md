@@ -92,6 +92,11 @@ No acredita comportamiento real con descargas en K:.
 
 ## Cliente completo IO32
 
+Dump 8 en `hdd-io32-dump8`: sí corresponde a IO32, máximo 32. GUI en backup
+`.part.met`, espera mínima 11 s y reintentos System de K: posteriores a la captura.
+Identidad/hash, logs, anillo y eventos conservados privados. Informe técnico
+`docs/HDD_DUMP8_IO32_METADATA.md`. Ensayo reproducido, aceptación no conseguida.
+
 Dump 7 analizado después, en `hdd-io32-dump7`: el módulo real es `1fc6257`, no
 IO32. Copia privada, SHA/GUID en identity.json y logs con sus símbolos correctos.
 Comprobados los tres EXE instalados por SHA; no se modificaron ni ejecutaron.

@@ -85,7 +85,10 @@ La nueva suite usa archivos reales, IOCP y el pump de producción:
 
 No se han ejercitado disco realmente lleno, desconexión USB ni toda la cancelación,
 persistencia `.part.met`, MD4/AICH o cierre de la aplicación bajo carga de red real.
-No extrapolar el PASS del planificador a esos casos. Build/smoke propios y paquete verificado: PASS. Ensayo HDD de Miguel PENDIENTE.
+No extrapolar el PASS del planificador a esos casos. Build/smoke propios y paquete
+verificado: PASS. Dump 8 del ensayo HDD confirma máximo 32, pero GUI se bloquea
+en backup `.part.met` al crear otra descarga. Aceptación final NO CONSEGUIDA.
+Informe [HDD_DUMP8_IO32_METADATA.md](HDD_DUMP8_IO32_METADATA.md).
 No se ha ejecutado automáticamente sobre K:.
 
 [CI 48769857626](https://github.com/Cacheirez/eMule/actions/runs/48769857626): **PASS**, fuente `6990c8459f403e6ba2ef72ef8c600234d8bce99d`.

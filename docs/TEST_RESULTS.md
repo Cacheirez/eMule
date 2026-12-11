@@ -2,6 +2,14 @@
 
 ## Tercer candidato: 32 escrituras pendientes de finalización
 
+**Dump 8: IO32 confirmado y bloqueo reproducido.** GUID/age de `6990c84` correctos;
+máximo 32, lista 15 con estado kernel pendiente. El límite cumple, pero GUI espera
+backup `.part.met` al crear una descarga (al menos 11 s). No depende de Preferencias.
+Reintentos System disk 153 de la unidad K: correlacionada con disco USB 9, posteriores
+a la captura. No se determina avería física; contadores CIM no disponibles.
+Informe [HDD_DUMP8_IO32_METADATA.md](HDD_DUMP8_IO32_METADATA.md). Aceptación final
+NO CONSEGUIDA. Análisis local y lectura de metadatos, sin nuevo código/build/CI.
+
 Dump 7: identidad comprobada `1fc6257`, ruta K:\eMule-Prueba, PDB e6a031bf...
 El proceso vivo consultado coincidía. Pila correcta: SetLength en recepción,
 ajena a Preferencias. Es un estado del primer candidato, no una prueba IO32.

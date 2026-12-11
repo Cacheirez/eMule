@@ -6,15 +6,19 @@
 su relevo; nunca dumps, capturas ni datos de descargas. La autorización expresa
 resuelve el rechazo anterior de auto-review. Se conservan originales y logs en local.
 
-**F2-IO32-HDD — PENDIENTE DE ENSAYO IDENTIFICADO:** el dump 7 aportado por Miguel
-es de `1fc6257`, ejecutado desde K:\eMule-Prueba, con GUI en SetLength durante
-recepción. El proceso observado después seguía siendo ese cliente antiguo. No
-contiene crecimiento async ni límite 32; no atribuir este dump a IO32.
-Se han comprobado por SHA los tres EXE instalados: IO32 `6990c84` está correcto en
-`K:\eMule-Prueba-IO32`. Siguiente tarea única: Miguel cierra el antiguo y abre
-`K:\eMule-Prueba-IO32\INICIAR_PRUEBA.cmd`, sin descarga nueva ni mover temporales.
-Después, ensayo/dump del proceso correcto. Informe `docs/HDD_DUMP7_IDENTITY.md`.
-Sin cambios de código ni CI repetida; ninguna prueba automática sobre descargas K:.
+**F2-METADATA-CONTRACT — SIGUIENTE TAREA RECOMENDADA:** delimitar guardado de
+`.part.met`/backup fuera de GUI con snapshot, creación inicial, commit/reemplazo,
+errores, cancelación, cierre y recuperación. No iniciar toda la persistencia ni
+suprimir backups/flushes. Informe `docs/HDD_DUMP8_IO32_METADATA.md`.
+
+**F2-IO32-HDD — BLOQUEO REPRODUCIDO, NO ACEPTADO:** dump 8 sí es `6990c84` y su
+PDB correcto. Máximo 32 y 15 solicitudes pendientes al capturar: la cota funciona.
+GUI en CopyFile de `.part.met.bak` al crear otra descarga, no en Preferencias ni
+ampliación; espera registrada al menos 11 s. En System hay reintentos disk 153
+del disco USB 9 = K: a los 63 y 227 s posteriores a la captura. No prueba defecto
+físico único; contadores CIM no disponibles. Separar respuesta GUI de latencia USB.
+No hace falta otro dump genérico. Código sin cambios, sin otro ejecutable ni CI
+repetida. Lecturas de instalación/eventos/disco solamente; ningún test de carga K:.
 
 **F2-IOCP COMPLETADO TÉCNICO:** contrato, límite 32, progreso, errores y drenaje
 implementados y comprobados. Fuente `6990c84`, CI `48769857626` PASS; EXE/PDB y paquete
@@ -88,17 +92,20 @@ modificado el checkout de OpenFodder ni el clon del usuario.
 
 ## Próximos pasos ordenados
 
-1. **F2-IO32-HDD — AUTORIZADO, REQUIERE MIGUEL:** carga comparable en el HDD K:;
-   observar pausas, respuesta, finalización y cierre de Preferencias. Depende de
-   extraer y abrir el cliente nuevo; no exige otra cuenta ni mover descargas viejas.
-2. **F2-IO32-RESULT — AUTORIZADO TRAS EL ENSAYO:** evaluar el resultado. Si persiste
-   una espera prolongada, analizar dump nuevo con PDB nuevo y profundidad/peak IOCP.
-3. **F2-CONFIG — PROPUESTO SEGÚN EVIDENCIA:** guardado INI fuera de GUI o comparación
-   aislada con configuración en NVMe y temporales K:. No confundir ambas medidas
-   ni modificar el perfil habitual; no iniciar toda la persistencia asíncrona.
+1. **F2-METADATA-CONTRACT — RECOMENDADO:** acotar snapshot y transacción `.part.met`,
+   creación inicial, errores, cancelación, cierre y recuperación fuera de GUI.
+   Dependencia: dump 8 ya analizado. No requiere más captura de esta espera.
+2. **F2-METADATA-FIX — PROPUESTO TRAS EL CONTRATO:** implementación y pruebas
+   focalizadas antes de otro binario; conservar commit/reemplazo/backup y formatos.
+   No se autoriza por esta hoja de ruta toda la persistencia INI/metadatos del cliente.
+3. **F2-STORAGE — PROPUESTO, SEPARADO:** revisión no destructiva de K:/camino USB y
+   reintentos; contadores CIM no disponibles. No instalar herramientas ni cambiar
+   drivers, timeouts o conexiones automáticamente. Una medida de hardware no equivale
+   a corregir el bloqueo GUI, ni el límite 32 prueba salud del disco.
 4. **F4-ACCEPT — PROPUESTO:** ampliar errores reales, integridad/reanudación y redes
    antes de una aceptación general. No iniciar automáticamente esa matriz extensa.
 
-Siguiente acción única: prueba F2-IO32-HDD de Miguel. No se requiere autorización
-adicional para el candidato ya preparado. Detener ejecución hasta ese resultado.
+Siguiente acción única recomendada: contrato F2-METADATA-CONTRACT. El ensayo
+identificado y el análisis del dump 8 están completados; falta definir el cambio
+de persistencia antes de implementarlo. No hay otra prueba humana pendiente ahora.
 PR #1 sigue en borrador, sin fusionar. No declarar resuelto el bloqueo todavía.

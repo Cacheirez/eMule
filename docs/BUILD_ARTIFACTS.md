@@ -19,7 +19,8 @@ GUID `8dd46406-ec0a-4e6d-9878-00b8db1e60ea`, age 1, coincidente con CodeView.
 Artefactos originales preservados en `evidence/ci-48769857626` e informe
 `evidence/artifact-verification-48769857626.json`; verificación ZIP adyacente al paquete.
 Relevo posterior solo documental; aplicación y fuentes del ZIP corresponden a `6990c84`.
-HDD real PENDIENTE. Instrucciones [HDD_REPRO.md](HDD_REPRO.md).
+HDD probado en dump 8: cota 32 verificada, bloqueo GUI en `.part.met.bak`
+persistente; sin aceptación final. [Análisis](HDD_DUMP8_IO32_METADATA.md).
 
 ## Entrega anterior: ampliación, mejora parcial sin aceptación final
 
