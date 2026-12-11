@@ -81,6 +81,9 @@ No acredita comportamiento real con descargas en K:.
 
 
 Build completo, smoke de aislamiento, EXE/PDB emparejados y paquete: PASS.
-Pendientes: ensayo HDD de Miguel e integridad/reanudación y cancelación bajo carga
+Ensayo de Miguel: mejora cualitativa importante, pero persisten congelaciones con
+cambio visual temporal de escala. No es aceptación final. Falta dump nuevo durante
+esa espera; el contrato DPI del proyecto no se ha modificado.
+Pendientes: explicación del bloqueo residual e integridad/reanudación y cancelación bajo carga
 real de eMule. La preasignación completa y sparse no se han ejercitado dinámicamente
 por este cambio; conservarlas no equivale a declarar su cobertura PASS.

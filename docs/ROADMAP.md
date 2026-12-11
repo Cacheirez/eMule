@@ -2,9 +2,16 @@
 
 ## Siguiente tarea única
 
-**F2-HDD-RETEST — PENDIENTE DE MIGUEL:** probar `eMule-Prueba-HDD-Resize-6b9f4df.zip`, carpeta nueva
-`K:\eMule-Prueba-Resize`, sin sobrescribir `K:\eMule-Prueba` ni `K:\emule`.
-Procedimiento sencillo en `docs/HDD_REPRO.md`. Ninguna prueba automática usa K:.
+**F2-RESIDUAL-DUMP — PENDIENTE DE MIGUEL:** el ensayo de `6b9f4df` comunica
+muchas menos congelaciones, pero persisten. Durante ellas eMule aparece con
+«No responde» y contenido muy pequeño; al recuperarse vuelve a escala normal.
+Siguiente tarea única: obtener un dump de este candidato mientras ocurre esa
+espera y analizarlo con el PDB nuevo (GUID 94041a7e-33ba-45e8-b9b3-778ac1ae8388).
+Los dos dumps anteriores son de `1fc6257` y no prueban la causa residual nueva.
+La captura de pantalla no determina la llamada bloqueada ni acredita ghosting/DPI
+por sí sola. Escalado DPI heredado sin cambios respecto a la base; no modificar
+manifest/compatibilidad ni ocultar la señal de no respuesta para intentar corregirla.
+No se ha cambiado código ni repetido CI por este resultado; aceptación pendiente.
 
 **F2-RESIZE-FIX COMPLETADO TÉCNICO:** contrato e implementación autorizados por
 Miguel el 11-12-2026. Fuente `6b9f4df`; CI `48680454122` PASS, símbolos y paquete
@@ -63,16 +70,16 @@ modificado el checkout de OpenFodder ni el clon del usuario.
 
 ## Próximos pasos ordenados
 
-1. **F2-HDD-RETEST — AUTORIZADO, REQUIERE MIGUEL:** nuevas descargas con carga
-   comparable en el WD. Observar paradas breves, respuesta y finalización.
-   Depende solo de extraer la carpeta nueva y abrir INICIAR_PRUEBA.cmd.
-2. **F2-RESULT — AUTORIZADO TRAS EL ENSAYO:** analizar el resultado; si persisten
-   pausas, capturar el nuevo proceso con sus nuevos PDB. No reutilizar símbolos viejos.
+1. **F2-RESIDUAL-DUMP — AUTORIZADO, REQUIERE MIGUEL:** capturar el candidato nuevo
+   mientras muestra la espera y escala pequeña. Resultado: dump local, sin cerrar
+   el proceso antes de terminar. No requiere reinstalar ni otra cuenta Windows.
+2. **F2-RESULT — AUTORIZADO TRAS EL DUMP:** analizar la pila GUI y el registrador
+   con PDB nuevo; separar espera de disco, hash, metadatos y presentación.
 3. **F2-IOCP — PROPUESTO SEGÚN EVIDENCIA:** valorar límites de escrituras en vuelo
    por la acumulación del primer dump, únicamente si el resultado lo justifica.
 4. **F4-ACCEPT — PROPUESTO:** ampliar integridad, reanudación, errores y redes
    antes de una aceptación general. No iniciar automáticamente esa matriz extensa.
 
-Siguiente acción única: prueba F2-HDD-RETEST de Miguel. No hace falta otra
-autorización para este candidato ya preparado. Detener ejecución hasta ese resultado.
+Siguiente acción única: dump del bloqueo residual de `6b9f4df`. No hace falta otra
+autorización para analizarlo. Detener ejecución hasta disponer de esa evidencia.
 PR #1 permanece en borrador, sin fusionar. No declarar resueltas todas las pausas.

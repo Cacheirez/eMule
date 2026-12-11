@@ -2,6 +2,21 @@
 
 ## Segundo candidato: ampliación normal asíncrona
 
+Resultado real posterior de Miguel: se cuelga «muchísimas menos veces», pero
+todavía aparece «No responde» y el contenido se muestra pequeño hasta recuperarse.
+Es una mejora cualitativa comunicada, sin medida de frecuencia/duración ni aceptación
+final. Captura visual coherente con ghosting/escalado; causa exacta no determinada.
+El proyecto ya tenía EnableDpiAwareness=false y su manifest x64 no declara DPI;
+no se cambió ese contrato en el candidato. Los dumps disponibles son del candidato
+anterior: falta dump de `6b9f4df` durante la espera residual. No se repite CI ni se
+modifica la presentación sin esa evidencia. No publicar la captura con nombres
+de descargas; se conserva en su ubicación local aportada por Miguel.
+
+Referencias: [window ghosting](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-disableprocesswindowsghosting)
+y [escalado de aplicaciones DPI-unaware](https://learn.microsoft.com/en-us/windows/win32/hidpi/high-dpi-desktop-application-development-on-windows).
+Estas referencias explican mecanismos posibles; no prueban por sí solas su causa
+en esta captura ni sustituyen el dump del nuevo proceso.
+
 Autorizado el 11-12-2026 tras el segundo dump. Implementación y contrato en
 [ASYNC_GROWTH_CANDIDATE.md](ASYNC_GROWTH_CANDIDATE.md). Suites nativas locales
 sync/payload y crecimiento PASS, MSVC 14.44 /std:c++14 /W4 /WX /O2 /MT /Zi /DEBUG,
