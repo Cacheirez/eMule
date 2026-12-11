@@ -393,6 +393,9 @@ private:
 	DWORD	m_nNextMetFlushTime; //update .part.met file
 	DWORD	m_nFileFlushTime; //if file is idle long enough, flush new data to disk
 	AsyncFileSync::Periodic m_periodicSync;
+	std::shared_ptr<AsyncFileSync::Request> m_resizeRequest;
+	ULONGLONG m_resizeSafeLength = 0;
+	bool m_resizeDeferred = false;
 	DWORD	m_dwFileAttributes;
 	DWORD	m_random_update_wait;
 	UINT	m_anStates[STATES_COUNT];

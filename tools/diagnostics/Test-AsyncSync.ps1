@@ -1,7 +1,7 @@
-param([switch]$V141)
+param([switch]$V141, [string]$OutputDirectory = 'evidence/build/async-sync')
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$out = Join-Path $repoRoot 'evidence/build/async-sync'
+$out = Join-Path $repoRoot $OutputDirectory
 if (Test-Path -LiteralPath $out) { throw 'Conservar el resultado existente; usar un checkout limpio.' }
 New-Item -ItemType Directory -Path $out -Force | Out-Null
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
@@ -9,15 +9,18 @@ $vsInstall = & $vswhere -latest -products '*' -property installationPath
 if (-not $vsInstall) { throw 'Falta Visual Studio C++.' }
 $vcvars = Join-Path $vsInstall 'VC/Auxiliary/Build/vcvars64.bat'
 $version = if ($V141) { '-vcvars_ver=14.16' } else { '' }
-@('@echo off', ('call "' + $vcvars + '" ' + $version + ' >nul'),
- 'if errorlevel 1 exit /b 1',
- 'cl /nologo /std:c++14 /EHsc /W4 /WX /O2 /MT /Zi tools\diagnostics\async_sync_test.cpp /Fo:evidence\build\async-sync\test.obj /Fe:evidence\build\async-sync\test.exe /Fd:evidence\build\async-sync\test.pdb /link /DEBUG',
- 'exit /b %errorlevel%') | Set-Content "$out/build.cmd" -Encoding ascii
 Push-Location $repoRoot
 try {
-    & cmd.exe /d /c 'evidence\build\async-sync\build.cmd' *> "$out/build.log"
-    if ($LASTEXITCODE) { Get-Content "$out/build.log" -Tail 25; throw 'No compiló el test asíncrono.' }
-    & "$out/test.exe" "$out/synthetic-prefix.bin" *> "$out/test.log"
-    if ($LASTEXITCODE) { Get-Content "$out/test.log" -Tail 25; throw 'Falló el test asíncrono.' }
-    Get-Content "$out/test.log" -Tail 3
+    foreach ($case in @(@{Source='async_sync_test'; Stem='test'}, @{Source='growth_test'; Stem='growth-test'})) {
+        $stem = Join-Path $out $case.Stem
+        @('@echo off', ('call "' + $vcvars + '" ' + $version + ' >nul'),
+          'if errorlevel 1 exit /b 1',
+          ('cl /nologo /std:c++14 /EHsc /W4 /WX /O2 /MT /Zi tools\diagnostics\' + $case.Source + '.cpp /Fo:"' + $stem + '.obj" /Fe:"' + $stem + '.exe" /Fd:"' + $stem + '.pdb" /link /DEBUG'),
+          'exit /b %errorlevel%') | Set-Content "$stem-build.cmd" -Encoding ascii
+        & cmd.exe /d /c "`"$stem-build.cmd`"" *> "$stem-build.log"
+        if ($LASTEXITCODE) { Get-Content "$stem-build.log" -Tail 25; throw "No compiló $($case.Source)." }
+        & "$stem.exe" "$stem-synthetic.bin" *> "$stem.log"
+        if ($LASTEXITCODE) { Get-Content "$stem.log" -Tail 25; throw "Falló $($case.Source)." }
+        Get-Content "$stem.log" -Tail 3
+    }
 } finally { Pop-Location }

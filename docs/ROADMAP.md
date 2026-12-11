@@ -2,10 +2,13 @@
 
 ## Siguiente tarea única
 
-**F2-RESIZE-CONTRACT — SIGUIENTE TAREA RECOMENDADA:** delimitar la corrección
-focalizada de ampliación normal de archivos fuera de la recepción/GUI, con las
-garantías enumeradas en `docs/HDD_DUMP2_20261211.md`. No aplicar todavía un cambio
-rápido de SetLength ni una reestructuración amplia de IOCP.
+**F2-RESIZE-FIX — EN CURSO, AUTORIZADO POR MIGUEL EL 11-12-2026:** trasladar la
+ampliación normal fuera de recepción/GUI, conservar errores/integridad/cierre,
+validar y preparar otro cliente completo para HDD. Contrato delimitado en
+`docs/ASYNC_GROWTH_CANDIDATE.md`. Helper e integración implementados; suites nativas
+locales PASS en `evidence/build/async-growth02`. Siguiente tarea única: compilación
+integral y smoke propios de este código; después verificar símbolos y empaquetar.
+No ejecutar el cliente en K: ni sustituir el paquete/directorios anteriores.
 
 **F2-DUMP COMPLETADO:** Miguel precisa descargas detenidas brevemente y aporta
 segundo dump. Esta captura sí encuentra GUI en SetEndOfFile dentro de recepción
@@ -58,17 +61,16 @@ modificado el checkout de OpenFodder ni el clon del usuario.
 
 ## Próximos pasos ordenados
 
-1. **F2-RESIZE-CONTRACT — RECOMENDADO:** acotar propiedad, extensión/escrituras,
-   errores y ciclo de vida antes de implementar. Depende de los dumps ya analizados;
-   no requiere otra prueba humana para esta delimitación técnica.
-2. **F2-RESIZE-FIX — PROPUESTO TRAS EL CONTRATO:** implementar y validar el cambio
-   acotado y entregar otro cliente completo, manteniendo integridad y persistencia.
-   Resultado esperado: recepción independiente de la ampliación síncrona capturada.
+1. **F2-RESIZE-VALIDATE — AUTORIZADO, EN CURSO:** build completo, test nativo v141
+   y smoke de aislamiento. Contrato y prueba local completados. No repetir pruebas
+   válidas sin cambios; atender solo fallos reales de este bloque.
+2. **F2-RESIZE-PACKAGE — AUTORIZADO TRAS PASS:** verificar EXE/PDB y preparar otra
+   carpeta portable completa, con recursos, fuentes y rollback independiente.
 3. **F2-HDD-RETEST — REQUIERE MIGUEL TRAS NUEVO CANDIDATO:** repetir carga comparable
    únicamente cuando haya un binario nuevo comprobado; observar pausas y finalización.
 4. **F4-ACCEPT — PROPUESTO:** ampliar a integridad, reanudación, errores y redes
    antes de una aceptación general. No iniciar automáticamente esa matriz extensa.
 
-Siguiente acción única recomendada: contrato F2-RESIZE-CONTRACT basado en el segundo dump.
-No hace falta nueva autorización para preparar el candidato: ya está entregable.
+Siguiente acción única: validación integral propia de F2-RESIZE-FIX.
+No hace falta nueva autorización para validar y empaquetar el candidato.
 PR #1 sigue en borrador, sin fusionar. No declarar resuelto el bloqueo todavía.

@@ -2,7 +2,7 @@ name: Windows x64 baseline and diagnostics
 on:
   push:
     branches: [modernization/async-download-io]
-    paths: ['srchybrid/**', 'mbedtls/**', 'tools/Build*', 'tools/Restore-Dependencies.py', 'tools/Install-BuildPrerequisites.ps1', 'tools/ReleaseSymbols.props', 'tools/dependencies/**', 'tools/dependencies.lock.json', 'tools/diagnostics/async_sync_test.cpp', 'tools/diagnostics/Test-AsyncSync.ps1', 'tools/diagnostics/Test-Isolated.ps1', 'tools/diagnostics/Measure-UiLatency.ps1', 'tools/diagnostics/tls_file_test.cpp', '.github/workflows/windows-build.yml']
+    paths: ['srchybrid/**', 'mbedtls/**', 'tools/Build*', 'tools/Restore-Dependencies.py', 'tools/Install-BuildPrerequisites.ps1', 'tools/ReleaseSymbols.props', 'tools/dependencies/**', 'tools/dependencies.lock.json', 'tools/diagnostics/async_sync_test.cpp', 'tools/diagnostics/growth_test.cpp', 'tools/diagnostics/Test-AsyncSync.ps1', 'tools/diagnostics/Test-Isolated.ps1', 'tools/diagnostics/Measure-UiLatency.ps1', 'tools/diagnostics/tls_file_test.cpp', '.github/workflows/windows-build.yml']
   workflow_dispatch:
 permissions:
   contents: read

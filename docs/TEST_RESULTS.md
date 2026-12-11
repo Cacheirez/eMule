@@ -1,5 +1,14 @@
 # Pruebas y estado — 11 de diciembre de 2026
 
+## Segundo candidato: ampliación normal asíncrona
+
+Autorizado el 11-12-2026 tras el segundo dump. Implementación y contrato en
+[ASYNC_GROWTH_CANDIDATE.md](ASYNC_GROWTH_CANDIDATE.md). Suites nativas locales
+sync/payload y crecimiento PASS, MSVC 14.44 /std:c++14 /W4 /WX /O2 /MT /Zi /DEBUG,
+`evidence/build/async-growth02`. Archivo sintético real e IOCP; contenido, puntero,
+identidad, fallo de disco lleno inyectado y drenaje. No es una prueba HDD real.
+Build completo y smoke nuevos PENDIENTES; no atribuirles los PASS de `1fc6257`.
+
 ## Resultado real del 11-12-2026
 
 Miguel informa de persistencia del problema: aceptación HDD **NO CONSEGUIDA**.

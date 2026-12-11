@@ -46,8 +46,14 @@ void CPartFileWriteThread::ReportSyncErrors()
 {
 	// Called on the GUI/owner thread, never by the native synchronisation worker.
 	if (const DWORD error = m_periodicSync.TakeError())
-		theApp.QueueLogLineEx(LOG_ERROR, _T("Periodic download synchronisation failed: %s"),
+		theApp.QueueLogLineEx(LOG_ERROR, _T("Asynchronous download file operation failed: %s"),
 			(LPCTSTR)GetErrorMessage(error, 1));
+}
+
+static BOOL WINAPI GrowDownloadFile(HANDLE pinned, LPCWSTR path, ULONGLONG minimum)
+{
+	IoDiag::Scope diagResize(IoDiag::ResizeFile, pinned, minimum);
+	return FileGrowth::GrowOnly(pinned, path, minimum);
 }
 
 CPartFileWriteThread::CPartFileWriteThread()
@@ -55,7 +61,7 @@ CPartFileWriteThread::CPartFileWriteThread()
 	, m_hPort()
 	, m_Run(RUN_STOP)
 	, m_bNewData()
-	, m_periodicSync(FlushCompletedWrites)
+	, m_periodicSync(FlushCompletedWrites, GrowDownloadFile)
 {
 	AfxBeginThread(RunProc, (LPVOID)this, THREAD_PRIORITY_BELOW_NORMAL);
 }
@@ -172,12 +178,12 @@ void CPartFileWriteThread::WriteBuffers()
 				DWORD dwError = ::GetLastError();
 				if (dwError != ERROR_IO_PENDING) {
 					delete pOvWrite;
-					if (item.pBuffer->data) { //check for an allocation request
-						item.pBuffer->dwError = dwError;
-						item.pBuffer->flushed = PB_ERROR;
-						theApp.QueueDebugLogLineEx(LOG_WARNING, _T("WriteBuffers error: %lu"), dwError);
-					}
 					RemFile(pFile);
+					if (item.pBuffer->data) { //publish failure after the last file access
+						item.pBuffer->dwError = dwError;
+						theApp.QueueDebugLogLineEx(LOG_WARNING, _T("WriteBuffers error: %lu"), dwError);
+						item.pBuffer->flushed = PB_ERROR;
+					}
 					return;
 				}
 			}

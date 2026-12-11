@@ -6,6 +6,7 @@ from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
 import zipfile
+import re
 
 ROOT = Path(__file__).resolve().parent.parent
 OFFICIAL_SHA = '8035b94e90e07510e73d64d25b290b2e1429bbbb887709b06ad4268a80777d0e'
@@ -27,7 +28,10 @@ def main():
     parser.add_argument('--source-delivery', type=Path, required=True)
     parser.add_argument('--source-revision', required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--folder-name', default='eMule-Prueba')
     args = parser.parse_args()
+    if not re.fullmatch(r'[A-Za-z0-9_-]+', args.folder_name):
+        raise ValueError('Portable folder must be a plain directory name')
     output = args.output.resolve()
     if not output.is_relative_to((ROOT / 'evidence').resolve()):
         raise ValueError('Package output must stay inside workspace evidence, never K:')
@@ -48,7 +52,7 @@ def main():
     official = ROOT / 'evidence/reference-official/eMule0.72a_x64.zip'
     if sha(official) != OFFICIAL_SHA:
         raise ValueError('Official distribution ZIP checksum differs')
-    base = staging / 'eMule-Prueba'
+    base = staging / args.folder_name
     base.mkdir(parents=True)
     with zipfile.ZipFile(official) as archive:
         for info in archive.infolist():
@@ -82,7 +86,7 @@ def main():
     (base / 'INICIAR_PRUEBA.cmd').write_bytes(
         b'@echo off\r\nsetlocal\r\n'
         b'if /I not "%~d0"=="K:" (\r\n'
-        b'  echo Copia la carpeta completa eMule-Prueba a la unidad K: para probar el WD.\r\n'
+        b'  echo Copia esta carpeta completa a la unidad K: para probar el WD.\r\n'
         b'  pause\r\n  exit /b 1\r\n)\r\n'
         b'tasklist /FI "IMAGENAME eq emule.exe" /NH 2>nul | find /I "emule.exe" >nul\r\n'
         b'if not errorlevel 1 (\r\n'
@@ -90,7 +94,7 @@ def main():
         b'  pause\r\n  exit /b 1\r\n)\r\n'
         b'set EMULE_IO_DIAG=1\r\n'
         b'start "" /D "%~dp0" "%~dp0emule.exe"\r\nexit /b\r\n')
-    readme = '''eMule completo de prueba - primera corrección de sincronización HDD
+    readme = '''eMule completo de prueba - sincronización y ampliación HDD en segundo plano
 
 1. Cierra tu eMule habitual para dejar libres sus puertos.
 2. Extrae la carpeta eMule-Prueba del ZIP directamente en K:\\.
@@ -107,8 +111,10 @@ Prueba varias descargas durante unos minutos, con una carga parecida a la que
 provocaba el bloqueo. Indica si la ventana sigue respondiendo y si las descargas
 progresan. No hace falta usar un depurador para esta primera comprobación.
 
-La primera corrección mueve la sincronización periódica fuera de la interfaz;
-todavía quedan otras rutas de disco síncronas. La prueba en tu HDD determinará
+Esta versión mueve también la ampliación normal del temporal fuera de recepción.
+Conserva la sincronización periódica en segundo plano. La preasignación completa
+opcional mantiene su ruta anterior; todavía quedan otras rutas de disco síncronas.
+La prueba en tu HDD determinará
 si elimina tus bloqueos o si necesitamos una captura adicional.
 
 El CMD solo activa el registrador de diagnóstico en memoria y abre emule.exe.
@@ -121,6 +127,7 @@ las descargas de prueba; no mezcles sus archivos con K:\\emule\\temp.
 Fuentes y licencias GPL completas en Fuentes-GPL; binario/PDB y hashes en
 verificacion-artefactos.json. Evidencia técnica en evidencia-tecnica.
 '''
+    readme = readme.replace('eMule-Prueba', args.folder_name)
     (base / 'LEEME-PRIMERO.txt').write_text(readme, encoding='utf-8')
     (base / 'verificacion-artefactos.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     shutil.copytree(args.runtime_evidence, base / 'evidencia-tecnica')
@@ -148,17 +155,17 @@ verificacion-artefactos.json. Evidencia técnica en evidencia-tecnica.
             if path.is_file():
                 archive.write(path, path.relative_to(staging).as_posix())
         for directory in ('Temp', 'Incoming'):
-            archive.writestr(f'eMule-Prueba/{directory}/', b'')
+            archive.writestr(f'{args.folder_name}/{directory}/', b'')
     with zipfile.ZipFile(output) as archive:
         if archive.testzip() is not None:
             raise ValueError('ZIP CRC verification failed')
         for file, key in [('emule.exe', 'exe_sha256'), ('emule.pdb', 'pdb_sha256')]:
-            if hashlib.sha256(archive.read('eMule-Prueba/' + file)).hexdigest() != variant[key]:
+            if hashlib.sha256(archive.read(args.folder_name + '/' + file)).hexdigest() != variant[key]:
                 raise ValueError('Packaged binary checksum differs')
         for row in kept:
-            if hashlib.sha256(archive.read('eMule-Prueba/Fuentes-GPL/' + row['archive'])).hexdigest() != row['sha256']:
+            if hashlib.sha256(archive.read(args.folder_name + '/Fuentes-GPL/' + row['archive'])).hexdigest() != row['sha256']:
                 raise ValueError('Packaged source checksum differs')
-        if archive.read('eMule-Prueba/config/preferences.ini') != ini.encode('ascii'):
+        if archive.read(args.folder_name + '/config/preferences.ini') != ini.encode('ascii'):
             raise ValueError('Packaged configuration differs')
     result = {'package': str(output), 'bytes': output.stat().st_size, 'sha256': sha(output),
         'source_archives': len(kept), 'crc': 'PASS', 'user_hdd_touched': False}

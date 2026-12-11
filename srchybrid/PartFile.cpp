@@ -2224,7 +2224,7 @@ uint32 CPartFile::Process(uint32 factor, UINT icounter)
 		}
 	}
 	// Pure pending I/O does not add extra disk queries to the original cadence.
-	if (pressureWork || m_nTotalBufferData > thePrefs.GetFileBufferSize()
+	if (m_resizeRequest || m_resizeDeferred || pressureWork || m_nTotalBufferData > thePrefs.GetFileBufferSize()
 		|| curTick >= m_nLastBufferFlushTime + thePrefs.GetFileBufferTimeLimit())
 		FlushBuffer();
 
@@ -3099,7 +3099,12 @@ void CPartFile::DeletePartFile()
 	// Barry - Need to tell any connected clients to stop sending the file
 	StopFile(true);
 
-	if (GetFileOp() != PFOP_NONE || m_periodicSync.Busy()) { //hashing, copying, uncompressing or syncing
+	bool writesPending = false;
+	for (POSITION pos = m_BufferedData_list.GetHeadPosition(); pos;) {
+		if (m_BufferedData_list.GetNext(pos)->flushed == PB_PENDING) { writesPending = true; break; }
+	}
+	if (GetFileOp() != PFOP_NONE || m_periodicSync.Busy() || writesPending
+		|| (m_resizeRequest && !m_resizeRequest->Finished())) { //defer; never wait on GUI
 		if (!m_bDelayDelete) {
 			LogWarning(LOG_STATUSBAR, GetResString(IDS_DELETEAFTERFILEOP), (LPCTSTR)GetFileName());
 			m_bDelayDelete = true; //signal to hashing thread
@@ -3343,7 +3348,7 @@ void CPartFile::StopPausedFile()
 		for (POSITION pos = m_BufferedData_list.GetHeadPosition(); pos;) {
 			if (m_BufferedData_list.GetNext(pos)->flushed != PB_WRITTEN) { written = false; break; }
 		}
-		if (written) FlushBuffer();
+		if (written || m_resizeRequest || m_resizeDeferred) FlushBuffer();
 	}
 	//Once an hour, remove any sources for files which are no longer active downloads
 	if (inSet(GetStatus(), PS_PAUSED, PS_INSUFFICIENT, PS_ERROR) && !m_stopped && time(NULL) >= m_iLastPausePurge + HR2S(1))
@@ -4103,9 +4108,19 @@ void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 	//	AddDebugLogLine(false, _T("Flushing file %s - buffer size = %ld bytes (%ld queued items) transferred = %ld [time = %ld]"), (LPCTSTR)GetFileName(), m_nTotalBufferData, m_BufferedData_list.GetCount(), m_uTransferred, m_nLastBufferFlushTime);
 
 	try {
-		IoDiag::Scope diagLength(IoDiag::FileLength, this);
-		ULONGLONG cursize = m_hpartfile.GetLength();
-		diagLength.Stop();
+		if (m_resizeRequest && m_resizeRequest->Finished()) {
+			const DWORD error = m_resizeRequest->Error();
+			m_resizeRequest.reset();
+			m_resizeDeferred = false;
+			if (error) CFileException::ThrowOsError(static_cast<LONG>(error), m_hpartfile.GetFileName());
+		}
+		// Do not query file metadata while a grow operation is inside the filesystem.
+		// This prefix was already sized before that operation was admitted.
+		ULONGLONG cursize = m_resizeSafeLength;
+		if (!m_resizeRequest) {
+			IoDiag::Scope diagLength(IoDiag::FileLength, this);
+			cursize = m_hpartfile.GetLength();
+		}
 		IoDiag::Record(IoDiag::BufferState, 0, this, m_nTotalBufferData, m_BufferedData_list.GetCount());
 		bool bCheckDiskspace = thePrefs.IsCheckDiskspaceEnabled() && thePrefs.GetMinFreeDiskSpace() > 0;
 		//Previously full file allocation was performed in a special thread. That thread was writing
@@ -4118,7 +4133,7 @@ void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 		// Otherwise, write 1 byte after the real end of file and truncate after the write.
 
 		//Full file allocation flag: 0 - none; 1 - write an extra byte; 2 - use buffered data
-		byte uAllocate = static_cast<byte>(cursize <= 0 && m_nTotalBufferData > 0 && IsNormalFile() && thePrefs.GetAllocCompleteMode());
+		byte uAllocate = static_cast<byte>(!m_resizeRequest && cursize <= 0 && m_nTotalBufferData > 0 && IsNormalFile() && thePrefs.GetAllocCompleteMode());
 
 		ULONGLONG newsize;
 		if (IsNormalFile() && !m_BufferedData_list.IsEmpty()) {
@@ -4154,19 +4169,32 @@ void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 			if (uIncrease >= uFreeDiskSpace)
 				AfxThrowFileException(CFileException::diskFull, 0, m_hpartfile.GetFileName());
 		}
-		// Ensure file is big enough for asynchronous writes
-		if (newsize) {
+		CPartFileWriteThread *pThread = theApp.m_pPartFileWriteThread;
+		m_resizeDeferred = !uAllocate && newsize > cursize;
+		if (newsize && uAllocate) {
+			// Preserve the separate, opt-in full-allocation path and its sentinel write.
 			IoDiag::Scope diagResize(IoDiag::ResizeFile, this, newsize);
 			m_hpartfile.SetLength(newsize); // may throw 'diskFull'
+			cursize = newsize;
+		} else if (m_resizeDeferred && !m_resizeRequest && pThread && pThread->IsRunning()) {
+			DWORD error = 0;
+			if (pThread->PeriodicSync().SubmitGrowth((HANDLE)m_hpartfile,
+				RemoveFileExtension(m_fullname), newsize, m_resizeRequest, error)) {
+				m_resizeSafeLength = cursize;
+			} else if (error != ERROR_BUSY) {
+				m_resizeDeferred = false;
+				CFileException::ThrowOsError(static_cast<LONG>(error), m_hpartfile.GetFileName());
+			}
 		}
 
-		//pass data to the writing thread
-		CPartFileWriteThread *pThread = theApp.m_pPartFileWriteThread;
+		//pass only already-sized data to the writing thread
 		if (pThread && pThread->IsRunning()) {
 			bool bLocked = false;
 			for (POSITION pos = m_BufferedData_list.GetHeadPosition(); pos != NULL;) {
 				PartFileBufferedData *item = m_BufferedData_list.GetNext(pos);
 				if (item->flushed == PB_READY) {
+					// Keep uncovered data owned by this file until a grow succeeds.
+					if (IsNormalFile() && item->end >= cursize) continue;
 					if (!bLocked) {
 						bLocked = true;
 						IoDiag::Scope diagLock(IoDiag::QueueLock, this);
@@ -4208,7 +4236,7 @@ void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 		}
 
 		// Partfile should never be too large
-		if (m_hpartfile.GetLength() > m_nFileSize) {
+		if (!m_resizeRequest && m_hpartfile.GetLength() > m_nFileSize) {
 			// "last chance" correction. the real bugfix had to be applied elsewhere
 			TRACE(_T("Partfile \"%s\" is too large! Truncating %I64u byte(s).\n"), (LPCTSTR)GetFileName(), m_hpartfile.GetLength() - (uint64)m_nFileSize);
 			m_hpartfile.SetLength(m_nFileSize);

@@ -6,6 +6,8 @@
 #include <process.h>
 #include <memory>
 #include <new>
+#include <string>
+#include "FileGrowth.h"
 
 namespace AsyncFileSync {
 // Move the admission cursor only when a request is accepted. A slow full queue
@@ -32,22 +34,25 @@ public:
     }
 private:
     friend class Service;
-    Request() : m_file(INVALID_HANDLE_VALUE), m_finished(0), m_error(ERROR_IO_PENDING) {}
+    Request() : m_file(INVALID_HANDLE_VALUE), m_finished(0), m_error(ERROR_IO_PENDING), m_minimum(0) {}
     Request(const Request&) = delete;
     Request& operator=(const Request&) = delete;
     HANDLE m_file;
     mutable volatile LONG m_finished;
     DWORD m_error;
+    ULONGLONG m_minimum;
+    std::wstring m_path;
 };
 
 class Service {
 public:
     typedef BOOL (WINAPI *FlushFunction)(HANDLE);
+    typedef BOOL (WINAPI *GrowFunction)(HANDLE, LPCWSTR, ULONGLONG);
     static const unsigned Capacity = 32; // includes the running request
-    explicit Service(FlushFunction flush = ::FlushFileBuffers)
+    explicit Service(FlushFunction flush = ::FlushFileBuffers, GrowFunction grow = FileGrowth::GrowOnly)
         : m_wake(nullptr), m_thread(nullptr), m_lockReady(false), m_stopping(false),
           m_head(0), m_count(0), m_outstanding(0), m_firstError(0), m_unreportedError(0), m_initError(0),
-          m_flush(flush)
+          m_flush(flush), m_grow(grow)
     {
         m_lockReady = ::InitializeCriticalSectionAndSpinCount(&m_lock, 0) != FALSE;
         if (!m_lockReady) { m_initError = ERROR_NOT_ENOUGH_MEMORY; return; }
@@ -62,6 +67,18 @@ public:
     }
     // Producer does not wait for disk. A saturated queue leaves the owner dirty.
     bool Submit(HANDLE file, std::shared_ptr<Request>& result, DWORD& error) {
+        return SubmitOperation(file, nullptr, 0, result, error);
+    }
+    bool SubmitGrowth(HANDLE file, LPCWSTR path, ULONGLONG minimum,
+            std::shared_ptr<Request>& result, DWORD& error) {
+        if (!path || !*path || !minimum || minimum > 0x7fffffffffffffffULL) {
+            error = ERROR_INVALID_PARAMETER; return false;
+        }
+        return SubmitOperation(file, path, minimum, result, error);
+    }
+private:
+    bool SubmitOperation(HANDLE file, LPCWSTR path, ULONGLONG minimum,
+            std::shared_ptr<Request>& result, DWORD& error) {
         error = 0;
         if (!file || file == INVALID_HANDLE_VALUE) { error = ERROR_INVALID_HANDLE; return false; }
         if (m_initError) { error = m_initError; return false; }
@@ -69,7 +86,11 @@ public:
         if (m_stopping) { error = ERROR_SHUTDOWN_IN_PROGRESS; return false; }
         if (result || m_outstanding == Capacity) { error = ERROR_BUSY; return false; }
         std::shared_ptr<Request> request;
-        try { request.reset(new Request); }
+        try {
+            request.reset(new Request);
+            if (path) request->m_path = path;
+            request->m_minimum = minimum;
+        }
         catch (const std::bad_alloc&) { error = ERROR_NOT_ENOUGH_MEMORY; return false; }
         if (!::DuplicateHandle(::GetCurrentProcess(), file, ::GetCurrentProcess(),
                 &request->m_file, 0, FALSE, DUPLICATE_SAME_ACCESS)) {
@@ -85,6 +106,7 @@ public:
         ::SetEvent(m_wake); // owned event stays open until the worker has joined
         return true;
     }
+public:
     // Only application shutdown waits. Never terminate a thread doing disk I/O.
     DWORD Stop() {
         if (!m_lockReady) return m_initError;
@@ -134,7 +156,10 @@ private:
                 }
                 DWORD error = 0;
                 try {
-                    if (!m_flush(request->m_file)) {
+                    const BOOL success = request->m_minimum
+                        ? m_grow(request->m_file, request->m_path.c_str(), request->m_minimum)
+                        : m_flush(request->m_file);
+                    if (!success) {
                         error = ::GetLastError();
                         if (!error) error = ERROR_WRITE_FAULT;
                     }
@@ -158,6 +183,7 @@ private:
     unsigned m_head, m_count, m_outstanding;
     DWORD m_firstError, m_unreportedError, m_initError;
     FlushFunction m_flush;
+    GrowFunction m_grow;
     std::shared_ptr<Request> m_jobs[Capacity];
 };
 
