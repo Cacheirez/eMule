@@ -73,6 +73,11 @@ Esto no mide rendimiento con descargas ni prueba el HDD real.
 
 ## Segundo cliente completo HDD: ampliación normal
 
+Resultado real posterior: dumps 3–6 analizados en `hdd-residual-20261211`.
+GUID/age comprobados por dump, hashes y contadores en `summary.json`; pilas y
+anillos privados. GUI en backup INI, hasta 9.391 peticiones kernel pendientes.
+No hay nueva corrección ni aceptación final; informe `docs/HDD_RESIDUAL_20261211.md`.
+
 [CI 48680454122](https://github.com/Cacheirez/eMule/actions/runs/48680454122): **PASS**, fuentes `6b9f4df52164fcac57221d137ee759260a13ee6c`. Compilación x64 Release referencia/candidato,
 ambas suites nativas v141 (sync/payload y crecimiento), TLS 33 comprobaciones,
 tres arranques/cierres con código 0 y 36 respuestas WM_NULL en reposo sin timeout.

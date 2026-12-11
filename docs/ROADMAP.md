@@ -2,16 +2,20 @@
 
 ## Siguiente tarea única
 
-**F2-RESIDUAL-DUMP — PENDIENTE DE MIGUEL:** el ensayo de `6b9f4df` comunica
-muchas menos congelaciones, pero persisten. Durante ellas eMule aparece con
-«No responde» y contenido muy pequeño; al recuperarse vuelve a escala normal.
-Siguiente tarea única: obtener un dump de este candidato mientras ocurre esa
-espera y analizarlo con el PDB nuevo (GUID 94041a7e-33ba-45e8-b9b3-778ac1ae8388).
-Los dos dumps anteriores son de `1fc6257` y no prueban la causa residual nueva.
-La captura de pantalla no determina la llamada bloqueada ni acredita ghosting/DPI
-por sí sola. Escalado DPI heredado sin cambios respecto a la base; no modificar
-manifest/compatibilidad ni ocultar la señal de no respuesta para intentar corregirla.
-No se ha cambiado código ni repetido CI por este resultado; aceptación pendiente.
+**F2-IOCP-CONTRACT — SIGUIENTE TAREA RECOMENDADA:** delimitar admisión acotada de
+escrituras en vuelo y progreso envío/finalización sin perder despertares, errores,
+cancelación ni cierre. Los dumps 3–6 de `6b9f4df`, misma ejecución y 175 s entre
+extremos, muestran hasta 9.391 operaciones pendientes en Windows. Guarda pausada
+a 121,57 MiB; no desactivarla. Informe `docs/HDD_RESIDUAL_20261211.md`.
+
+**F2-RESIDUAL-DUMP COMPLETADO:** hilo GUI en backup INI al cerrar Preferencias:
+primero preferences.ini, después statistics.ini, en K:. Sync/growth inactivos y
+sin errores. Existe progreso entre capturas; no afirmar una única espera continua.
+No atribuir la causa al DPI ni al servicio de tracking por nombres de exports.
+Evaluar por separado configurar almacenamiento aislado de config en NVMe, como
+el perfil habitual, manteniendo temporales K:; no cambiar el perfil habitual.
+No hace falta más dump genérico de este estado. Código sin cambios, sin nuevo
+binario ni CI repetida; aceptación pendiente. No iniciar toda la persistencia async.
 
 **F2-RESIZE-FIX COMPLETADO TÉCNICO:** contrato e implementación autorizados por
 Miguel el 11-12-2026. Fuente `6b9f4df`; CI `48680454122` PASS, símbolos y paquete
@@ -70,16 +74,16 @@ modificado el checkout de OpenFodder ni el clon del usuario.
 
 ## Próximos pasos ordenados
 
-1. **F2-RESIDUAL-DUMP — AUTORIZADO, REQUIERE MIGUEL:** capturar el candidato nuevo
-   mientras muestra la espera y escala pequeña. Resultado: dump local, sin cerrar
-   el proceso antes de terminar. No requiere reinstalar ni otra cuenta Windows.
-2. **F2-RESULT — AUTORIZADO TRAS EL DUMP:** analizar la pila GUI y el registrador
-   con PDB nuevo; separar espera de disco, hash, metadatos y presentación.
-3. **F2-IOCP — PROPUESTO SEGÚN EVIDENCIA:** valorar límites de escrituras en vuelo
-   por la acumulación del primer dump, únicamente si el resultado lo justifica.
+1. **F2-IOCP-CONTRACT — RECOMENDADO:** acotar trabajos en vuelo y definir progreso,
+   finalización, fallos y cierre. Depende de la evidencia ya disponible; no pide otro dump.
+2. **F2-IOCP-FIX — PROPUESTO TRAS EL CONTRATO:** implementar, verificar y empaquetar
+   un candidato si el alcance queda suficientemente delimitado.
+3. **F2-CONFIG — PROPUESTO, SEPARADO:** evaluar guardado INI o configuración aislada
+   en NVMe con temporales K:. No mezclar una comparación de ubicación con prueba de
+   corrección de CIni; no tocar el perfil habitual ni eliminar backups.
 4. **F4-ACCEPT — PROPUESTO:** ampliar integridad, reanudación, errores y redes
    antes de una aceptación general. No iniciar automáticamente esa matriz extensa.
 
-Siguiente acción única: dump del bloqueo residual de `6b9f4df`. No hace falta otra
-autorización para analizarlo. Detener ejecución hasta disponer de esa evidencia.
+Siguiente acción única recomendada: contrato IOCP acotado, usando las cuatro capturas.
+Los dumps requeridos ya se han analizado; no hay otra captura humana pendiente ahora.
 PR #1 permanece en borrador, sin fusionar. No declarar resueltas todas las pausas.

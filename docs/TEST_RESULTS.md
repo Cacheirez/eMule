@@ -2,6 +2,14 @@
 
 ## Segundo candidato: ampliación normal asíncrona
 
+Dumps 3–6 aportados después: misma ejecución y PDB de `6b9f4df`, 175 s entre
+extremos. GUI en backup de preferences.ini/estadísticas al cerrar Preferencias,
+no en ampliación. Hasta 9.391 solicitudes en estado kernel pendiente; no confundir
+con finalizaciones no atendidas. Guarda pausada a 121,57 MiB. Sync/growth inactivos,
+sin errores. Hay progreso, pero espera prolongada en configuración y E/S muy lenta.
+Informe [HDD_RESIDUAL_20261211.md](HDD_RESIDUAL_20261211.md). No se repite CI ni se
+declara causa física única/aceptación. Dumps conservados privados, sin nuevo código.
+
 Resultado real posterior de Miguel: se cuelga «muchísimas menos veces», pero
 todavía aparece «No responde» y el contenido se muestra pequeño hasta recuperarse.
 Es una mejora cualitativa comunicada, sin medida de frecuencia/duración ni aceptación
