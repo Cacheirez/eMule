@@ -93,6 +93,7 @@ protected:
 
 	virtual void	DataReceived(const BYTE *pcData, UINT uSize);
 	virtual bool	PacketReceived(Packet *packet) = 0;
+	virtual bool PauseDownloadRead() const { return false; }
 	virtual void	OnError(int nErrorCode) = 0;
 	CAsyncProxySocketLayer *m_pProxyLayer;
 	CString m_strLastProxyError;

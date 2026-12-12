@@ -15,6 +15,8 @@
 //along with this program; if not, write to the Free Software
 //Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 #include "stdafx.h"
+#include "DownloadIoDiagnostics.h"
+namespace IoDiag = DownloadIoDiagnostics;
 #include <io.h>
 #include <sys/stat.h>
 #include <winioctl.h>
@@ -287,6 +289,9 @@ void CPartFile::Init()
 
 CPartFile::~CPartFile()
 {
+	// Metadata jobs own snapshots, but must finish before this owner closes/deletes paths.
+	if (m_metadataDeleting) { m_metadataPending.reset(); m_metadataNeedsSave = false; }
+	WaitPartMetadata();
 	// Barry - Ensure all buffered data is written
 	if ((HANDLE)m_hpartfile != INVALID_HANDLE_VALUE) {
 		// commit file and directory entry
@@ -294,12 +299,14 @@ CPartFile::~CPartFile()
 		CPartFileWriteThread::RemFile(this);
 		m_hpartfile.Close();
 		// Update met file (with the current directory entry)
-		SavePartFile();
+		SavePartFile(false, true); // final shutdown snapshot is persisted before owner destruction
+		WaitPartMetadata(); // also drain an earlier snapshot if final serialization/admission failed
 	} else
 		CPartFileWriteThread::RemFile(this);
 
 	while (!m_BufferedData_list.IsEmpty()) {
 		const PartFileBufferedData *item = m_BufferedData_list.RemoveHead();
+		IoDiag::TrackPayloadBytes(-static_cast<LONGLONG>(item->end - item->start + 1));
 		delete[] item->data;
 		delete item;
 	}
@@ -448,6 +455,7 @@ void CPartFile::CreatePartFile(UINT cat)
 	if (thePrefs.AutoFilenameCleanup())
 		SetFileName(CleanupFilename(GetFileName()));
 
+	m_metadataInitial = true;
 	SavePartFile();
 	SetActive(theApp.IsConnected());
 }
@@ -690,8 +698,8 @@ EPartFileLoadResult CPartFile::ImportShareazaTempfile(LPCTSTR in_directory, LPCT
 
 	// The part below would be a copy of the CPartFile::LoadPartFile,
 	// so it is smarter to save and reload the file instead of duplicating the whole stuff
-	if (!SavePartFile())
-		return PLR_FAILED_OTHER;
+	if (!SavePartFile(false, true))
+		return PLR_FAILED_OTHER; // conversion immediately reloads this file
 
 	m_FileIdentifier.DeleteMD4Hashset();
 	m_gaplist.RemoveAll();
@@ -1156,48 +1164,106 @@ EPartFileLoadResult CPartFile::LoadPartFile(LPCTSTR in_directory, LPCTSTR in_fil
 	return PLR_LOADSUCCESS;
 }
 
-bool CPartFile::SavePartFile(bool bDontOverrideBak)
+static BOOL WINAPI PartMetadataDate(HANDLE data, LPCWSTR path, DWORD& date, LONGLONG& modified)
 {
-	if (status == PS_WAITINGFORHASH || status == PS_HASHING)
-		return false;
-	// search part file
-	const CString &searchpath(RemoveFileExtension(m_fullname));
-	CFileFind ff;
-	BOOL bFound = ff.FindFile(searchpath);
-	if (bFound)
-		ff.FindNextFile();
-	if (!bFound || ff.IsDirectory()) {
-		LogError(GetResString(IDS_ERR_SAVEMET) + _T(" - %s")
-			, (LPCTSTR)m_partmetfilename
-			, (LPCTSTR)GetFileName()
-			, (LPCTSTR)GetResString(IDS_ERR_PART_FNF));
-		return false;
-	}
-	// get file date
-	FILETIME lwtime;
-	if (ff.GetLastWriteTime(&lwtime)) {
-		m_tUTClastModified = m_tLastModified = (time_t)FileTimeToUnixTime(lwtime);
-		AdjustNTFSDaylightFileTime(m_tUTClastModified, ff.GetFilePath());
-	} else {
-		m_tUTClastModified = m_tLastModified = (time_t)-1;
-		if (thePrefs.GetVerbose())
-			AddDebugLogLine(false, _T("Failed to get file date of \"%s\" (%s)"), (LPCTSTR)m_partmetfilename, (LPCTSTR)GetFileName());
-	}
-	ff.Close();
+	try {
+		FILETIME ft = {};
+		if (!::GetFileTime(data, NULL, NULL, &ft)) return FALSE;
+		time_t raw = static_cast<time_t>(FileTimeToUnixTime(ft));
+		time_t utc = raw;
+		AdjustNTFSDaylightFileTime(utc, path);
+		modified = static_cast<LONGLONG>(raw); date = static_cast<DWORD>(utc); return TRUE;
+	} catch (CException* ex) { ex->Delete(); return FALSE; }
+}
 
-	// save file data to part.met file
-	const CString &strTmpFile(m_fullname + PARTMET_TMP_EXT);
-	CSafeBufferedFile file;
-	CFileException fex;
-	if (!file.Open(strTmpFile, CFile::modeWrite | CFile::modeCreate | CFile::typeBinary | CFile::shareDenyWrite, &fex)) {
-		LogError(GetResString(IDS_ERR_SAVEMET) + _T("%s")
-			, (LPCTSTR)m_partmetfilename
-			, (LPCTSTR)GetFileName()
-			, (LPCTSTR)CExceptionStrDash(fex));
-		return false;
-	}
-	::setvbuf(file.m_pStream, NULL, _IOFBF, 16384);
+static BOOL WINAPI PartMetadataStage(AsyncPartMetadata::Stage stage, const AsyncPartMetadata::Request& request)
+{
+	IoDiag::Record(IoDiag::MetadataStage, 0, &request, stage);
+	return TRUE;
+}
 
+static AsyncPartMetadata::Service& PartMetadataService()
+{
+	static AsyncPartMetadata::Service service(PartMetadataDate, PartMetadataStage);
+	return service;
+}
+
+void CPartFile::StopMetadataService() { PartMetadataService().Stop(); }
+
+void CPartFile::MetadataError(DWORD error, unsigned stage)
+{
+	m_metadataFailed = true;
+	m_metadataPending.reset(); m_metadataNeedsSave = false;
+	LogError(LOG_STATUSBAR, _T("Failed to save metadata for '%s' (stage %u): %s"), (LPCTSTR)GetFileName(), stage,
+		(LPCTSTR)GetErrorMessage(error, 1));
+	m_paused = true; m_datarate = 0;
+	if (m_metadataRegistered && !theApp.IsClosing() && !m_metadataDeleting) { m_paused = false; PauseFile(false, false); }
+}
+
+void CPartFile::SubmitPartMetadata()
+{
+	if (m_metadataActive || !m_metadataPending || m_metadataFailed || m_metadataDeleting) return;
+	DWORD error = 0;
+	if (PartMetadataService().Submit(m_metadataPending, error)) m_metadataActive.swap(m_metadataPending);
+	else if (error != ERROR_BUSY) MetadataError(error, 0);
+}
+
+void CPartFile::PollPartMetadata(bool complete)
+{
+	if (complete) m_metadataRegistered = true;
+	if (m_metadataActive && m_metadataActive->Finished()) {
+		const DWORD error = m_metadataActive->Error();
+		const unsigned stage = m_metadataActive->CurrentStage();
+		if (m_metadataActive->PrimaryCommitted()) {
+			m_tLastModified = static_cast<time_t>(m_metadataActive->Modified());
+			m_tUTClastModified = static_cast<time_t>(m_metadataActive->PersistedDate());
+		}
+		m_metadataActive.reset();
+		if (error) MetadataError(error, stage);
+		else { m_metadataInitial = false; if (m_metadataRegistered && !m_metadataDeleting && !theApp.IsClosing()) UpdateDisplayedInfo(true); }
+	}
+	if (!m_metadataDeleting && !m_metadataFailed) {
+		SubmitPartMetadata();
+		if (m_metadataNeedsSave && !m_metadataPending) SavePartFile();
+		if (complete && m_metadataComplete && !MetadataBusy() && !theApp.IsClosing()) {
+			m_metadataComplete = false; CompleteFile(m_metadataHashDone);
+		}
+	}
+}
+
+bool CPartFile::WaitPartMetadata()
+{
+	bool captured = true;
+	for (;;) {
+		// Hashing/completion never serializes a fresh snapshot. Still drain all
+		// already captured jobs; do not spin forever on a deferred dirty marker.
+		if (m_metadataNeedsSave && (status == PS_WAITINGFORHASH || status == PS_HASHING
+			|| status == PS_COMPLETE || GetFileOp() == PFOP_COPYING || m_metadataDeleting)) {
+			m_metadataNeedsSave = false; m_metadataPreserve = false; captured = false;
+		}
+		PollPartMetadata(false);
+		if (m_metadataFailed) {
+			if (m_metadataActive) { m_metadataActive->Wait(); PollPartMetadata(false); }
+			return false;
+		}
+		if (!MetadataBusy()) return captured;
+		::Sleep(20); // shutdown, conversion reload or completion worker; never normal download GUI
+	}
+}
+
+bool CPartFile::SavePartFile(bool bDontOverrideBak, bool wait)
+{
+	IoDiag::Scope diagScope(IoDiag::SaveMetadata, this);
+	if (status == PS_WAITINGFORHASH || status == PS_HASHING || status == PS_COMPLETE
+		|| GetFileOp() == PFOP_COPYING || m_metadataDeleting) return false;
+	if (m_metadataFailed && !theApp.IsClosing()) return false;
+	if (theApp.IsClosing()) m_metadataFailed = false; // one final snapshot, drained explicitly
+	if (m_metadataPending) {
+		m_metadataNeedsSave = true; m_metadataPreserve |= bDontOverrideBak;
+		return wait ? WaitPartMetadata() : true;
+	}
+	bDontOverrideBak |= m_metadataPreserve;
+	CSafeMemFile file; // all tags/gaps serialized by their original owner, no filesystem calls
 	try {
 		//version
 		// only use 64 bit tags, when PARTFILE_VERSION_LARGEFILE is set!
@@ -1434,35 +1500,26 @@ bool CPartFile::SavePartFile(bool bDontOverrideBak)
 		file.Seek(uTagCountFilePos, CFile::begin);
 		file.WriteUInt32(uTagCount);
 		file.SeekToEnd();
-		CommitAndClose(file);
-	} catch (CFileException *ex) {
-		LogError(GetResString(IDS_ERR_SAVEMET) + _T("%s")
-			, (LPCTSTR)m_partmetfilename
-			, (LPCTSTR)GetFileName()
-			, (LPCTSTR)CExceptionStrDash(*ex));
-		ex->Delete();
-
-		// remove the partially written or otherwise damaged temporary file,
-		// need to close the file before removing it.
-		file.Abort(); // 'Abort' instead of 'Close' to avoid ASSERT.
-		(void)_tremove(strTmpFile);
-		return false;
-	}
-
-	// after successful write, rename the temporary file to part.met
-	if (!::MoveFileEx(strTmpFile, m_fullname, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-		LogError(GetResString(IDS_ERR_SAVEMET) + _T(" - %s")
-			, (LPCTSTR)m_partmetfilename
-			, (LPCTSTR)GetFileName()
-			, (LPCTSTR)GetErrorMessage(::GetLastError()));
-		return false;
-	}
-
-	// create a backup of the successfully written part.met file
-	if (!::CopyFile(m_fullname, m_fullname + PARTMET_BAK_EXT, static_cast<BOOL>(bDontOverrideBak)) && !bDontOverrideBak)
-		DebugLogError(_T("Failed to create backup of %s (%s) - %s"), (LPCTSTR)m_fullname, (LPCTSTR)GetFileName(), (LPCTSTR)GetErrorMessage(::GetLastError()));
-
-	return true;
+		const ULONGLONG size = file.GetLength();
+		DWORD error = 0;
+		if (size > static_cast<ULONGLONG>(AsyncPartMetadata::Budget)) { MetadataError(ERROR_FILE_TOO_LARGE, 0); return false; }
+		const bool commit = thePrefs.GetCommitFiles() >= 2 || (thePrefs.GetCommitFiles() >= 1 && theApp.IsClosing());
+		auto snapshot = AsyncPartMetadata::Service::Snapshot((HANDLE)m_hpartfile,
+			RemoveFileExtension(m_fullname), m_fullname, file.GetBuffer(), static_cast<size_t>(size), commit, bDontOverrideBak, error);
+		if (!snapshot) {
+			if (error == ERROR_BUSY) {
+				m_metadataNeedsSave = true; m_metadataPreserve |= bDontOverrideBak;
+				return wait ? WaitPartMetadata() : true; // final snapshot must wait for budget too
+			}
+			MetadataError(error, 0); return false;
+		}
+		m_metadataPending = snapshot; // one active + one immutable queued snapshot per owner
+		m_metadataNeedsSave = false; m_metadataPreserve = false;
+		SubmitPartMetadata();
+		return wait ? WaitPartMetadata() : !m_metadataFailed;
+	} catch (CException* ex) {
+		ex->Delete(); MetadataError(ERROR_NOT_ENOUGH_MEMORY, 0); return false;
+	} catch (...) { MetadataError(ERROR_UNHANDLED_EXCEPTION, 0); return false; }
 }
 
 void CPartFile::PartFileHashFinished(CKnownFile *result)
@@ -2120,6 +2177,9 @@ uint64 CPartFile::GetNeededSpace() const
 
 EPartFileStatus CPartFile::GetStatus(bool ignorepause) const
 {
+	if (m_metadataFailed) return PS_ERROR;
+	if (m_metadataInitial && inSet(status, PS_READY, PS_EMPTY)
+		&& ((!m_paused && !m_insufficient) || ignorepause)) return PS_PREPARING_METADATA;
 	if ((!m_paused && !m_insufficient) || inSet(status, PS_ERROR, PS_COMPLETING, PS_COMPLETE) || ignorepause)
 		return status;
 	return m_paused ? PS_PAUSED : PS_INSUFFICIENT;
@@ -2171,26 +2231,53 @@ void CPartFile::UpdateDownloadLimit(CUpDownClient *cur_src, uint32 factor)
 		cur_src->socket->DisableDownloadLimit();
 }
 
+bool CPartFile::QueuePeriodicSync()
+{
+	if (!inSet(GetStatus(), PS_READY, PS_EMPTY)) return false;
+	CPartFileWriteThread *syncThread = theApp.m_pPartFileWriteThread;
+	if (!syncThread || !syncThread->IsRunning() || m_hWrite == INVALID_HANDLE_VALUE) return false;
+	DWORD error = 0;
+	const bool accepted = m_periodicSync.Start(syncThread->PeriodicSync(), (HANDLE)m_hpartfile,
+		m_nFileFlushTime, ::GetTickCount(), error);
+	if (error && error != ERROR_BUSY && error != ERROR_SHUTDOWN_IN_PROGRESS) {
+		LogError(LOG_STATUSBAR, _T("Cannot schedule synchronisation of '%s': %s"),
+			(LPCTSTR)GetFileName(), (LPCTSTR)GetErrorMessage(error, 1));
+		SetStatus(PS_ERROR);
+	}
+	return accepted;
+}
+
 uint32 CPartFile::Process(uint32 factor, UINT icounter)
 {
+	IoDiag::Scope diagScope(IoDiag::PartProcess, this);
 	if (thePrefs.m_iDbgHeap >= 2)
 		ASSERT_VALID(this);
 
 	UINT nOldTransSourceCount = GetSrcStatisticsValue(DS_DOWNLOADING);
 	const DWORD curTick = ::GetTickCount();
+	if (const DWORD error = m_periodicSync.Poll(m_nFileFlushTime)) {
+		LogError(LOG_STATUSBAR, _T("Failed to synchronise '%s': %s"),
+			(LPCTSTR)GetFileName(), (LPCTSTR)GetErrorMessage(error, 1));
+		SetStatus(PS_ERROR);
+		return 0;
+	}
 	if (curTick < m_nLastBufferFlushTime) {
 		ASSERT(0);
 		m_nLastBufferFlushTime = curTick;
 	}
 
-	// If buffer size exceeds limit, or if not written within time limit, flush data
-	if (m_nTotalBufferData > thePrefs.GetFileBufferSize() || curTick >= m_nLastBufferFlushTime + thePrefs.GetFileBufferTimeLimit())
-		FlushBuffer();
-	//If data keeps arriving, flush to disk sometimes for extra safety
-	if (m_nFileFlushTime && curTick >= m_nFileFlushTime + SEC2MS(31) && m_hWrite != INVALID_HANDLE_VALUE) {
-		::FlushFileBuffers(m_hWrite);
-		m_nFileFlushTime = 0;
+	// Under global pressure, small files must also submit/retire their data;
+	// otherwise a full receive budget could wait for the normal 60-second timer.
+	bool pressureWork = false;
+	if (m_nTotalBufferData && DownloadWriteBudget::Paused()) {
+		for (POSITION pos = m_BufferedData_list.GetHeadPosition(); pos;) {
+			if (m_BufferedData_list.GetNext(pos)->flushed != PB_PENDING) { pressureWork = true; break; }
+		}
 	}
+	// Pure pending I/O does not add extra disk queries to the original cadence.
+	if (::InterlockedCompareExchange(&m_asyncWriteError, 0, 0) || m_resizeRequest || m_resizeDeferred || pressureWork || m_nTotalBufferData > thePrefs.GetFileBufferSize()
+		|| curTick >= m_nLastBufferFlushTime + thePrefs.GetFileBufferTimeLimit())
+		FlushBuffer();
 
 	m_datarate = 0;
 
@@ -2629,6 +2716,9 @@ bool CPartFile::RemoveBlockFromList(uint64 start, uint64 end)
 
 void CPartFile::CompleteFile(bool bIsHashingDone)
 {
+	if (MetadataBusy() || m_metadataFailed) {
+		m_metadataComplete = true; m_metadataHashDone = bIsHashingDone; return;
+	}
 	ASSERT(m_iWrites <= 0 && m_gaplist.IsEmpty() && m_BufferedData_list.IsEmpty());
 	CPartFileWriteThread::RemFile(this);
 	m_nFileFlushTime = 0;
@@ -2787,6 +2877,34 @@ BOOL CPartFile::PerformFileComplete()
 	// If that function is invoked from within the file completion thread, it's OK if we wait (and block) the thread.
 	CSingleLock sLock(&m_FileCompleteMutex, TRUE);
 
+	// Only this completion worker waits. Release the periodic duplicate before
+	// closing/renaming the ordinary data handle (MFC does not share deletion).
+	ASSERT(!MetadataBusy() && !m_metadataFailed); // GUI completion gate already consumed metadata results
+	DWORD syncError = m_periodicSync.Wait();
+	if (!syncError && (HANDLE)m_hpartfile != INVALID_HANDLE_VALUE) {
+		IoDiag::Scope diagSync(IoDiag::SyncFile, this);
+		if (!::FlushFileBuffers((HANDLE)m_hpartfile)) {
+			syncError = ::GetLastError();
+			if (!syncError) syncError = ERROR_WRITE_FAULT;
+		}
+	}
+	if (syncError) {
+		theApp.QueueLogLineEx(LOG_ERROR, _T("Cannot complete '%s': synchronisation failed: %s"),
+			(LPCTSTR)GetFileName(), (LPCTSTR)GetErrorMessage(syncError, 1));
+		m_paused = m_stopped = true;
+		_SetStatus(PS_ERROR);
+		m_bCompletionError = true;
+		bNoNewReads = false;
+		// Keep the operation active until the owner consumes the completion message;
+		// a deferred cancellation must not delete its LPARAM in the meantime.
+		if (!theApp.IsClosing()) {
+			sLock.Unlock(); // match the normal completion hand-off before notifying GUI
+			VERIFY(theApp.emuledlg->PostMessage(TM_FILECOMPLETED, FILE_COMPLETION_THREAD_FAILED, (LPARAM)this));
+		} else
+			SetFileOp(PFOP_NONE);
+		return FALSE;
+	}
+
 	TCHAR *newfilename = _tcsdup(GetFileName());
 	if (!newfilename)
 		return FALSE;
@@ -2906,6 +3024,7 @@ BOOL CPartFile::PerformFileComplete()
 	}
 
 	// remove backup files
+	(void)::DeleteFile(m_fullname + PARTMET_BAK_EXT + PARTMET_TMP_EXT);
 	const CString &BAKName(m_fullname + PARTMET_BAK_EXT);
 	if (!_taccess(BAKName, 0) && !::DeleteFile(BAKName)) {
 		CString sFmt(GetResString(IDS_ERR_DELETE));
@@ -2944,6 +3063,12 @@ BOOL CPartFile::PerformFileComplete()
 // this is to be invoked in the main thread only!
 void CPartFile::PerformFileCompleteEnd(DWORD dwResult)
 {
+	// Back on the owner thread; retain a failed dirty interval for retry.
+	m_periodicSync.Poll(m_nFileFlushTime);
+	if (!(dwResult & FILE_COMPLETION_THREAD_SUCCESS)) {
+		SetFileOp(PFOP_NONE);
+		UpdateDisplayedInfo(true);
+	}
 	if (dwResult & FILE_COMPLETION_THREAD_SUCCESS) {
 		if (!m_nCompleteSourcesCount)
 			m_nCompleteSourcesCountHi = m_nCompleteSourcesCountLo = m_nCompleteSourcesCount = 1;
@@ -3027,10 +3152,19 @@ void CPartFile::DeletePartFile()
 {
 	ASSERT(!m_bPreviewing);
 
+	// Reject future snapshots; unsubmitted state must not recreate files after deletion.
+	m_metadataDeleting = true; m_metadataPending.reset(); m_metadataNeedsSave = false;
 	// Barry - Need to tell any connected clients to stop sending the file
 	StopFile(true);
 
-	if (GetFileOp() != PFOP_NONE) { //hashing, copying, uncompressing
+	bool writesPending = false;
+	for (POSITION pos = m_BufferedData_list.GetHeadPosition(); pos;) {
+		if (m_BufferedData_list.GetNext(pos)->flushed == PB_PENDING) { writesPending = true; break; }
+	}
+	if (GetFileOp() != PFOP_NONE || m_periodicSync.Busy() || writesPending
+		|| (m_metadataActive && !m_metadataActive->Finished())
+		|| ::InterlockedCompareExchange(&m_iWrites, 0, 0) > 0
+		|| (m_resizeRequest && !m_resizeRequest->Finished())) { //defer; never wait on GUI
 		if (!m_bDelayDelete) {
 			LogWarning(LOG_STATUSBAR, GetResString(IDS_DELETEAFTERFILEOP), (LPCTSTR)GetFileName());
 			m_bDelayDelete = true; //signal to hashing thread
@@ -3047,7 +3181,7 @@ void CPartFile::DeletePartFile()
 		m_hpartfile.Close();
 
 	static LPCTSTR const pszErrfmt = _T(" - %s");
-	if (_tremove(m_fullname)) {
+	if (_tremove(m_fullname) && errno != ENOENT) {
 		CString sFmt(GetResString(IDS_ERR_DELETE));
 		sFmt.AppendFormat(pszErrfmt, _tcserror(errno));
 		LogError(LOG_STATUSBAR, sFmt, (LPCTSTR)m_fullname);
@@ -3060,6 +3194,7 @@ void CPartFile::DeletePartFile()
 		LogError(LOG_STATUSBAR, sFmt, (LPCTSTR)partfilename);
 	}
 
+	(void)::DeleteFile(m_fullname + PARTMET_BAK_EXT + PARTMET_TMP_EXT);
 	const CString &BAKName(m_fullname + PARTMET_BAK_EXT);
 	if (!_taccess(BAKName, 0) && !::DeleteFile(BAKName)) {
 		CString sFmt(GetResString(IDS_ERR_DELETE));
@@ -3079,6 +3214,7 @@ void CPartFile::DeletePartFile()
 
 bool CPartFile::HashSinglePart(UINT partnumber, bool *pbAICHReportedOK)
 {
+	IoDiag::Scope diagScope(IoDiag::HashPart, this);
 	// Right now we demand that AICH (if we have one) and MD4 agree on a parthash, no matter what
 	// This is the most secure way in order to make sure eMule will never deliver a corrupt file,
 	// even if one or both of the hash algorithms were broken
@@ -3256,6 +3392,26 @@ void CPartFile::StopFile(bool bCancel, bool resort)
 
 void CPartFile::StopPausedFile()
 {
+	// Written payload must not pin the global receive budget while a healthy
+	// file is paused. Reuse normal retirement/hash/metadata checks only once
+	// every retained buffer has completed; never retry failed or pending writes.
+	const EPartFileStatus state = GetStatus();
+	if (inSet(state, PS_PAUSED, PS_INSUFFICIENT, PS_ERROR)) {
+		if (const DWORD error = m_periodicSync.Poll(m_nFileFlushTime)) {
+			LogError(LOG_STATUSBAR, _T("Failed to synchronise '%s': %s"),
+				(LPCTSTR)GetFileName(), (LPCTSTR)GetErrorMessage(error, 1));
+			SetStatus(PS_ERROR);
+		}
+	}
+	if (GetStatus() == PS_PAUSED && !m_bDelayDelete && GetFileOp() == PFOP_NONE
+		&& !m_BufferedData_list.IsEmpty()) {
+		bool written = true;
+		for (POSITION pos = m_BufferedData_list.GetHeadPosition(); pos;) {
+			if (m_BufferedData_list.GetNext(pos)->flushed != PB_WRITTEN) { written = false; break; }
+		}
+		if (written || m_resizeRequest || m_resizeDeferred
+			|| ::InterlockedCompareExchange(&m_asyncWriteError, 0, 0)) FlushBuffer();
+	}
 	//Once an hour, remove any sources for files which are no longer active downloads
 	if (inSet(GetStatus(), PS_PAUSED, PS_INSUFFICIENT, PS_ERROR) && !m_stopped && time(NULL) >= m_iLastPausePurge + HR2S(1))
 		StopFile();
@@ -3326,6 +3482,7 @@ void CPartFile::PauseFile(bool bInsufficient, bool resort)
 
 bool CPartFile::CanResumeFile() const
 {
+	if (m_metadataFailed) return true;
 	switch (GetStatus()) {
 	case PS_ERROR:
 		return GetCompletionError();
@@ -3338,6 +3495,10 @@ bool CPartFile::CanResumeFile() const
 
 void CPartFile::ResumeFile(bool resort)
 {
+	if (m_metadataFailed) {
+		m_metadataFailed = false; m_paused = m_stopped = m_insufficient = false;
+		SavePartFile(); NotifyStatusChange(); UpdateDisplayedInfo(true); return;
+	}
 	if (status == PS_COMPLETE || status == PS_COMPLETING)
 		return;
 	if (status == PS_ERROR && m_bCompletionError) {
@@ -3980,6 +4141,8 @@ uint32 CPartFile::WriteToBuffer(uint64 transize, const BYTE *data, uint64 start,
 
 	// Increment buffer size marker
 	m_nTotalBufferData += lenData;
+	IoDiag::TrackPayloadBytes(static_cast<LONGLONG>(lenData));
+	IoDiag::Record(IoDiag::BufferState, 0, this, m_nTotalBufferData, m_BufferedData_list.GetCount());
 
 	// Mark this small section of the file as filled
 	FillGap(newitem->start, newitem->end);
@@ -4003,6 +4166,7 @@ uint32 CPartFile::WriteToBuffer(uint64 transize, const BYTE *data, uint64 start,
 
 void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 {
+	IoDiag::Scope diagScope(IoDiag::FlushBuffer, this);
 	m_nLastBufferFlushTime = ::GetTickCount();
 	if (GetPartCount() <= 0) //&& m_BufferedData_list.IsEmpty())
 		return;
@@ -4011,7 +4175,22 @@ void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 	//	AddDebugLogLine(false, _T("Flushing file %s - buffer size = %ld bytes (%ld queued items) transferred = %ld [time = %ld]"), (LPCTSTR)GetFileName(), m_nTotalBufferData, m_BufferedData_list.GetCount(), m_uTransferred, m_nLastBufferFlushTime);
 
 	try {
-		ULONGLONG cursize = m_hpartfile.GetLength();
+		if (const DWORD error = static_cast<DWORD>(::InterlockedExchange(&m_asyncWriteError, 0)))
+			CFileException::ThrowOsError(static_cast<LONG>(error), m_hpartfile.GetFileName());
+		if (m_resizeRequest && m_resizeRequest->Finished()) {
+			const DWORD error = m_resizeRequest->Error();
+			m_resizeRequest.reset();
+			m_resizeDeferred = false;
+			if (error) CFileException::ThrowOsError(static_cast<LONG>(error), m_hpartfile.GetFileName());
+		}
+		// Do not query file metadata while a grow operation is inside the filesystem.
+		// This prefix was already sized before that operation was admitted.
+		ULONGLONG cursize = m_resizeSafeLength;
+		if (!m_resizeRequest) {
+			IoDiag::Scope diagLength(IoDiag::FileLength, this);
+			cursize = m_hpartfile.GetLength();
+		}
+		IoDiag::Record(IoDiag::BufferState, 0, this, m_nTotalBufferData, m_BufferedData_list.GetCount());
 		bool bCheckDiskspace = thePrefs.IsCheckDiskspaceEnabled() && thePrefs.GetMinFreeDiskSpace() > 0;
 		//Previously full file allocation was performed in a special thread. That thread was writing
 		// 1 byte at the end of file. Overlapped I/O is already in a separate thread, and synchronising
@@ -4023,7 +4202,7 @@ void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 		// Otherwise, write 1 byte after the real end of file and truncate after the write.
 
 		//Full file allocation flag: 0 - none; 1 - write an extra byte; 2 - use buffered data
-		byte uAllocate = static_cast<byte>(cursize <= 0 && m_nTotalBufferData > 0 && IsNormalFile() && thePrefs.GetAllocCompleteMode());
+		byte uAllocate = static_cast<byte>(!m_resizeRequest && cursize <= 0 && m_nTotalBufferData > 0 && IsNormalFile() && thePrefs.GetAllocCompleteMode());
 
 		ULONGLONG newsize;
 		if (IsNormalFile() && !m_BufferedData_list.IsEmpty()) {
@@ -4041,7 +4220,9 @@ void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 
 		// Check free disk space if required
 		if (bCheckDiskspace) {
+			IoDiag::Scope diagSpace(IoDiag::FreeSpace, this);
 			ULONGLONG uFreeDiskSpace = GetFreeDiskSpaceX(GetTmpPath());
+			diagSpace.Stop();
 			ULONGLONG uIncrease = thePrefs.GetMinFreeDiskSpace();
 			if (IsNormalFile()) {
 				if (newsize > cursize)
@@ -4057,35 +4238,56 @@ void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 			if (uIncrease >= uFreeDiskSpace)
 				AfxThrowFileException(CFileException::diskFull, 0, m_hpartfile.GetFileName());
 		}
-		// Ensure file is big enough for asynchronous writes
-		if (newsize)
-			m_hpartfile.SetLength(newsize); // may throw 'diskFull'
-
-		//pass data to the writing thread
 		CPartFileWriteThread *pThread = theApp.m_pPartFileWriteThread;
+		m_resizeDeferred = !uAllocate && newsize > cursize;
+		if (newsize && uAllocate) {
+			// Preserve the separate, opt-in full-allocation path and its sentinel write.
+			IoDiag::Scope diagResize(IoDiag::ResizeFile, this, newsize);
+			m_hpartfile.SetLength(newsize); // may throw 'diskFull'
+			cursize = newsize;
+		} else if (m_resizeDeferred && !m_resizeRequest && pThread && pThread->IsRunning()) {
+			DWORD error = 0;
+			if (pThread->PeriodicSync().SubmitGrowth((HANDLE)m_hpartfile,
+				RemoveFileExtension(m_fullname), newsize, m_resizeRequest, error)) {
+				m_resizeSafeLength = cursize;
+			} else if (error != ERROR_BUSY) {
+				m_resizeDeferred = false;
+				CFileException::ThrowOsError(static_cast<LONG>(error), m_hpartfile.GetFileName());
+			}
+		}
+
+		//pass only already-sized data to the writing thread
 		if (pThread && pThread->IsRunning()) {
-			bool bLocked = false;
-			for (POSITION pos = m_BufferedData_list.GetHeadPosition(); pos != NULL;) {
-				PartFileBufferedData *item = m_BufferedData_list.GetNext(pos);
-				if (item->flushed == PB_READY) {
-					if (!bLocked) {
-						bLocked = true;
-						pThread->m_lockFlushList.Lock();
-						if (uAllocate == 1) //an extra byte to allocate
-							pThread->m_FlushList.AddHead(ToWrite{ this, new PartFileBufferedData{m_nFileSize, m_nFileSize} });
+			CSingleLock lock(&pThread->m_lockFlushList, FALSE);
+			try {
+				for (POSITION pos = m_BufferedData_list.GetHeadPosition(); pos;) {
+					PartFileBufferedData* item = m_BufferedData_list.GetNext(pos);
+					if (item->flushed != PB_READY || (IsNormalFile() && item->end >= cursize)) continue;
+					if (!lock.IsLocked()) {
+						IoDiag::Scope diagLock(IoDiag::QueueLock, this);
+						lock.Lock(); diagLock.Stop();
+						if (!pThread->IsRunning()) { lock.Unlock(); break; } // shutdown admission fence
+						if (uAllocate == 1) {
+							std::unique_ptr<PartFileBufferedData> allocation(new PartFileBufferedData{m_nFileSize, m_nFileSize});
+							pThread->m_FlushList.AddHead(ToWrite{this, allocation.get(), IoDiag::Now()});
+							allocation.release();
+							::InterlockedIncrement(&m_iWrites);
+						}
 					}
-					if (uAllocate == 2 && pos == NULL) //using the last item for allocation
-						pThread->m_FlushList.AddHead(ToWrite{this, item});
-					else
-						pThread->m_FlushList.AddTail(ToWrite{this, item});
-					item->dwError = 0; //reset error (this could be a retry)
+					if (uAllocate == 2 && pos == NULL)
+						pThread->m_FlushList.AddHead(ToWrite{this, item, IoDiag::Now()});
+					else pThread->m_FlushList.AddTail(ToWrite{this, item, IoDiag::Now()});
+					::InterlockedIncrement(&m_iWrites); // owns file until failure/completion
+					item->dwError = 0;
 					item->flushed = PB_PENDING;
 				}
+			} catch (...) {
+				if (lock.IsLocked()) lock.Unlock();
+				pThread->WakeUpCall(); // already-admitted work must not be stranded by allocation failure
+				throw;
 			}
-			if (bLocked)
-				pThread->m_lockFlushList.Unlock();
-			if (!pThread->m_FlushList.IsEmpty()) //let it sleep if nothing to do
-				pThread->WakeUpCall();
+			if (lock.IsLocked()) lock.Unlock();
+			pThread->WakeUpCall();
 		}
 
 		//process data from the writing thread
@@ -4094,7 +4296,7 @@ void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 			PartFileBufferedData *item = m_BufferedData_list.GetNext(pos);
 			switch (item->flushed) {
 			case PB_READY:
-				ASSERT(!pThread || !pThread->IsRunning());
+				ASSERT(!pThread || !pThread->IsRunning() || (IsNormalFile() && item->end >= cursize));
 			case PB_PENDING:
 				continue;
 			case PB_ERROR:
@@ -4107,7 +4309,7 @@ void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 		}
 
 		// Partfile should never be too large
-		if (m_hpartfile.GetLength() > m_nFileSize) {
+		if (!m_resizeRequest && m_hpartfile.GetLength() > m_nFileSize) {
 			// "last chance" correction. the real bugfix had to be applied elsewhere
 			TRACE(_T("Partfile \"%s\" is too large! Truncating %I64u byte(s).\n"), (LPCTSTR)GetFileName(), m_hpartfile.GetLength() - (uint64)m_nFileSize);
 			m_hpartfile.SetLength(m_nFileSize);
@@ -4481,6 +4683,7 @@ void CPartFile::DeleteWrittenItem(const POSITION pos)
 	const PartFileBufferedData *item = m_BufferedData_list.GetAt(pos);
 	ASSERT(!item->dwError);
 	m_nTotalBufferData -= item->end - item->start + 1;
+	IoDiag::TrackPayloadBytes(-static_cast<LONGLONG>(item->end - item->start + 1));
 	// SLUGFILLER: SafeHash - could be more than one part
 	for (INT_PTR i = (INT_PTR)(item->start / PARTSIZE); i <= (INT_PTR)(item->end / PARTSIZE); ++i)
 		m_aChangedPart[i] = true;

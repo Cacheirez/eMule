@@ -1,0 +1,174 @@
+# Artefactos y relevo — 12 de diciembre de 2026
+
+Ensayo de Miguel del candidato Metadatos: **mejora parcial, no aceptado**. Dump 9
+identificado; pausas residuales GetLength en GUI. Informe
+[HDD_DUMP9_METADATA_LENGTH.md](HDD_DUMP9_METADATA_LENGTH.md). No se ha generado
+otro cliente en este bloque; la identidad y los hashes siguientes siguen vigentes.
+
+## Entrega vigente: guardado de metadata en segundo plano
+
+[CI 48822352710](https://github.com/Cacheirez/eMule/actions/runs/48822352710): **PASS**, fuente `cb36760675a3d9549788fffdfe09a1db2211e9b1`.
+Cuatro suites nativas v141 (sync/payload, crecimiento, IOCP32 y metadata),
+compilación referencia/candidato x64 Release y 33 comprobaciones TLS PASS.
+Tres modos de arranque/cierre y 36 respuestas WM_NULL sin timeout en reposo;
+el candidato crea una descarga sintética, guarda principal/backup idénticos,
+cierra, vuelve a arrancar sin URI y el loader real restaura una descarga.
+Segundo cierre correcto; .part de 0 bytes y formato 0xe0/hash esperados.
+Perfil conflictivo, registro, asociaciones y autostart simulados preservados.
+Firewall bloquea red; no hay transferencias ni prueba del HDD K:.
+
+Paquete `evidence/eMule-Prueba-HDD-Metadatos-cb36760.zip`, 51424048 bytes; SHA-256
+`36a68b5abce0d8eb9d5f5c9b6e76b69f07068c2a2b5eb59a9f0795bae1c63a43`. CRC, binarios, configuración y 12 archivos de fuentes GPL PASS.
+Raíz `eMule-Prueba-Metadatos`, recursos oficiales, cuatro idiomas, EXE/PDB,
+configuración independiente y evidencia técnica sintética. Anteriores conservados.
+
+EXE 9464832 bytes; SHA-256 `6412e27620ab8a8323acf2c17872aeca821f2bd751127dac1032a308798d5e32`.
+PDB 56692736 bytes; SHA-256 `4893db3cb48b7c72a0d093c4fe9cbef685dc1fecc41a9b0b1da0540ed2001ea7`.
+GUID `00b32a55-58d4-4729-b689-5a565b46f45d`, age 1, coincidente entre CodeView y PDB.
+Artefactos en `evidence/ci-48822352710` y verificación
+`evidence/artifact-verification-48822352710.json`; verificación ZIP adyacente al paquete.
+El relevo posterior es documental: el cliente y las fuentes empaquetadas son `cb36760`.
+
+## Entrega anterior: IOCP con cota 32
+
+[CI 48769857626](https://github.com/Cacheirez/eMule/actions/runs/48769857626): **PASS**, fuente `6990c8459f403e6ba2ef72ef8c600234d8bce99d`.
+Tres suites nativas v141 (sync/payload, crecimiento y pump IOCP), compilación
+referencia/candidato x64 Release, TLS 33 comprobaciones; tres arranques/cierres
+con código 0 y 36 respuestas WM_NULL en reposo sin timeout. Perfil conflictivo,
+registro, asociaciones y autostart simulados preservados. Sin descargas/HDD real.
+
+Paquete local `evidence/eMule-Prueba-HDD-IO32-6990c84.zip`, 51375256 bytes.
+SHA-256 `5e04a404da6eabdf03d14eb3cb5eff36ad9c837a861208124b019ac194860f71`. CRC y 12 archivos de fuentes GPL PASS.
+Raíz `eMule-Prueba-IO32`, recursos/idiomas oficiales, EXE/PDB, configuración nueva,
+fuentes exactas compiladas y evidencia técnica. Los paquetes anteriores se conservan.
+
+EXE 9453568 bytes; SHA-256 `5cec419311fc651f40f717ab723e717934106ab60afe43968e7effded2ffdee5`.
+PDB 56659968 bytes; SHA-256 `19bcaa4a94593b8d30e50fe2adb8581402ef8b35da959831f2a937aad6c010fd`.
+GUID `8dd46406-ec0a-4e6d-9878-00b8db1e60ea`, age 1, coincidente con CodeView.
+Artefactos originales preservados en `evidence/ci-48769857626` e informe
+`evidence/artifact-verification-48769857626.json`; verificación ZIP adyacente al paquete.
+Relevo posterior solo documental; aplicación y fuentes del ZIP corresponden a `6990c84`.
+HDD probado en dump 8: cota 32 verificada, bloqueo GUI en `.part.met.bak`
+persistente; sin aceptación final. [Análisis](HDD_DUMP8_IO32_METADATA.md).
+
+## Entrega anterior: ampliación, mejora parcial sin aceptación final
+
+### Candidato 6b9f4df
+
+[CI 48680454122](https://github.com/Cacheirez/eMule/actions/runs/48680454122): **PASS**, fuentes `6b9f4df52164fcac57221d137ee759260a13ee6c`. Compilación x64 Release referencia/candidato,
+ambas suites nativas v141 (sync/payload y crecimiento), TLS 33 comprobaciones,
+tres arranques/cierres con código 0 y 36 respuestas WM_NULL en reposo sin timeout.
+Perfil conflictivo, registro, asociaciones y autostart simulados preservados.
+No acredita comportamiento real con descargas en K:.
+
+Paquete local `evidence/eMule-Prueba-HDD-Resize-6b9f4df.zip`, 51351774 bytes.
+SHA-256 `1f19e45f66417096dd8bc32acd98e9145d377524829f83eef76749aca5b95438`. CRC y 12 archivos de fuentes GPL PASS.
+Carpeta raíz `eMule-Prueba-Resize`, con recursos/idiomas oficiales, EXE/PDB,
+configuración nueva y evidencia. Original y candidatos anteriores preservados.
+
+EXE: 9450496 bytes; SHA-256 `bee0413b71d82bad11b14a61bf92ac59594352cd06d807ed9ae846c2beb46497`.
+PDB: 56635392 bytes; SHA-256 `3637895e9bdc11a1d5b66e81d7423f41528ecb5125e3e661b8e717e3cef7c855`.
+GUID `94041a7e-33ba-45e8-b9b3-778ac1ae8388`, age 1, coincidente con CodeView.
+Descarga original CI preservada en `evidence/ci-48680454122`; informe
+`evidence/artifact-verification-48680454122.json` y verificación ZIP adyacente.
+Fuentes exactas compiladas incluidas. El relevo posterior solo modifica documentos.
+Ver [HDD_REPRO.md](HDD_REPRO.md). Prueba real de este candidato PENDIENTE.
+
+## Entrega anterior: sincronización periódica (no aceptada en HDD)
+
+### Candidato 1fc6257
+
+[CI 48034932883](https://github.com/Cacheirez/eMule/actions/runs/48034932883): **PASS** sobre `1fc625798dd90a47077cbc478108301e9835f805`.
+Compilación integral referencia/candidato x64 Release, test nativo v141 y TLS
+33 comprobaciones, cero fallos. Tres arranques/cierres con código 0 y 36 respuestas
+WM_NULL sin timeout en reposo. Candidato off/on conserva el perfil conflictivo,
+modo HKCU, inicio automático y asociación simulados; rutas propias comprobadas.
+Esto no mide rendimiento con descargas ni prueba el HDD real.
+
+Paquete local: `evidence/eMule-Prueba-HDD-1fc6257.zip`, 51310981 bytes.
+SHA-256 `28957bc1fe511084b37bbb4ae2a1c36c724634d863aaed4a39d083f575b98bb2`. CRC y 12 archivos de fuentes GPL PASS.
+Incluye recursos y lenguajes oficiales, configuración nueva, CMD de arranque,
+EXE/PDB emparejados y evidencia técnica. Nunca se ha ejecutado sobre K:.
+
+EXE: 9448448 bytes; SHA-256 `45027c3b601111f6ab6610bdffb38d25100d225f94bf0482b6f9b45fed0abf55`.
+PDB: 56610816 bytes; SHA-256 `1c8a343a885987152a8f38686028fd484b52286fd577c7f0069ffe7e53a688cd`.
+GUID `e6a031bf-9fdb-4e92-9d93-8891d7f1f5c2`, age 1, coincidente con CodeView del EXE.
+
+Recuperación: artefactos `untested-windows-x64-baseline-candidate` y
+`windows-build-evidence` del run anterior, preservados en `evidence/ci-48034932883`.
+El nombre histórico del artefacto binario no describe el smoke posterior del mismo run.
+Empaquetador reproducible: `tools/Package-Portable.py`; informe local
+`evidence/eMule-Prueba-HDD-1fc6257.verification.json`. Fuentes exactas compiladas
+incluidas en el ZIP; el commit de relevo posterior solo modifica documentación.
+Instrucciones sencillas: [HDD_REPRO.md](HDD_REPRO.md). HDD real PENDIENTE.
+
+## Evidencia histórica: paquetes anteriores
+
+## Resultado técnico
+
+[CI 47963037917](https://github.com/Cacheirez/eMule/actions/runs/47963037917): PASS,
+13 min 5 s. Fuentes compiladas: `ac1a68858aa071cd0bfecd9f62fff37da3a47f99`.
+Windows-2022 imagen `20261129.381.1`, MSVC `19.16.27054`, v141_xp,
+SDK `10.0.26100.0`, Python `3.12.10`, x64 Release `/MT` y símbolos.
+La compilación original no ejecutó las aplicaciones. Después, ambas se han
+ejecutado en el smoke aislado PASS `47974082220`, tests `473542d`.
+La referencia oficial binaria y el tag se mantienen independientes e intactos.
+
+| Variante | EXE bytes | SHA-256 del EXE |
+|---|---:|---|
+| Reconstruida | 9439744 | `e48294a31e6f5554fb6d5b7268ca0d805ce410a50ed02996e5ed8e5b5436150e` |
+| Candidato | 9449472 | `797dbfd77ccde5b1841a23662e4a077deaa9ed8623147fd6740c392bbcd18b09` |
+
+PDB reconstruido: 56569856 bytes,
+SHA-256 `ecc696dec7ce127a7659c63fda1ab59fd4b0d2355ff46c455ac74965267cc3da`,
+GUID `0ff0eca7-4683-4374-83c7-5bf0ff5b1b0d`, age 1.
+
+PDB candidato: 56586240 bytes,
+SHA-256 `75ecdb07cbb5ac817f0c026a33ab48f9249cf80fa04d2746a8911249a49d1c7f`,
+GUID `f3e89260-06b1-47ca-8df6-8719317d669a`, age 1.
+Los GUID/age de CodeView en los EXE coinciden con los de sus PDB. El namespace
+diagnóstico aparece en el PDB candidato y no en el reconstruido. No se ha
+probado todavía la extracción en WinDbg durante la ejecución de eMule.
+
+## Recuperación de resultados
+
+Artefactos del run (retención siete días): `windows-build-evidence` y
+`untested-windows-x64-baseline-candidate`. Descargados y preservados localmente.
+
+Paquete local: `evidence/emule-diagnostico-x64-ac1a688.zip`, 66926533 bytes.
+SHA-256 `16981090a956b0ed20821fe5d9d79be036bfb59eec5e0b3f4ae81634a7b69814`.
+Contiene ambos EXE/PDB, avisos/licencias, manifiesto y 11 archivos de fuentes
+completas del tag/candidato, bibliotecas y submódulos, sin historias .git ni datos
+del usuario. El framework TLS del mismo SHA se usa en los dos puntos del árbol.
+Las configuraciones y el puerto se reconstruyen con los scripts del commit exacto.
+CRC de todo el ZIP y SHA-256 de binarios/archivos de fuentes comprobados.
+
+Paquete actualizado para HDD: `evidence/emule-diagnostico-x64-hdd.zip`,
+70567122 bytes, SHA-256
+`ebb2ce48b9424ab71617fad15a5258249f5979f797ba1d38882bd965b6fd2e96`.
+Contiene exactamente los mismos cuatro binarios verificados, 12 archivos de
+fuentes (añade los tests `473542d`), licencias, evidencia runtime y guía HDD.
+CRC de todo el ZIP, cuatro hashes de binarios y 12 hashes de fuentes PASS.
+Se conserva en `evidence/delivery-hdd-47974082220`; verificación en
+`evidence/delivery-hdd-verification.json`. No se publica como release.
+
+ZIP oficial independiente: `evidence/reference-official/eMule0.72a_x64.zip`,
+SHA-256 `8035b94e90e07510e73d64d25b290b2e1429bbbb887709b06ad4268a80777d0e`.
+EXE contenido, inspeccionado sin ejecutar:
+SHA-256 `8c25c5f3e509d399304cf6c3f5cf1ed7c490c622d6d3a75c9097edbf88fee848`.
+
+## Continuación autorizada
+
+F0-BUILD completado. El 08-12-2026 Miguel autoriza continuar autónomamente con
+F1-SMOKE: entorno aislado, configuración/rutas comprobadas y fixtures TLS sintéticos.
+F1-SMOKE completado: CI `47974082220`, tests `473542d`, 33 comprobaciones TLS,
+referencia/candidato off/on con arranque, 36 WM_NULL sin timeout en reposo, cierre
+con código 0 y rutas aisladas verificadas. Datos y límites en TEST_RESULTS.md.
+Siguiente: primera reproducción con el HDD de Miguel según HDD_REPRO.md y análisis
+de la captura antes de repetir matrices. No hay PASS bajo carga, integridad de
+descargas ni reanudación; extracción del anillo desde un dump aún pendiente.
+
+Código publicado en `modernization/async-download-io`, PR #1 en borrador y sin
+fusionar. Logs, ZIP y resultados generados quedan locales/ignorados; no hay código
+pendiente de publicar. No hace falta repetir esta compilación por cambios solo de
+documentación. Escalado: NO. Nuevo hilo: no necesario; este relevo permite continuar.

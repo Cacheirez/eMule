@@ -1,0 +1,153 @@
+# Evidencia local reproducible
+
+## Dump 9: candidato Metadatos, mejora parcial
+
+`hdd-metadata-dump9/` conserva en privado copia del dump y SHA-256, identidad
+CodeView, stacks con PDB emparejado, anillo exportado, CSV y resúmenes reproducibles
+`summarize.py`/`queues.py`. Fuente `cb36760`; GUI idle al capturar, dos scopes
+FileLength GUI de 3,258/4,148 s; metadata inactiva, 32 IO pendientes STATUS_PENDING,
+sin errores de aplicación pendientes en diez propietarios. Dos completions a
+99,87 s desde encolado, no una medición exclusiva de latencia física.
+Evento disk 153 posterior y correlación K: → disco USB 9 preservados en local;
+la primera consulta restringida denegada no se cuenta como cero eventos.
+Informe público `docs/HDD_DUMP9_METADATA_LENGTH.md`, sin dump, capturas ni nombres
+de descargas. Sin escrituras en K:, cambios del cliente ni repetición de CI.
+
+## Candidato metadata: evidencia preservada
+
+[CI 48822352710](https://github.com/Cacheirez/eMule/actions/runs/48822352710): **PASS**, fuente `cb36760675a3d9549788fffdfe09a1db2211e9b1`.
+Cuatro suites nativas v141 (sync/payload, crecimiento, IOCP32 y metadata),
+compilación referencia/candidato x64 Release y 33 comprobaciones TLS PASS.
+Tres modos de arranque/cierre y 36 respuestas WM_NULL sin timeout en reposo;
+el candidato crea una descarga sintética, guarda principal/backup idénticos,
+cierra, vuelve a arrancar sin URI y el loader real restaura una descarga.
+Segundo cierre correcto; .part de 0 bytes y formato 0xe0/hash esperados.
+Perfil conflictivo, registro, asociaciones y autostart simulados preservados.
+Firewall bloquea red; no hay transferencias ni prueba del HDD K:.
+
+Paquete `evidence/eMule-Prueba-HDD-Metadatos-cb36760.zip`, 51424048 bytes; SHA-256
+`36a68b5abce0d8eb9d5f5c9b6e76b69f07068c2a2b5eb59a9f0795bae1c63a43`. CRC, binarios, configuración y 12 archivos de fuentes GPL PASS.
+Raíz `eMule-Prueba-Metadatos`, recursos oficiales, cuatro idiomas, EXE/PDB,
+configuración independiente y evidencia técnica sintética. Anteriores conservados.
+
+EXE 9464832 bytes; SHA-256 `6412e27620ab8a8323acf2c17872aeca821f2bd751127dac1032a308798d5e32`.
+PDB 56692736 bytes; SHA-256 `4893db3cb48b7c72a0d093c4fe9cbef685dc1fecc41a9b0b1da0540ed2001ea7`.
+GUID `00b32a55-58d4-4729-b689-5a565b46f45d`, age 1, coincidente entre CodeView y PDB.
+Artefactos en `evidence/ci-48822352710` y verificación
+`evidence/artifact-verification-48822352710.json`; verificación ZIP adyacente al paquete.
+El relevo posterior es documental: el cliente y las fuentes empaquetadas son `cb36760`.
+
+- `baseline-build.log`: único intento `MSBuild srchybrid/emule.sln /m /t:Build
+  /p:Configuration=Release /p:Platform=x64 /nologo /v:minimal`; exit 1/MSB3202.
+- `tools/Build-Release.ps1 -VerifyOnly`: exit 2, detecta seis proyectos externos,
+  MFC y v141_xp ausentes. SDK 26100 presente.
+- `cmd /c tools/diagnostics/test-recorder.cmd`: PASS disabled y enabled; x64 MSVC
+  14.44.35207, 4 productores, 80000 muestras, wrap y colisión forzada. Anillo 720896 B.
+- `python tools/diagnostics/decode.py evidence/recorder-test.bin --frequency 10000000
+  --csv evidence/recorder-test.csv`: 8192 muestras válidas, sin fallo.
+- Decodificador: prueba sintética de ordenación, exclusión de ranura ocupada y
+  rechazo de longitud/tipo inválidos superada.
+- Generador: dos archivos de 1 MiB con SHA-256 verificado aparte y rechazo de
+  directorio existente. Sonda GUI/build: sintaxis PowerShell válida; props XML válido.
+
+Logs, EXE, PDB, dump, binario del anillo y CSV son locales, ignorados por Git.
+Hay muestras de ventanas de eMule en CI aislada; no hay capturas de descargas/HDD.
+Consultar `docs/TEST_RESULTS.md`.
+
+## Compilación completa comprobada
+
+- Run `47963037917`, fuentes `ac1a688`: PASS de ambas variantes x64 Release/PDB.
+- `artifact-verification-47963037917.json`: SHA-256, tamaños y GUID/age EXE/PDB.
+- `ci-47963037917-binaries` y `ci-47963037917-logs`: artefactos descargados sin ejecutar.
+- `emule-diagnostico-x64-ac1a688.zip`: paquete de diagnóstico con fuentes/licencias;
+  CRC, cuatro hashes de binarios y once hashes de fuentes PASS.
+- `reference-official/eMule0.72a_x64.zip`: referencia oficial independiente verificada.
+- Ese paquete original solo acreditaba compilación; el smoke posterior usa
+  exactamente sus mismos EXE/PDB. Relevo y hashes: `docs/BUILD_ARTIFACTS.md`.
+
+## Smoke aislado y entrega para HDD
+
+- `ci-47974082220-runtime`: PASS completo, tests `473542d`, aplicaciones `ac1a688`.
+  TLS 33/33; tres arranques/cierres con código 0, 36 WM_NULL sin timeout en reposo;
+  rutas config/Temp/Incoming propias, firewall activo y sin descargas.
+- `ci-*-failure.log` y resultados de intentos anteriores conservan los errores del
+  test y fixture, sin convertirlos en fallos del juego ni borrar evidencias.
+- `emule-diagnostico-x64-hdd.zip`: 70567122 bytes, SHA-256
+  `ebb2ce48b9424ab71617fad15a5258249f5979f797ba1d38882bd965b6fd2e96`.
+  `delivery-hdd-verification.json`: CRC, cuatro binarios y 12 fuentes PASS.
+- Siguiente tarea única: primera reproducción con el HDD de Miguel; procedimiento
+  `docs/HDD_REPRO.md`. Ninguna prueba ha usado su perfil o sus descargas habituales.
+
+## Cliente completo HDD vigente
+
+[CI 48034932883](https://github.com/Cacheirez/eMule/actions/runs/48034932883): **PASS** sobre `1fc625798dd90a47077cbc478108301e9835f805`.
+Compilación integral referencia/candidato x64 Release, test nativo v141 y TLS
+33 comprobaciones, cero fallos. Tres arranques/cierres con código 0 y 36 respuestas
+WM_NULL sin timeout en reposo. Candidato off/on conserva el perfil conflictivo,
+modo HKCU, inicio automático y asociación simulados; rutas propias comprobadas.
+Esto no mide rendimiento con descargas ni prueba el HDD real.
+- `ci-48034932883`: evidencia y EXE/PDB originales preservados.
+- `artifact-verification-48034932883.json`: PE/PDB emparejados y hashes PASS.
+- `eMule-Prueba-HDD-1fc6257.zip`: 51310981 bytes,
+  SHA-256 `28957bc1fe511084b37bbb4ae2a1c36c724634d863aaed4a39d083f575b98bb2`; CRC, configuración y 12 fuentes PASS.
+- `async-sync-test-run09.log` y `recorder-budget-validation.log`: PASS local.
+- Siguiente paso único: ensayo del WD por Miguel. No se ha usado K:.
+
+## Dump real HDD 11-12-2026
+
+- hdd-dump-20261211: copia privada de dump, stacks, anillo y resumen de colas.
+- PDB coincide con candidato 1fc6257; anillo activo, 8.192 eventos / 0,682 s.
+- Dump SHA-256 `aa3a57e80a64407fd7ebcce70b8146cd02c7152452745af66165d0b844de0b18`.
+- Candidato no aceptado; informe público sin nombres de descargas en
+  docs/HDD_DUMP_20261211.md. Miguel precisa paradas breves y aporta segundo dump.
+
+## Segundo dump HDD 11-12-2026
+
+- `hdd-dump2-20261211`: volcado privado, stacks, anillo y colas.
+- SHA-256 `28d75d083b1ebd4cbe34171d2f4194f04d31811e07089413b7ab034980402f2c`.
+- GUI en SetEndOfFile dentro de recepción; ampliación de 184.320 bytes.
+- Comparación y límites en `docs/HDD_DUMP2_20261211.md`. No publicar dumps/logs.
+
+## Segundo cliente completo HDD: ampliación normal
+
+Resultado real posterior: dumps 3–6 analizados en `hdd-residual-20261211`.
+GUID/age comprobados por dump, hashes y contadores en `summary.json`; pilas y
+anillos privados. GUI en backup INI, hasta 9.391 peticiones kernel pendientes.
+No hay nueva corrección ni aceptación final; informe `docs/HDD_RESIDUAL_20261211.md`.
+
+[CI 48680454122](https://github.com/Cacheirez/eMule/actions/runs/48680454122): **PASS**, fuentes `6b9f4df52164fcac57221d137ee759260a13ee6c`. Compilación x64 Release referencia/candidato,
+ambas suites nativas v141 (sync/payload y crecimiento), TLS 33 comprobaciones,
+tres arranques/cierres con código 0 y 36 respuestas WM_NULL en reposo sin timeout.
+Perfil conflictivo, registro, asociaciones y autostart simulados preservados.
+No acredita comportamiento real con descargas en K:.
+
+- `ci-48680454122`: build y evidencia originales, sin datos privados del HDD.
+- `artifact-verification-48680454122.json`: GUID/age y hashes PASS.
+- `eMule-Prueba-HDD-Resize-6b9f4df.zip`: 51351774 bytes; SHA-256 `1f19e45f66417096dd8bc32acd98e9145d377524829f83eef76749aca5b95438`.
+- `build/async-growth02`: pruebas locales focalizadas PASS.
+- Siguiente paso: prueba real de Miguel. No se ha tocado K: automáticamente.
+
+## Cliente completo IO32
+
+Dump 8 en `hdd-io32-dump8`: sí corresponde a IO32, máximo 32. GUI en backup
+`.part.met`, espera mínima 11 s y reintentos System de K: posteriores a la captura.
+Identidad/hash, logs, anillo y eventos conservados privados. Informe técnico
+`docs/HDD_DUMP8_IO32_METADATA.md`. Ensayo reproducido, aceptación no conseguida.
+
+Dump 7 analizado después, en `hdd-io32-dump7`: el módulo real es `1fc6257`, no
+IO32. Copia privada, SHA/GUID en identity.json y logs con sus símbolos correctos.
+Comprobados los tres EXE instalados por SHA; no se modificaron ni ejecutaron.
+Informe técnico `docs/HDD_DUMP7_IDENTITY.md`; ensayo de IO32 identificado pendiente.
+
+[CI 48769857626](https://github.com/Cacheirez/eMule/actions/runs/48769857626): **PASS**, fuente `6990c8459f403e6ba2ef72ef8c600234d8bce99d`.
+Tres suites nativas v141 (sync/payload, crecimiento y pump IOCP), compilación
+referencia/candidato x64 Release, TLS 33 comprobaciones; tres arranques/cierres
+con código 0 y 36 respuestas WM_NULL en reposo sin timeout. Perfil conflictivo,
+registro, asociaciones y autostart simulados preservados. Sin descargas/HDD real.
+
+- `ci-48769857626`: build y evidencia originales, sin datos privados del HDD.
+- `artifact-verification-48769857626.json`: PE/PDB emparejados y hashes PASS.
+- `eMule-Prueba-HDD-IO32-6990c84.zip`: 51375256 bytes; SHA-256 `5e04a404da6eabdf03d14eb3cb5eff36ad9c837a861208124b019ac194860f71`.
+- `build/bounded-io01`: pruebas locales focalizadas PASS.
+- Informe técnico publicado con autorización; dumps/capturas privados en sus
+  directorios anteriores. Ninguna prueba automática sobre K:. HDD PENDIENTE.
