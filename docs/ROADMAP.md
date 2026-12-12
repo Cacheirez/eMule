@@ -6,14 +6,18 @@
 su relevo; nunca dumps, capturas ni datos de descargas. La autorización expresa
 resuelve el rechazo anterior de auto-review. Se conservan originales y logs en local.
 
-**F2-LENGTH-FIX — AUTORIZADO, EN CURSO:** Miguel autoriza el 12-12-2026 implementar,
-probar y preparar otro cliente. Contrato e implementación local: tamaño confirmado,
-ampliación/validación en worker, sobrelongitud y truncación quiescente, errores,
-cancelación/finalización/cierre. Cinco suites nativas locales PASS. Siguiente tarea
-única: build completo y CI con rehash/finalización real del fixture, antes de
-verificar y entregar el paquete. Contrato `docs/ASYNC_EXTENT_CANDIDATE.md`.
-La carga/importación conserva su barrera explícita; otras rutas de disco continúan
-síncronas. No se ha usado K: ni el perfil habitual para pruebas automáticas.
+**F2-LENGTH-HDD — SIGUIENTE TAREA ÚNICA, REQUIERE MIGUEL:** extraer la nueva
+carpeta `eMule-Prueba-Tamano` en K: y probar descargas nuevas, avance, respuesta,
+finalización y cierre normal. Procedimiento en `docs/HDD_REPRO.md`.
+
+**F2-LENGTH — COMPLETADO TÉCNICO:** contrato e implementación autorizados el
+12-12-2026. Fuente `3024ad1`, CI `48986401284` PASS; cinco suites nativas, cliente
+aislado y fixture completo con hash/validación/traslado/cierre comprobados.
+Extensión confirmada, sobrelongitud/corrección quiescente, errores y drenaje;
+paquete completo, EXE/PDB y fuentes verificados. No equivale a aceptación HDD
+ni a toda la matriz de errores MFC. Contrato `docs/ASYNC_EXTENT_CANDIDATE.md`.
+La carga/importación conserva su barrera explícita y siguen otras rutas de disco
+síncronas. Sin escrituras automáticas en K: ni cambios del perfil habitual.
 
 **F2-METADATA-HDD / DUMP9 — ENSAYO Y ANÁLISIS COMPLETADOS, MEJORA PARCIAL:**
 Miguel comunica menos bloqueos y más breves, pero persisten. Dump 9 sí es
@@ -105,7 +109,7 @@ hashes en `docs/BUILD_ARTIFACTS.md`; el PASS de compilación no es aceptación r
 | F4-ACCEPT | PENDIENTE | Matriz completa, sin umbrales acreditados todavía |
 
 El fork es `Cacheirez/eMule`. La fuente del ejecutable comprobado es
-`cb36760`, publicada en la [PR #1](https://github.com/Cacheirez/eMule/pull/1),
+`3024ad1`, publicada en la [PR #1](https://github.com/Cacheirez/eMule/pull/1),
 abierta en borrador y sin fusionar. Base de la PR: **`v0.72a`**, SHA `ac3d52e`;
 `master` del fork apunta a una versión anterior (`88a8c8f`) y permanece intacta.
 La copia de trabajo aislada conserva los cambios y evidencia local; no se ha
@@ -113,20 +117,18 @@ modificado el checkout de OpenFodder ni el clon del usuario.
 
 ## Próximos pasos ordenados
 
-1. **F2-LENGTH-CONTRACT — RECOMENDADO:** fijar contrato de longitud confirmada y
-   validación fuera de GUI; depende del dump 9 ya analizado, no de otra captura.
-2. **F2-LENGTH-FIX — PROPUESTO TRAS EL CONTRATO:** implementación y pruebas de
-   errores, crecimiento, sobrelongitud, cancelación y cierre antes de otro cliente.
-3. **F2-LENGTH-HDD — PROPUESTO TRAS LA VALIDACIÓN:** cliente completo nuevo y
-   prueba de Miguel en K:, dependiente de EXE/PDB y paquete verificados.
-4. **F2-CONFIG/STORAGE — PROPUESTO, SEPARADO:** abordar el guardado INI o contrastar
-   configuración aislada en NVMe con temporales K:, sin tocar el perfil habitual.
-   No iniciar toda la persistencia ni modificar el dispositivo por conjetura.
-   Evaluar aparte los reintentos USB sin instalaciones/cambios globales automáticos.
-5. **F4-ACCEPT — PROPUESTO:** ampliar errores reales, recuperación/reanudación y
-   redes antes de aceptación general; los tests sintéticos no cubren esa matriz.
+1. **F2-LENGTH-HDD — AUTORIZADO, REQUIERE MIGUEL:** probar el nuevo cliente en K:
+   con carga comparable, descargas nuevas, avance/respuesta/finalización y cierre.
+   Depende de extraer y abrir el paquete nuevo; no exige otra cuenta ni mover datos.
+2. **F2-LENGTH-RESULT — AUTORIZADO TRAS EL ENSAYO:** evaluar el resultado. Si sigue
+   una espera larga, correlacionar el dump nuevo con el PDB y ExtentValidation;
+   no pedir capturas genéricas de una ruta que ya esté localizada.
+3. **F2-CONFIG/STORAGE — PROPUESTO SEGÚN EVIDENCIA:** abordar INI u otras rutas
+   síncronas y evaluar aparte los reintentos USB. No cambiar el perfil habitual,
+   controladores, timeouts ni el dispositivo automáticamente por conjetura.
+4. **F4-ACCEPT — PROPUESTO:** ampliar errores reales, recuperación, variantes de
+   filesystem y redes antes de aceptación general; los tests no cubren esa matriz.
 
-Siguiente acción recomendada: F2-LENGTH-CONTRACT. El ensayo y el análisis del dump 9
-ya están completados; falta concretar e implementar la siguiente corrección.
-No hay otra prueba humana pendiente para localizar este punto del bloqueo.
-PR #1 permanece abierta, en borrador y sin fusionar. No declarar resuelto el bloqueo.
+Siguiente acción recomendada: F2-LENGTH-HDD de Miguel. Es la comprobación necesaria
+en el entorno que reproduce el problema. No se requiere otra autorización para el
+paquete preparado; detenerse hasta su resultado. PR #1 sigue en borrador, sin fusionar.

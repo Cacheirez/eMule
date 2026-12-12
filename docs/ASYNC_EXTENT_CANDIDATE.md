@@ -78,12 +78,22 @@ truncar, corrección exclusiva, conservación de bytes, reducción inesperada,
 disk full inyectado, reintento, cola llena, sparse y drenaje/pinning al cerrar.
 No es una prueba de fallo eléctrico ni de toda la integración MFC bajo errores.
 
-Pendiente: build completo v141 x64 y CI con las cinco suites, TLS y cliente aislado.
-El smoke conserva creación/backup/recarga de metadata y añade un fixture completo
-de 64 KiB de ceros, MD4 `852a956d761490d5119dbd557121db18` calculado mediante
-CertUtil. El loader, hash, validación final y traslado son los del cliente real;
-se comprueba SHA-256, limpieza de temporales, respuesta y cierre. No hay red ni K:.
-No se confunde ese fixture con una transferencia de red real.
+[CI 48986401284](https://github.com/Cacheirez/eMule/actions/runs/48986401284): **PASS**, fuente `3024ad1ea4b3211ae8838964674a385d0f3c1612`.
+Cinco suites nativas v141 (sync/payload, crecimiento, IOCP32, metadata y tamaño),
+build completo referencia/candidato x64 Release y 33 comprobaciones TLS PASS.
+Tres modos baseline/candidate-off/on y 36 respuestas WM_NULL sin timeout en reposo;
+creación/backup/recarga de metadata por el cliente real, con cierre normal.
+Una tercera ejecución del candidato carga un fixture completo de 64 KiB de ceros:
+hash real, validación final, traslado a Incoming, temporales vacíos y SHA-256
+`de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31` conservado. 7 respuestas durante ese recorrido
+y cierre con código 0. No representa una transferencia de red real.
+Perfil conflictivo, registro, asociaciones y autostart simulados preservados.
+Red bloqueada; ningún test automático usa K: ni las descargas habituales.
 
-Después: verificar EXE/PDB, preparar ZIP con recursos oficiales y fuentes GPL.
-La aceptación con carga real en K: corresponde a Miguel y sigue pendiente.
+Sparse en CI: PASS; archivos comprimidos, errores de toda la integración MFC,
+transferencias reales y comportamiento HDD con carga siguen sin acreditarse por
+esta matriz. No hubo que instalar herramientas adicionales para calcular el hash
+del fixture: se usó CertUtil, con verificación posterior por el hash del cliente.
+
+EXE/PDB y ZIP completo verificados. Prueba real de Miguel en K: PENDIENTE;
+la mejora observada de candidatos anteriores no acepta automáticamente este.

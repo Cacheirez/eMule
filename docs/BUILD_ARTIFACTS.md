@@ -1,11 +1,38 @@
 # Artefactos y relevo — 12 de diciembre de 2026
 
+## Entrega vigente: consultas y validación del tamaño en worker
+
+[CI 48986401284](https://github.com/Cacheirez/eMule/actions/runs/48986401284): **PASS**, fuente `3024ad1ea4b3211ae8838964674a385d0f3c1612`.
+Cinco suites nativas v141 (sync/payload, crecimiento, IOCP32, metadata y tamaño),
+build completo referencia/candidato x64 Release y 33 comprobaciones TLS PASS.
+Tres modos baseline/candidate-off/on y 36 respuestas WM_NULL sin timeout en reposo;
+creación/backup/recarga de metadata por el cliente real, con cierre normal.
+Una tercera ejecución del candidato carga un fixture completo de 64 KiB de ceros:
+hash real, validación final, traslado a Incoming, temporales vacíos y SHA-256
+`de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31` conservado. 7 respuestas durante ese recorrido
+y cierre con código 0. No representa una transferencia de red real.
+Perfil conflictivo, registro, asociaciones y autostart simulados preservados.
+Red bloqueada; ningún test automático usa K: ni las descargas habituales.
+
+Paquete `evidence/eMule-Prueba-HDD-Tamano-3024ad1.zip`, 51448342 bytes; SHA-256
+`56a64dd2bd7186d0b82f660d4e4cb940cfebc60b549fc2915cf6d14d36f7b573`. CRC, binarios, configuración y 12 archivos de fuentes GPL PASS.
+Raíz `eMule-Prueba-Tamano`, recursos oficiales, cuatro idiomas, EXE/PDB emparejados,
+configuración independiente y evidencia técnica sintética. Anteriores conservados.
+
+EXE 9469952 bytes; SHA-256 `3f14c7333c559d24ccbc3aa196f7c8c2c7235adfa26b97b49843ba0d3b7e3dbf`.
+PDB 56709120 bytes; SHA-256 `8d6c972294c6f0a9bfa13c1ff9b01601813cfaeb283c2b2020124181c7cb2c3a`.
+GUID `b471d5fd-34b6-4f93-8fd9-80c991b35fc6`, age 1, coincidente entre CodeView y PDB.
+Artefactos en `evidence/ci-48986401284` y verificación
+`evidence/artifact-verification-48986401284.json`; verificación ZIP adyacente al paquete.
+El relevo posterior es documental: cliente y fuentes empaquetadas son `3024ad1`.
+
 Ensayo de Miguel del candidato Metadatos: **mejora parcial, no aceptado**. Dump 9
 identificado; pausas residuales GetLength en GUI. Informe
-[HDD_DUMP9_METADATA_LENGTH.md](HDD_DUMP9_METADATA_LENGTH.md). No se ha generado
-otro cliente en este bloque; la identidad y los hashes siguientes siguen vigentes.
+[HDD_DUMP9_METADATA_LENGTH.md](HDD_DUMP9_METADATA_LENGTH.md). Aquel bloque de
+análisis no generó otro cliente; la identidad y hashes de la entrega anterior
+se conservan a continuación como historial.
 
-## Entrega vigente: guardado de metadata en segundo plano
+## Entrega anterior: metadata en segundo plano
 
 [CI 48822352710](https://github.com/Cacheirez/eMule/actions/runs/48822352710): **PASS**, fuente `cb36760675a3d9549788fffdfe09a1db2211e9b1`.
 Cuatro suites nativas v141 (sync/payload, crecimiento, IOCP32 y metadata),

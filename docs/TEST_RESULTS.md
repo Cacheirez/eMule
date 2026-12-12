@@ -1,5 +1,22 @@
 # Pruebas y estado — 12 de diciembre de 2026
 
+## Quinto candidato: tamaño confirmado fuera de la ruta GUI
+
+[CI 48986401284](https://github.com/Cacheirez/eMule/actions/runs/48986401284): **PASS**, fuente `3024ad1ea4b3211ae8838964674a385d0f3c1612`.
+Cinco suites nativas v141 (sync/payload, crecimiento, IOCP32, metadata y tamaño),
+build completo referencia/candidato x64 Release y 33 comprobaciones TLS PASS.
+Tres modos baseline/candidate-off/on y 36 respuestas WM_NULL sin timeout en reposo;
+creación/backup/recarga de metadata por el cliente real, con cierre normal.
+Una tercera ejecución del candidato carga un fixture completo de 64 KiB de ceros:
+hash real, validación final, traslado a Incoming, temporales vacíos y SHA-256
+`de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31` conservado. 7 respuestas durante ese recorrido
+y cierre con código 0. No representa una transferencia de red real.
+Perfil conflictivo, registro, asociaciones y autostart simulados preservados.
+Red bloqueada; ningún test automático usa K: ni las descargas habituales.
+
+Sparse CI: PASS. PASS local previo de cinco suites MSVC 14.44 /W4 /WX.
+Paquete/GUID/age/hashes PASS; HDD y matriz completa de errores MFC PENDIENTES.
+
 ## Dump 9: mejora real parcial, consulta de longitud en GUI
 
 Miguel prueba `eMule-Prueba-Metadatos`: menos bloqueos y más breves, pero persisten.

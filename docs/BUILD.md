@@ -1,5 +1,21 @@
 # Compilación x64 de referencia y diagnóstico
 
+## Candidato de tamaño x64 comprobado
+
+[CI 48986401284](https://github.com/Cacheirez/eMule/actions/runs/48986401284): **PASS**, fuente `3024ad1ea4b3211ae8838964674a385d0f3c1612`.
+Cinco suites nativas v141 (sync/payload, crecimiento, IOCP32, metadata y tamaño),
+build completo referencia/candidato x64 Release y 33 comprobaciones TLS PASS.
+Tres modos baseline/candidate-off/on y 36 respuestas WM_NULL sin timeout en reposo;
+creación/backup/recarga de metadata por el cliente real, con cierre normal.
+Una tercera ejecución del candidato carga un fixture completo de 64 KiB de ceros:
+hash real, validación final, traslado a Incoming, temporales vacíos y SHA-256
+`de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31` conservado. 7 respuestas durante ese recorrido
+y cierre con código 0. No representa una transferencia de red real.
+Perfil conflictivo, registro, asociaciones y autostart simulados preservados.
+Red bloqueada; ningún test automático usa K: ni las descargas habituales.
+
+Contrato [ASYNC_EXTENT_CANDIDATE.md](ASYNC_EXTENT_CANDIDATE.md).
+
 ## Candidato metadata x64 comprobado
 
 [CI 48822352710](https://github.com/Cacheirez/eMule/actions/runs/48822352710): **PASS**, fuente `cb36760675a3d9549788fffdfe09a1db2211e9b1`.
