@@ -94,7 +94,7 @@ def main():
         b'  pause\r\n  exit /b 1\r\n)\r\n'
         b'set EMULE_IO_DIAG=1\r\n'
         b'start "" /D "%~dp0" "%~dp0emule.exe"\r\nexit /b\r\n')
-    readme = '''eMule completo de prueba - guardado de metadatos en segundo plano
+    readme = '''eMule completo de prueba - tamaño y metadatos en segundo plano
 
 1. Cierra tu eMule habitual para dejar libres sus puertos.
 2. Extrae la carpeta eMule-Prueba del ZIP directamente en K:\\.
@@ -111,7 +111,10 @@ Prueba varias descargas durante unos minutos, con una carga parecida a la que
 provocaba el bloqueo. Indica si la ventana sigue respondiendo y si las descargas
 progresan. No hace falta usar un depurador para esta primera comprobación.
 
-    Esta versión guarda .part.met y sus backups en segundo plano mediante snapshots.
+    Esta versión consulta, amplía y valida el tamaño en segundo plano durante las descargas.
+    Confirma cada ampliación antes de enviar datos a la zona nueva y conserva
+    la comprobación de sobrelongitud, con corrección solo sin escrituras pendientes.
+    Guarda .part.met y sus backups en segundo plano mediante snapshots.
     Una descarga nueva espera su primer guardado antes de empezar a transferir.
     Los errores se muestran en eMule y permiten reintentar con Reanudar.
     El cierre espera a que terminen los guardados: deja que finalice normalmente.
@@ -119,8 +122,9 @@ progresan. No hace falta usar un depurador para esta primera comprobación.
 Conserva la ampliación normal y la sincronización periódica en segundo plano.
 Los datos restantes permanecen en eMule con su protección de memoria.
 El guardado de Preferencias/estadísticas conserva su ruta; todavía puede esperar.
-La preasignación completa
-opcional mantiene su ruta anterior; todavía quedan otras rutas de disco síncronas.
+    La preasignación completa opcional también se realiza en el trabajador.
+    La carga inicial/importación mantiene una barrera de validación explícita;
+    todavía quedan otras rutas de disco síncronas.
 La prueba en tu HDD determinará
 si elimina tus bloqueos o si necesitamos una captura adicional.
 

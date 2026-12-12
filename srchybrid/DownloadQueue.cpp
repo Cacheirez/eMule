@@ -168,6 +168,7 @@ CDownloadQueue::~CDownloadQueue()
 	while (!filelist.IsEmpty())
 		delete filelist.RemoveHead();
 	CPartFile::StopMetadataService();
+	CPartFile::StopFileExtentService();
 	m_srcwnd.DestroyWindow(); // just to avoid an MFC warning
 }
 
@@ -400,6 +401,7 @@ void CDownloadQueue::Process()
 	for (POSITION pos = filelist.GetHeadPosition(); pos != NULL;) {
 		CPartFile *cur_file = filelist.GetNext(pos);
 		cur_file->PollPartMetadata();
+		cur_file->PollFileExtent();
 
 		// maintain global download stats
 		theStats.m_fGlobalDone += (float)cur_file->GetCompletedSize();

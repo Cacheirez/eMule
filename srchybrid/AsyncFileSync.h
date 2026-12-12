@@ -8,6 +8,7 @@
 #include <new>
 #include <string>
 #include "FileGrowth.h"
+#include "FileExtent.h"
 
 namespace AsyncFileSync {
 // Move the admission cursor only when a request is accepted. A slow full queue
@@ -27,6 +28,7 @@ public:
     ~Request() { if (m_file != INVALID_HANDLE_VALUE) ::CloseHandle(m_file); }
     bool Finished() const { return ::InterlockedCompareExchange(&m_finished, 0, 0) != 0; }
     DWORD Error() const { return Finished() ? m_error : ERROR_IO_PENDING; }
+    const FileExtent::Result& ExtentResult() const { return m_extentResult; } // after Finished
     DWORD Wait() const {
         // Completion worker only. No extra retained event handle per file.
         while (!Finished()) ::Sleep(50);
@@ -34,7 +36,7 @@ public:
     }
 private:
     friend class Service;
-    Request() : m_file(INVALID_HANDLE_VALUE), m_finished(0), m_error(ERROR_IO_PENDING), m_minimum(0) {}
+    Request() : m_file(INVALID_HANDLE_VALUE), m_finished(0), m_error(ERROR_IO_PENDING), m_minimum(0), m_extentPlan{}, m_extentResult{} {}
     Request(const Request&) = delete;
     Request& operator=(const Request&) = delete;
     HANDLE m_file;
@@ -42,17 +44,20 @@ private:
     DWORD m_error;
     ULONGLONG m_minimum;
     std::wstring m_path;
+    FileExtent::Plan m_extentPlan;
+    FileExtent::Result m_extentResult;
 };
 
 class Service {
 public:
     typedef BOOL (WINAPI *FlushFunction)(HANDLE);
     typedef BOOL (WINAPI *GrowFunction)(HANDLE, LPCWSTR, ULONGLONG);
+    typedef BOOL (WINAPI *ExtentFunction)(HANDLE, LPCWSTR, const FileExtent::Plan&, FileExtent::Result&);
     static const unsigned Capacity = 32; // includes the running request
-    explicit Service(FlushFunction flush = ::FlushFileBuffers, GrowFunction grow = FileGrowth::GrowOnly)
+    explicit Service(FlushFunction flush = ::FlushFileBuffers, GrowFunction grow = FileGrowth::GrowOnly, ExtentFunction extent = FileExtent::Apply)
         : m_wake(nullptr), m_thread(nullptr), m_lockReady(false), m_stopping(false),
           m_head(0), m_count(0), m_outstanding(0), m_firstError(0), m_unreportedError(0), m_initError(0),
-          m_flush(flush), m_grow(grow)
+          m_flush(flush), m_grow(grow), m_extent(extent)
     {
         m_lockReady = ::InitializeCriticalSectionAndSpinCount(&m_lock, 0) != FALSE;
         if (!m_lockReady) { m_initError = ERROR_NOT_ENOUGH_MEMORY; return; }
@@ -76,9 +81,14 @@ public:
         }
         return SubmitOperation(file, path, minimum, result, error);
     }
+    bool SubmitExtent(HANDLE file,LPCWSTR path,const FileExtent::Plan& plan,
+            std::shared_ptr<Request>& result,DWORD& error) {
+        if(!path||!*path||!plan.Valid()){error=ERROR_INVALID_PARAMETER;return false;}
+        return SubmitOperation(file,path,0,result,error,&plan);
+    }
 private:
     bool SubmitOperation(HANDLE file, LPCWSTR path, ULONGLONG minimum,
-            std::shared_ptr<Request>& result, DWORD& error) {
+            std::shared_ptr<Request>& result, DWORD& error, const FileExtent::Plan* extent = nullptr) {
         error = 0;
         if (!file || file == INVALID_HANDLE_VALUE) { error = ERROR_INVALID_HANDLE; return false; }
         if (m_initError) { error = m_initError; return false; }
@@ -90,6 +100,7 @@ private:
             request.reset(new Request);
             if (path) request->m_path = path;
             request->m_minimum = minimum;
+            if(extent)request->m_extentPlan=*extent;
         }
         catch (const std::bad_alloc&) { error = ERROR_NOT_ENOUGH_MEMORY; return false; }
         if (!::DuplicateHandle(::GetCurrentProcess(), file, ::GetCurrentProcess(),
@@ -156,12 +167,19 @@ private:
                 }
                 DWORD error = 0;
                 try {
-                    const BOOL success = request->m_minimum
+                    const BOOL success = request->m_extentPlan.maximum
+                        ? m_extent(request->m_file,request->m_path.c_str(),request->m_extentPlan,request->m_extentResult)
+                        : request->m_minimum
                         ? m_grow(request->m_file, request->m_path.c_str(), request->m_minimum)
                         : m_flush(request->m_file);
                     if (!success) {
                         error = ::GetLastError();
                         if (!error) error = ERROR_WRITE_FAULT;
+                    } else if (request->m_extentPlan.maximum &&
+                        (request->m_extentResult.length < request->m_extentPlan.minimum
+                        || request->m_extentResult.length < request->m_extentPlan.floor
+                        || (request->m_extentPlan.mayTrim && request->m_extentResult.length > request->m_extentPlan.maximum))) {
+                        error = ERROR_FILE_INVALID; // never publish an unconfirmed extent
                     }
                 } catch (...) { error = ERROR_UNHANDLED_EXCEPTION; }
                 ::CloseHandle(request->m_file);
@@ -184,6 +202,7 @@ private:
     DWORD m_firstError, m_unreportedError, m_initError;
     FlushFunction m_flush;
     GrowFunction m_grow;
+    ExtentFunction m_extent;
     std::shared_ptr<Request> m_jobs[Capacity];
 };
 

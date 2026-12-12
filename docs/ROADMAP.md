@@ -6,11 +6,14 @@
 su relevo; nunca dumps, capturas ni datos de descargas. La autorización expresa
 resuelve el rechazo anterior de auto-review. Se conservan originales y logs en local.
 
-**F2-LENGTH-CONTRACT — SIGUIENTE TAREA ÚNICA RECOMENDADA:** acotar consulta y
-validación del tamaño fuera de GUI, conservando extensión confirmada, errores,
-comprobación de sobrelongitud/truncación y coordinación con escrituras/cierre.
-No suprimir GetLength ni sustituirlo por una longitud supuesta. Puntos y límites
-en `docs/HDD_DUMP9_METADATA_LENGTH.md`. No hace falta otro dump de esta misma ruta.
+**F2-LENGTH-FIX — AUTORIZADO, EN CURSO:** Miguel autoriza el 12-12-2026 implementar,
+probar y preparar otro cliente. Contrato e implementación local: tamaño confirmado,
+ampliación/validación en worker, sobrelongitud y truncación quiescente, errores,
+cancelación/finalización/cierre. Cinco suites nativas locales PASS. Siguiente tarea
+única: build completo y CI con rehash/finalización real del fixture, antes de
+verificar y entregar el paquete. Contrato `docs/ASYNC_EXTENT_CANDIDATE.md`.
+La carga/importación conserva su barrera explícita; otras rutas de disco continúan
+síncronas. No se ha usado K: ni el perfil habitual para pruebas automáticas.
 
 **F2-METADATA-HDD / DUMP9 — ENSAYO Y ANÁLISIS COMPLETADOS, MEJORA PARCIAL:**
 Miguel comunica menos bloqueos y más breves, pero persisten. Dump 9 sí es

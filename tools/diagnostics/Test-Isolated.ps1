@@ -1,5 +1,5 @@
 # Only an ephemeral GitHub-hosted Windows machine; never the user's profile.
-param([switch]$VerifyPortableCandidate, [switch]$VerifyMetadataCandidate)
+param([switch]$VerifyPortableCandidate, [switch]$VerifyMetadataCandidate, [switch]$VerifyExtentCandidate)
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
     throw 'Este script solo admite un runner efímero alojado por GitHub.'
@@ -93,12 +93,12 @@ function Assert-Metadata([string]$Directory) {
     $met = @($files | Where-Object Name -Match '^\d+\.part\.met$')
     if ($met.Count -ne 1 -or $files.Count -ne 3 -or (Get-ChildItem "$Directory/Incoming" -File)) { throw "Fixture metadata: archivos inesperados: $($files.Name -join ', ')" }
     $bytes = [IO.File]::ReadAllBytes($met[0].FullName)
-    if ($bytes.Length -lt 21 -or $bytes[0] -ne 0xe0 -or ([BitConverter]::ToString($bytes,5,16)).Replace('-','') -ne '0123456789ABCDEF0123456789ABCDEF') { throw 'Cabecera/hash metadata no coincide con fixture.' }
+    if ($bytes.Length -lt 21 -or $bytes[0] -ne 0xe0 -or ([BitConverter]::ToString($bytes,5,16)).Replace('-','') -ne '852A956D761490D5119DBD557121DB18') { throw 'Cabecera/hash metadata no coincide con fixture.' }
     $dataPath = $met[0].FullName.Substring(0,$met[0].FullName.Length-4)
     if ((Get-Item -LiteralPath $dataPath).Length -ne 0) { throw 'Se escribieron datos de descarga en el fixture sin red.' }
     $hash = (Get-FileHash -LiteralPath $met[0].FullName).Hash
     if ((Get-FileHash -LiteralPath ($met[0].FullName+'.bak')).Hash -ne $hash) { throw 'Primary y backup no son el mismo snapshot.' }
-    return @{bytes=$bytes.Length;sha256=$hash;dataBytes=0;format=224;fixtureHash='0123456789ABCDEF0123456789ABCDEF'}
+    return @{bytes=$bytes.Length;sha256=$hash;dataBytes=0;format=224;fixtureHash='852A956D761490D5119DBD557121DB18'}
 }
 $results = @()
 foreach ($mode in @('baseline','candidate-off','candidate-on')) {
@@ -190,7 +190,8 @@ EnableUPnP=0
             } until ($linkDialog -ne [IntPtr]::Zero -or [DateTime]::UtcNow -gt $deadline)
             if ($linkDialog -eq [IntPtr]::Zero) { throw 'No se encuentra el diálogo de descarga directa.' }
             $textReply = [UIntPtr]::Zero
-            $textResult = [SmokeWindow]::SendText([SmokeWindow]::GetDlgItem($linkDialog,2010),0xc,[UIntPtr]::Zero,'ed2k://|file|synthetic-metadata.bin|65536|0123456789ABCDEF0123456789ABCDEF|/',3,5000,[ref]$textReply)
+            # Fixed MD4 of 65536 zero bytes, independently computed with Windows CertUtil.
+            $textResult = [SmokeWindow]::SendText([SmokeWindow]::GetDlgItem($linkDialog,2010),0xc,[UIntPtr]::Zero,'ed2k://|file|synthetic-metadata.bin|65536|852A956D761490D5119DBD557121DB18|/',3,5000,[ref]$textReply)
             if ($textResult -eq [IntPtr]::Zero -or $textReply -eq [UIntPtr]::Zero -or -not [SmokeWindow]::PostMessage($linkDialog,0x111,[UIntPtr]1,[IntPtr]::Zero)) { throw 'No se pudo dar de alta el fixture mediante descarga directa.' }
             $deadline = [DateTime]::UtcNow.AddSeconds(30)
             do {
@@ -233,6 +234,53 @@ EnableUPnP=0
             $reloadedMetadata = Assert-Metadata $dir
             @{created=$createdMetadata;closed=$closedMetadata;reloaded=$reloadedMetadata;loadedDownloadCount=$loadedCount;networkBlocked=$true;restartExitCode=$process.ExitCode} | ConvertTo-Json -Depth 5 | Set-Content "$out/metadata-result.json"
             Write-Output 'PASS metadata: creación real, backup idéntico, cierre, recarga de una descarga y segundo cierre'
+            if ($VerifyExtentCandidate) {
+                # Offline complete-file fixture in the existing e0 format. The
+                # real loader must perform final hashing and both extent gates.
+                $metFile = @(Get-ChildItem "$dir/Temp" -Filter '*.part.met' -File)[0]
+                $partPath = $metFile.FullName.Substring(0,$metFile.FullName.Length-4)
+                [IO.File]::WriteAllBytes($partPath,[byte[]]::new(65536))
+                $completeStream = [IO.MemoryStream]::new()
+                $completeWriter = [IO.BinaryWriter]::new($completeStream)
+                $fixtureHashBytes = [byte[]]::new(16)
+                for ($i=0; $i -lt 16; $i++) { $fixtureHashBytes[$i]=[Convert]::ToByte('852A956D761490D5119DBD557121DB18'.Substring(2*$i,2),16) }
+                $fileNameBytes = [Text.Encoding]::ASCII.GetBytes('synthetic-metadata.bin')
+                try {
+                    $completeWriter.Write([byte]0xe0); $completeWriter.Write([uint32]0)
+                    $completeWriter.Write($fixtureHashBytes); $completeWriter.Write([uint16]0)
+                    $completeWriter.Write([uint32]2) # filename and size; no missing ranges
+                    $completeWriter.Write([byte]2); $completeWriter.Write([uint16]1); $completeWriter.Write([byte]1)
+                    $completeWriter.Write([uint16]$fileNameBytes.Length); $completeWriter.Write($fileNameBytes)
+                    $completeWriter.Write([byte]3); $completeWriter.Write([uint16]1); $completeWriter.Write([byte]2); $completeWriter.Write([uint32]65536)
+                    $completeWriter.Flush(); $completeBytes=$completeStream.ToArray()
+                } finally { $completeWriter.Dispose() }
+                [IO.File]::WriteAllBytes($metFile.FullName,$completeBytes)
+                [IO.File]::WriteAllBytes(($metFile.FullName+'.bak'),$completeBytes)
+                $expectedDataHash = (Get-FileHash -LiteralPath $partPath).Hash
+                $process = Start-Process -FilePath $exe -WorkingDirectory $dir -WindowStyle Hidden -PassThru
+                $deadline = [DateTime]::UtcNow.AddSeconds(60)
+                $completionFile = "$dir/Incoming/synthetic-metadata.bin"
+                $completionSamples = 0
+                $stableCompletion = 0
+                do {
+                    Start-Sleep -Milliseconds 250
+                    $process.Refresh()
+                    if ($process.HasExited) { throw 'El candidato terminó durante rehash/finalización.' }
+                    $window = [SmokeWindow]::FindDialog($process.Id)
+                    if ($window -ne [IntPtr]::Zero) {
+                        $replyValue = [UIntPtr]::Zero
+                        $replyValueResult = [SmokeWindow]::SendMessageTimeout($window,0,[UIntPtr]::Zero,[IntPtr]::Zero,3,500,[ref]$replyValue)
+                        if ($replyValueResult -ne [IntPtr]::Zero) { $completionSamples++ }
+                        elseif ($completionSamples) { throw 'La UI no respondió durante rehash/finalización sintética.' }
+                    }
+                    if ((Test-Path -LiteralPath $completionFile) -and -not (Get-ChildItem "$dir/Temp" -File)) { $stableCompletion++ } else { $stableCompletion=0 }
+                } until ($stableCompletion -ge 2 -or [DateTime]::UtcNow -gt $deadline)
+                if (-not (Test-Path -LiteralPath $completionFile) -or (Get-Item -LiteralPath $completionFile).Length -ne 65536 -or (Get-FileHash -LiteralPath $completionFile).Hash -ne $expectedDataHash) { throw 'No se completó el archivo sintético íntegro.' }
+                if (-not $completionSamples -or -not [SmokeWindow]::PostMessage($window,0x10,[UIntPtr]::Zero,[IntPtr]::Zero) -or -not $process.WaitForExit(30000) -or $process.ExitCode -ne 0) { throw 'La finalización no conservó UI/cierre normales.' }
+                if (Get-ChildItem "$dir/Temp" -File) { throw 'La finalización dejó .part/.met o staging inesperados.' }
+                @{bytes=65536;sha256=$expectedDataHash;completed=$true;tempEmpty=$true;exitCode=$process.ExitCode;responsiveSamples=$completionSamples;networkBlocked=$true} | ConvertTo-Json | Set-Content "$out/extent-result.json"
+                Write-Output 'PASS extent: rehash real, validación final, traslado a Incoming, integridad y tercer cierre'
+            }
         } elseif (Get-ChildItem "$dir/Temp","$dir/Incoming" -File -Recurse) { throw 'Aparecen archivos de descarga inesperados.' }
         if ($VerifyPortableCandidate -and $variant -eq 'candidate') {
             if ((Get-FileHash "$poison/preferences.ini").Hash -ne $poisonHash -or

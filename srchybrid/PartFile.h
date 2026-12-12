@@ -172,6 +172,8 @@ public:
 	bool	SavePartFile(bool bDontOverrideBak = false, bool wait = false);
 	void PollPartMetadata(bool complete = true);
 	bool WaitPartMetadata();
+	void PollFileExtent();
+	static void StopFileExtentService();
 	static void StopMetadataService();
 	void	PartFileHashFinished(CKnownFile *result);
 	bool	HashSinglePart(UINT partnumber, bool *pbAICHReportedOK = NULL); // true = OK, false = corrupted
@@ -407,7 +409,17 @@ private:
 	void MetadataError(DWORD error, unsigned stage);
 	void SubmitPartMetadata();
 	std::shared_ptr<AsyncFileSync::Request> m_resizeRequest;
-	ULONGLONG m_resizeSafeLength = 0;
+	FileExtent::State m_extent;
+	FileExtent::Plan m_extentPlan = {};
+	DWORD m_extentChecked = 0, m_extentError = 0;
+	EPartFileStatus m_extentResumeStatus = PS_EMPTY;
+	bool m_extentExclusive = false, m_forceExtentCheck = true;
+	bool m_extentCompletionPending = false, m_extentCompletionChecked = false;
+	bool m_extentForCompletion = false, m_extentHashDone = false;
+	DWORD PollExtentResult();
+	DWORD QueueFileExtent(ULONGLONG minimum, bool force, bool completion);
+	void ReportExtentError(DWORD error);
+	void DrainFileExtent(bool validate);
 	bool m_resizeDeferred = false;
 	DWORD	m_dwFileAttributes;
 	DWORD	m_random_update_wait;
