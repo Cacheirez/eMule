@@ -77,8 +77,11 @@ Segundo cierre correcto; .part de 0 bytes y formato 0xe0/hash esperados.
 Perfil conflictivo, registro, asociaciones y autostart simulados preservados.
 Firewall bloquea red; no hay transferencias ni prueba del HDD K:.
 
-EXE/PDB y ZIP completo verificados. Prueba real de Miguel en K: PENDIENTE;
-ningún PASS sintético la sustituye. Los fallos inyectados ejercitan el helper
+EXE/PDB y ZIP completo verificados. Miguel prueba en K: el 12-12-2026: mejora
+parcial, menos bloqueos y más breves, todavía NO ACEPTADO. Dump 9 confirma el
+trabajo de metadata fuera de GUI y dos pausas GetLength en GUI; análisis en
+[HDD_DUMP9_METADATA_LENGTH.md](HDD_DUMP9_METADATA_LENGTH.md).
+Los fallos inyectados ejercitan el helper
 de producción, no toda la integración MFC ni una pérdida eléctrica real.
 Siguen siendo síncronas otras rutas, incluidos INI, creación del .part y consultas
 de espacio; no se promete eliminar todos los bloqueos USB con este único cambio.

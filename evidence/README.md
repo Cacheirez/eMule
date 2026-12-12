@@ -1,5 +1,18 @@
 # Evidencia local reproducible
 
+## Dump 9: candidato Metadatos, mejora parcial
+
+`hdd-metadata-dump9/` conserva en privado copia del dump y SHA-256, identidad
+CodeView, stacks con PDB emparejado, anillo exportado, CSV y resúmenes reproducibles
+`summarize.py`/`queues.py`. Fuente `cb36760`; GUI idle al capturar, dos scopes
+FileLength GUI de 3,258/4,148 s; metadata inactiva, 32 IO pendientes STATUS_PENDING,
+sin errores de aplicación pendientes en diez propietarios. Dos completions a
+99,87 s desde encolado, no una medición exclusiva de latencia física.
+Evento disk 153 posterior y correlación K: → disco USB 9 preservados en local;
+la primera consulta restringida denegada no se cuenta como cero eventos.
+Informe público `docs/HDD_DUMP9_METADATA_LENGTH.md`, sin dump, capturas ni nombres
+de descargas. Sin escrituras en K:, cambios del cliente ni repetición de CI.
+
 ## Candidato metadata: evidencia preservada
 
 [CI 48822352710](https://github.com/Cacheirez/eMule/actions/runs/48822352710): **PASS**, fuente `cb36760675a3d9549788fffdfe09a1db2211e9b1`.

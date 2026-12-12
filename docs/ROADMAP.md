@@ -6,10 +6,20 @@
 su relevo; nunca dumps, capturas ni datos de descargas. La autorización expresa
 resuelve el rechazo anterior de auto-review. Se conservan originales y logs en local.
 
-**F2-METADATA-HDD — SIGUIENTE TAREA ÚNICA, REQUIERE MIGUEL:** extraer la nueva
-carpeta `eMule-Prueba-Metadatos` en K: y probar descargas nuevas, alta de otra
-descarga bajo carga, avance y cierre normal. Procedimiento en `docs/HDD_REPRO.md`.
-No se ha ejecutado sobre K: ni alterado el perfil habitual.
+**F2-LENGTH-CONTRACT — SIGUIENTE TAREA ÚNICA RECOMENDADA:** acotar consulta y
+validación del tamaño fuera de GUI, conservando extensión confirmada, errores,
+comprobación de sobrelongitud/truncación y coordinación con escrituras/cierre.
+No suprimir GetLength ni sustituirlo por una longitud supuesta. Puntos y límites
+en `docs/HDD_DUMP9_METADATA_LENGTH.md`. No hace falta otro dump de esta misma ruta.
+
+**F2-METADATA-HDD / DUMP9 — ENSAYO Y ANÁLISIS COMPLETADOS, MEJORA PARCIAL:**
+Miguel comunica menos bloqueos y más breves, pero persisten. Dump 9 sí es
+`cb36760`, símbolos emparejados. GUI en GetMessage al capturar; anillo conserva
+dos consultas GetLength en GUI de 3,258 y 4,148 s. Metadata ya fuera de GUI,
+inactiva al capturar; IOCP 32 pendientes, sin errores de aplicación registrados.
+Evento disk 153 de disco USB 9 = K: posterior en 266,555 s, sin atribución causal
+de las pausas a una avería física. Informe publicado sin dump ni capturas.
+Código sin cambios, sin otro ejecutable ni CI repetida; aceptación NO CONSEGUIDA.
 
 **F2-METADATA — COMPLETADO TÉCNICO:** alcance autorizado el 11-12-2026; snapshots
 `.part.met`/backups fuera de GUI, creación inicial protegida, errores/reintento,
@@ -100,19 +110,20 @@ modificado el checkout de OpenFodder ni el clon del usuario.
 
 ## Próximos pasos ordenados
 
-1. **F2-METADATA-HDD — AUTORIZADO, REQUIERE MIGUEL:** prueba del nuevo cliente
-   en K: con descargas nuevas y carga comparable, incluyendo añadir otra descarga
-   y cerrar normalmente. Resultado: respuesta/progreso observados en el disco real.
-2. **F2-METADATA-RESULT — AUTORIZADO TRAS EL ENSAYO:** evaluar el resultado;
-   si persiste una espera larga, correlacionar un dump nuevo con el PDB nuevo y
-   etapas de metadata. No pedir capturas genéricas si ya hay evidencia suficiente.
-3. **F2-CONFIG — PROPUESTO SEGÚN EVIDENCIA:** abordar el guardado INI o contrastar
+1. **F2-LENGTH-CONTRACT — RECOMENDADO:** fijar contrato de longitud confirmada y
+   validación fuera de GUI; depende del dump 9 ya analizado, no de otra captura.
+2. **F2-LENGTH-FIX — PROPUESTO TRAS EL CONTRATO:** implementación y pruebas de
+   errores, crecimiento, sobrelongitud, cancelación y cierre antes de otro cliente.
+3. **F2-LENGTH-HDD — PROPUESTO TRAS LA VALIDACIÓN:** cliente completo nuevo y
+   prueba de Miguel en K:, dependiente de EXE/PDB y paquete verificados.
+4. **F2-CONFIG/STORAGE — PROPUESTO, SEPARADO:** abordar el guardado INI o contrastar
    configuración aislada en NVMe con temporales K:, sin tocar el perfil habitual.
    No iniciar toda la persistencia ni modificar el dispositivo por conjetura.
-4. **F4-ACCEPT — PROPUESTO:** ampliar errores reales, recuperación/reanudación y
+   Evaluar aparte los reintentos USB sin instalaciones/cambios globales automáticos.
+5. **F4-ACCEPT — PROPUESTO:** ampliar errores reales, recuperación/reanudación y
    redes antes de aceptación general; los tests sintéticos no cubren esa matriz.
 
-Siguiente acción recomendada: F2-METADATA-HDD de Miguel. Es la comprobación que
-falta para valorar el cambio en el entorno que reproduce el problema. No se
-requiere otra autorización para el paquete entregado; detenerse hasta su resultado.
+Siguiente acción recomendada: F2-LENGTH-CONTRACT. El ensayo y el análisis del dump 9
+ya están completados; falta concretar e implementar la siguiente corrección.
+No hay otra prueba humana pendiente para localizar este punto del bloqueo.
 PR #1 permanece abierta, en borrador y sin fusionar. No declarar resuelto el bloqueo.

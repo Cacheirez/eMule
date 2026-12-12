@@ -1,4 +1,21 @@
-# Pruebas y estado — 11 de diciembre de 2026
+# Pruebas y estado — 12 de diciembre de 2026
+
+## Dump 9: mejora real parcial, consulta de longitud en GUI
+
+Miguel prueba `eMule-Prueba-Metadatos`: menos bloqueos y más breves, pero persisten.
+Dump 9 identificado como `cb36760`, PDB correcto. GUI en espera de mensajes al
+capturar; anillo de 24,756 s conserva dos GetLength en GUI de 3,258 y 4,148 s.
+Metadata sin trabajos/errores pendientes en diez archivos y sin snapshots retenidos;
+sus transacciones observadas se ejecutan en worker. IOCP conserva cota 32;
+32 STATUS_PENDING, 32 locales y 2.924 entrantes. Dos finalizaciones tras 99,87 s
+desde encolado, sin confundirlo con tiempo físico del dispositivo. Payload 67,55 MiB.
+System disk 153 de disco 9, correlacionado con K:/USB, 266,555 s después del dump;
+no demuestra la causa física de aquellas pausas. Informe
+[HDD_DUMP9_METADATA_LENGTH.md](HDD_DUMP9_METADATA_LENGTH.md).
+
+**Aceptación HDD NO CONSEGUIDA.** La mejora comunicada no invalida los PASS técnicos
+anteriores ni convierte esta captura en validación general. Este bloque solo
+analiza y documenta: sin código nuevo, sin binario nuevo y sin repetir CI.
 
 ## Cuarto candidato: metadata fuera de GUI
 

@@ -1,4 +1,9 @@
-# Artefactos y relevo — 11 de diciembre de 2026
+# Artefactos y relevo — 12 de diciembre de 2026
+
+Ensayo de Miguel del candidato Metadatos: **mejora parcial, no aceptado**. Dump 9
+identificado; pausas residuales GetLength en GUI. Informe
+[HDD_DUMP9_METADATA_LENGTH.md](HDD_DUMP9_METADATA_LENGTH.md). No se ha generado
+otro cliente en este bloque; la identidad y los hashes siguientes siguen vigentes.
 
 ## Entrega vigente: guardado de metadata en segundo plano
 

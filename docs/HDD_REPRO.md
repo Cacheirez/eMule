@@ -1,5 +1,11 @@
 # Cuarto candidato: guardado de .part.met y backups fuera de GUI
 
+**Ensayo ya realizado por Miguel el 12-12-2026:** mejora parcial, persisten pausas.
+Dump 9 analizado y símbolos confirmados: consulta GetLength en GUI. Informe
+[HDD_DUMP9_METADATA_LENGTH.md](HDD_DUMP9_METADATA_LENGTH.md). No hace falta repetir
+el mismo ensayo ni otro dump genérico para localizar esa ruta. Las instrucciones
+siguientes documentan la entrega existente; todavía no hay un quinto candidato.
+
 Paquete `eMule-Prueba-HDD-Metadatos-cb36760.zip`, fuente `cb36760`. Cliente completo portable, sin otra
 cuenta Windows, INI manual, registro ni depurador. Conserva IOCP32, crecimiento
 y sincronización periódica fuera de GUI; añade snapshots de metadata y backups.
