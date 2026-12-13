@@ -95,5 +95,9 @@ transferencias reales y comportamiento HDD con carga siguen sin acreditarse por
 esta matriz. No hubo que instalar herramientas adicionales para calcular el hash
 del fixture: se usó CertUtil, con verificación posterior por el hash del cliente.
 
-EXE/PDB y ZIP completo verificados. Prueba real de Miguel en K: PENDIENTE;
-la mejora observada de candidatos anteriores no acepta automáticamente este.
+EXE/PDB y ZIP completo verificados. Miguel prueba en K: y comunica otra pausa de
+segundos y pérdida de escalado el 13-12-2026: **NO ACEPTADO**. Dump 10 confirma
+este ejecutable y tamaño en worker; la historia conservada de 1,832 s no localiza
+la pausa completa. Se observa además hash de parte GUI de 335 ms, sin atribuirle
+los segundos ni el DPI. Informe [HDD_DUMP10_SIZE_WINDOW.md](HDD_DUMP10_SIZE_WINDOW.md).
+La siguiente recomendación es mejorar la captura, no repetir la misma prueba manual.

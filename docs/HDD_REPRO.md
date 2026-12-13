@@ -1,5 +1,12 @@
 # Quinto candidato: consulta y validación del tamaño fuera de la ruta GUI
 
+**Ensayo ya realizado por Miguel el 13-12-2026:** vuelve a comunicar pausa y pérdida
+transitoria de escalado. Dump 10 identificado; la historia retenida de 1,832 s no
+reconstruye los segundos completos. Informe [HDD_DUMP10_SIZE_WINDOW.md](HDD_DUMP10_SIZE_WINDOW.md).
+La siguiente recomendación es preparar captura automática con historia GUI separada;
+no pedir otro dump manual genérico. Las instrucciones siguientes conservan la entrega
+existente; aún no hay nuevo cliente ni detector automático preparado en este bloque.
+
 Paquete `eMule-Prueba-HDD-Tamano-3024ad1.zip`, fuente `3024ad1`. Cliente completo portable con extensión
 confirmada por trabajador, corrección de sobrelongitud quiescente, metadata async,
 IOCP32 y sincronización periódica fuera de GUI.

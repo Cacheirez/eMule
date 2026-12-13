@@ -1,4 +1,9 @@
-# Artefactos y relevo — 12 de diciembre de 2026
+# Artefactos y relevo — 13 de diciembre de 2026
+
+Ensayo de Miguel del candidato Tamaño: **pausa reproducida, no aceptado**. Dump 10
+identificado; registro de solo 1,832 s e insuficiente para explicar la pausa completa.
+Informe [HDD_DUMP10_SIZE_WINDOW.md](HDD_DUMP10_SIZE_WINDOW.md). No se ha generado
+otro cliente en este bloque; fuente, EXE/PDB y hashes de la entrega siguen vigentes.
 
 ## Entrega vigente: consultas y validación del tamaño en worker
 

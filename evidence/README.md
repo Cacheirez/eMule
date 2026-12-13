@@ -1,5 +1,19 @@
 # Evidencia local reproducible
 
+## Dump 10: candidato Tamaño, pausa todavía sin explicación completa
+
+`hdd-extent-dump10/` conserva en privado copia/SHA-256, identidad CodeView, stacks,
+PDB correcto, anillo exportado, CSV y resúmenes acotados `summary10.py`/`queues.py`.
+Fuente `3024ad1`, GUI GetProp/idle MFC al capturar, sin duración demostrada.
+8.192 eventos cubren solo 1,832 s; hash de parte GUI 334,519 ms y tamaño en worker
+1.981,644 ms. Colas IOCP/local/entrante 0/0/0, sin tamaño/metadata pendientes en
+cinco propietarios, payload 2,93 MiB y guarda abierta. No se identifica con ello
+la causa de los segundos o del escalado. `!analyze -hang` no agrega temporización;
+la lista kernel de `!locks` no está disponible en este dump de usuario.
+Usar los resúmenes acotados, no imprimir los cientos de completions individuales.
+Informe público `docs/HDD_DUMP10_SIZE_WINDOW.md`, sin datos de descargas, dumps ni
+capturas. Sin cambios del cliente, escrituras de prueba K: ni CI repetida.
+
 ## Candidato de tamaño: evidencia preservada
 
 [CI 48986401284](https://github.com/Cacheirez/eMule/actions/runs/48986401284): **PASS**, fuente `3024ad1ea4b3211ae8838964674a385d0f3c1612`.

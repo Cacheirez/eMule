@@ -1,4 +1,21 @@
-# Pruebas y estado — 12 de diciembre de 2026
+# Pruebas y estado — 13 de diciembre de 2026
+
+## Dump 10: pausa comunicada, ventana de diagnóstico insuficiente
+
+Miguel comunica otra pausa de segundos y pérdida transitoria de escalado.
+Dump 10 sí es `3024ad1`, GUID/PDB correctos; la extracción anidada del ZIP es válida.
+GUI en GetProp dentro de idle MFC, sin duración de esa llamada demostrada.
+El anillo de 8.192 eventos conserva solo **1,832 s** por la ráfaga de E/S.
+Se observa hash de parte GUI de **334,519 ms**, incluido en FlushBuffer de 334,531 ms,
+y ExtentValidation de **1.981,644 ms en worker**. No basta para explicar la pausa
+completa ni confirmar un fallo DPI. Colas de escritura 0/0/0 al capturar,
+payload 2,93 MiB, guarda abierta y tamaño/metadata sin trabajo pendiente en cinco
+propietarios. No se convierte esta muestra en aceptación de UI/HDD.
+
+**HDD NO ACEPTADO; causa de los segundos aún no localizada.** Siguiente recomendación:
+captura automática acotada e historia GUI separada de E/S, con prueba sintética antes
+de la reproducción K:. Informe [HDD_DUMP10_SIZE_WINDOW.md](HDD_DUMP10_SIZE_WINDOW.md).
+Sin cambios del cliente ni otro binario; no se repite CI por este análisis documental.
 
 ## Quinto candidato: tamaño confirmado fuera de la ruta GUI
 

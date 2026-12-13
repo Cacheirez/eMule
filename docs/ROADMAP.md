@@ -6,9 +6,20 @@
 su relevo; nunca dumps, capturas ni datos de descargas. La autorización expresa
 resuelve el rechazo anterior de auto-review. Se conservan originales y logs en local.
 
-**F2-LENGTH-HDD — SIGUIENTE TAREA ÚNICA, REQUIERE MIGUEL:** extraer la nueva
-carpeta `eMule-Prueba-Tamano` en K: y probar descargas nuevas, avance, respuesta,
-finalización y cierre normal. Procedimiento en `docs/HDD_REPRO.md`.
+**F2-STALL-CAPTURE — SIGUIENTE TAREA ÚNICA RECOMENDADA:** preparar captura automática
+de la pausa e historia GUI separada de E/S, con tope de archivos/espacio en NVMe,
+PID/HWND de la copia de prueba y ensayo sintético primero. No empezar otra corrección
+de DPI/hash por conjetura ni pedir otro dump manual genérico. Contrato acotado en
+`docs/HDD_DUMP10_SIZE_WINDOW.md`; reproducción real de K: sigue correspondiendo a Miguel.
+
+**F2-LENGTH-HDD / DUMP10 — ENSAYO Y ANÁLISIS COMPLETADOS, NO ACEPTADO:** Miguel
+comunica otra pausa de segundos y pérdida transitoria de escalado. Dump 10 sí es
+`3024ad1`, símbolos emparejados. GUI en GetProp dentro de idle MFC, sin duración
+demostrada; anillo de solo 1,832 s, insuficiente para reconstruir aquella pausa.
+Se observa hash de parte GUI de 335 ms y tamaño en worker de 1,982 s; no se atribuye
+con ello la pausa completa ni el DPI. Al capturar, colas IOCP vacías y sin tamaño/
+metadata pendientes. Informe publicado sin dump/capturas. Cliente sin cambios,
+sin otro binario ni CI repetida. La siguiente tarea mejora evidencia de la pausa.
 
 **F2-LENGTH — COMPLETADO TÉCNICO:** contrato e implementación autorizados el
 12-12-2026. Fuente `3024ad1`, CI `48986401284` PASS; cinco suites nativas, cliente
@@ -117,18 +128,18 @@ modificado el checkout de OpenFodder ni el clon del usuario.
 
 ## Próximos pasos ordenados
 
-1. **F2-LENGTH-HDD — AUTORIZADO, REQUIERE MIGUEL:** probar el nuevo cliente en K:
-   con carga comparable, descargas nuevas, avance/respuesta/finalización y cierre.
-   Depende de extraer y abrir el paquete nuevo; no exige otra cuenta ni mover datos.
-2. **F2-LENGTH-RESULT — AUTORIZADO TRAS EL ENSAYO:** evaluar el resultado. Si sigue
-   una espera larga, correlacionar el dump nuevo con el PDB y ExtentValidation;
-   no pedir capturas genéricas de una ruta que ya esté localizada.
-3. **F2-CONFIG/STORAGE — PROPUESTO SEGÚN EVIDENCIA:** abordar INI u otras rutas
+1. **F2-STALL-CAPTURE — RECOMENDADO:** detector/captura acotados, historia GUI
+   independiente y ensayo sintético. Depende del análisis ya realizado, no de otro dump manual.
+2. **F2-STALL-REPRO — PROPUESTO TRAS LA VALIDACIÓN, REQUIERE MIGUEL:** reproducir
+   con captura automática en la copia K:, sin otra cuenta ni cambios del perfil habitual.
+3. **F2-STALL-RESULT — PROPUESTO TRAS LA CAPTURA:** decidir una corrección concreta.
+   Hash de partes GUI es una deuda medida, todavía no una explicación de los segundos/DPI.
+4. **F2-CONFIG/STORAGE — PROPUESTO SEGÚN EVIDENCIA:** abordar INI u otras rutas
    síncronas y evaluar aparte los reintentos USB. No cambiar el perfil habitual,
    controladores, timeouts ni el dispositivo automáticamente por conjetura.
-4. **F4-ACCEPT — PROPUESTO:** ampliar errores reales, recuperación, variantes de
+5. **F4-ACCEPT — PROPUESTO:** ampliar errores reales, recuperación, variantes de
    filesystem y redes antes de aceptación general; los tests no cubren esa matriz.
 
-Siguiente acción recomendada: F2-LENGTH-HDD de Miguel. Es la comprobación necesaria
-en el entorno que reproduce el problema. No se requiere otra autorización para el
-paquete preparado; detenerse hasta su resultado. PR #1 sigue en borrador, sin fusionar.
+Siguiente acción recomendada: F2-STALL-CAPTURE. El dump 10 está analizado, pero la
+historia retenida no localiza la pausa completa. Preparar una observación fiable
+aporta más que otra corrección sin causa demostrada. PR #1 sigue en borrador, sin fusionar.
