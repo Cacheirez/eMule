@@ -3,11 +3,12 @@
 
 ## Entrega actual: observador externo y cliente completo
 
-`evidence/eMule-Prueba-HDD-Captura-v1.zip`, raíz `eMule-Prueba-Captura`,
-54.317.561 bytes; SHA-256
-`31d8322a48e15cdeba518cdca08e91222e3ffc18a8a984999204105337591a1b`.
+`evidence/eMule-Prueba-HDD-Captura-v2.zip`, raíz `eMule-Prueba-Captura`,
+54.318.807 bytes; SHA-256
+`93e5111c414475e69996fa70cbd6f77e1bcd05b0bf6d0be2ee151bdabc97d49c`.
 CRC, 13 fuentes GPL e identidad de binarios: PASS. Cliente `3024ad1` intacto;
-observador `30b6e31` y empaquetador `8db85b9`, CI 49173270749 PASS.
+observador `30b6e31`, fuente de entrega `0565536`, CI 49173270749 PASS.
+El empaquetador conserva assets oficiales y excluye del contrato el hash circular.
 Helper EXE SHA-256 `c9d703889d9fc19cbf7d577addacbf97de3a7ab3c3503607a70270ae7485739d`;
 PDB `11204961769690d7beca922e60aa341b1243363895ea139fc40a2866cb4e519e`.
 Lanzador `INICIAR_CAPTURA.cmd`, historial/dumps en C:; no otro cliente recompilado.

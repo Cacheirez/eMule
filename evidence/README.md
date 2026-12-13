@@ -7,7 +7,7 @@
 escenarios, stacks y dumps SOLO sintéticos. `launcher-check-v1/`: guardia C: PASS,
 sin arrancar procesos. Ensayos previos conservados; v3 necesitó alargar el fixture
 persistente y v4 localizó la carrera de ventana destruida, corregida en v5.
-`eMule-Prueba-HDD-Captura-v1.zip` y `.verification.json`: CRC, EXE/PDB cliente
+`eMule-Prueba-HDD-Captura-v2.zip` y `.verification.json`: CRC, EXE/PDB cliente
 sin cambios y 13 fuentes GPL PASS. Helper `30b6e31`, empaquetador `8db85b9`,
 CI 49173270749 PASS. No publicar los binarios ni los dumps locales.
 Entrega/límites en `docs/STALL_CAPTURE.md`; prueba real K: pendiente de Miguel.

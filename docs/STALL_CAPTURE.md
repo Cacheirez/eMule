@@ -88,6 +88,8 @@ porque el binario del cliente no cambia.
 Fuente del observador `30b6e31`; empaquetador corregido en `8db85b9` (recursos
 JPEG oficiales del webserver conservados, sin admitir capturas nuevas).
 El cliente conserva exactamente EXE/PDB de `3024ad1`.
+Fuente de entrega `0565536`: mismo helper, contrato incluido sin la sección circular
+del hash de entrega; fuente inicial y compilación del observador siguen siendo `30b6e31`.
 Compilación local MSVC x64 `/W4 /WX`: **PASS**, sin advertencias.
 [CI independiente 49173270749](https://github.com/Cacheirez/eMule/actions/runs/49173270749): **PASS**, misma fuente nativa `30b6e31`.
 El cambio posterior `8db85b9` solo corrige el empaquetador; no cambia el helper.
@@ -114,9 +116,9 @@ una carrera al destruir la ventana: error 1400 se registra como cierre, no pausa
 El primer ensayo persistente era demasiado corto para dos escritores completos;
 se amplió únicamente ese fixture y se comprobó el tope real de dos capturas.
 
-Paquete local **eMule-Prueba-HDD-Captura-v1.zip**, raíz `eMule-Prueba-Captura`,
-54.317.561 bytes, SHA-256
-`31d8322a48e15cdeba518cdca08e91222e3ffc18a8a984999204105337591a1b`.
+Paquete local **eMule-Prueba-HDD-Captura-v2.zip**, raíz `eMule-Prueba-Captura`,
+54.318.807 bytes, SHA-256
+`93e5111c414475e69996fa70cbd6f77e1bcd05b0bf6d0be2ee151bdabc97d49c`.
 CRC, identidad del helper y fuentes, EXE/PDB del cliente sin cambios y 13 archivos
 de fuentes GPL: **PASS**. Lanzador en C: rechaza el inicio antes de arrancar
 cualquier proceso; rutas entrecomilladas y activación de `EMULE_IO_DIAG=1` revisadas.

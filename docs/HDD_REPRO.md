@@ -1,6 +1,6 @@
 # Prueba actual: captura automática en K:, diagnósticos en NVMe
 
-Usar **eMule-Prueba-HDD-Captura-v1.zip**. No requiere otra cuenta ni instalación.
+Usar **eMule-Prueba-HDD-Captura-v2.zip**. No requiere otra cuenta ni instalación.
 
 1. Cerrar cualquier eMule y extraer **eMule-Prueba-Captura** en `K:\`.
 2. Abrir **INICIAR_CAPTURA.cmd**, dejar abierta la vigilancia, conectar y probar
