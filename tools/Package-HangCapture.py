@@ -49,6 +49,7 @@ def main():
             assert name.startswith('eMule-Prueba-Tamano/') and '..' not in Path(name).parts
             if not name.endswith('/'):
                 entries[name.split('/', 1)[1]] = archive.read(name)
+    official_entries = set(entries)
     assert sha(entries['emule.exe']) == EXE_SHA and sha(entries['emule.pdb']) == PDB_SHA
     entries['herramientas/EmuleHangWatch.exe'] = helper
     entries['herramientas/EmuleHangWatch.pdb'] = symbols
@@ -112,7 +113,9 @@ Fuentes y licencia GPL incluidas. Contrato y limites: evidencia-tecnica\STALL_CA
               'contains_dumps_or_screenshots': False}
     entries['evidencia-tecnica/capture-package.json'] = (json.dumps(report, indent=2) + '\n').encode()
     for name in entries:
-        assert Path(name).suffix.lower() not in ('.dmp', '.png', '.jpg', '.jpeg'), name
+        assert Path(name).suffix.lower() != '.dmp', name
+        if Path(name).suffix.lower() in ('.png', '.jpg', '.jpeg'):
+            assert name in official_entries, 'Only immutable assets from the pinned base ZIP are allowed'
     with zipfile.ZipFile(output, 'x', zipfile.ZIP_DEFLATED) as archive:
         for name, data in sorted(entries.items()):
             archive.writestr(folder + name, data)
