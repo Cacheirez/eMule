@@ -97,7 +97,13 @@ Abrir emule.exe directamente no activa la captura automatica.
 Fuentes y licencia GPL incluidas. Contrato y limites: evidencia-tecnica\STALL_CAPTURE.md.
 '''
     entries['LEEME-PRIMERO.txt'] = readme.replace('\n', '\r\n').encode('ascii')
-    entries['evidencia-tecnica/STALL_CAPTURE.md'] = (ROOT / 'docs/STALL_CAPTURE.md').read_bytes()
+    contract = (ROOT / 'docs/STALL_CAPTURE.md').read_text(encoding='utf-8')
+    # Keep the contract independent of the delivery hash (which depends on this ZIP).
+    if '## Evidencia local y entrega' in contract:
+        start = contract.index('## Evidencia local y entrega')
+        end = contract.index('## Referencias de API', start)
+        contract = contract[:start] + contract[end:]
+    entries['evidencia-tecnica/STALL_CAPTURE.md'] = contract.encode('utf-8')
     entries['evidencia-tecnica/hang-capture-synthetic.json'] = (args.build / 'synthetic-summary.json').read_bytes()
     tarname = 'hang-capture-' + revision[:7] + '.tar'
     entries['Fuentes-GPL/' + tarname] = source_tar.read_bytes()

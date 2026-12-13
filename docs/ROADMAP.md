@@ -6,11 +6,18 @@
 su relevo; nunca dumps, capturas ni datos de descargas. La autorización expresa
 resuelve el rechazo anterior de auto-review. Se conservan originales y logs en local.
 
-**F2-STALL-CAPTURE — SIGUIENTE TAREA ÚNICA RECOMENDADA:** preparar captura automática
-de la pausa e historia GUI separada de E/S, con tope de archivos/espacio en NVMe,
-PID/HWND de la copia de prueba y ensayo sintético primero. No empezar otra corrección
-de DPI/hash por conjetura ni pedir otro dump manual genérico. Contrato acotado en
-`docs/HDD_DUMP10_SIZE_WINDOW.md`; reproducción real de K: sigue correspondiendo a Miguel.
+**F2-STALL-REPRO — SIGUIENTE TAREA ÚNICA, REQUIERE PRUEBA DE MIGUEL:** extraer
+`eMule-Prueba-Captura` en K: y ejecutar `INICIAR_CAPTURA.cmd`; al acabar usar el botón
+Finalizar prueba y cerrar eMule. Aportar la carpeta de sesión abierta por Ver capturas
+en C: y lo observado, sin otro dump manual genérico. No probar K: automáticamente.
+
+**F2-STALL-CAPTURE — COMPLETADO TÉCNICO:** alcance autorizado el 13-12-2026.
+Observador externo `30b6e31`, empaquetador `8db85b9`, cliente `3024ad1` sin cambios.
+Historial GUI rotativo independiente, captura PSS acotada al PID/HWND propio y NVMe,
+con cierre normal separado. Ocho escenarios sintéticos, rotación/cotas y CDB PASS;
+CI independiente 49173270749 PASS. ZIP completo y fuentes GPL verificados localmente.
+Contrato, límites y entrega en `docs/STALL_CAPTURE.md`. No se da por resuelto el HDD
+ni el escalado y no se inicia una corrección de DPI/hash sin la nueva evidencia.
 
 **F2-LENGTH-HDD / DUMP10 — ENSAYO Y ANÁLISIS COMPLETADOS, NO ACEPTADO:** Miguel
 comunica otra pausa de segundos y pérdida transitoria de escalado. Dump 10 sí es
@@ -128,18 +135,16 @@ modificado el checkout de OpenFodder ni el clon del usuario.
 
 ## Próximos pasos ordenados
 
-1. **F2-STALL-CAPTURE — RECOMENDADO:** detector/captura acotados, historia GUI
-   independiente y ensayo sintético. Depende del análisis ya realizado, no de otro dump manual.
-2. **F2-STALL-REPRO — PROPUESTO TRAS LA VALIDACIÓN, REQUIERE MIGUEL:** reproducir
-   con captura automática en la copia K:, sin otra cuenta ni cambios del perfil habitual.
-3. **F2-STALL-RESULT — PROPUESTO TRAS LA CAPTURA:** decidir una corrección concreta.
-   Hash de partes GUI es una deuda medida, todavía no una explicación de los segundos/DPI.
-4. **F2-CONFIG/STORAGE — PROPUESTO SEGÚN EVIDENCIA:** abordar INI u otras rutas
-   síncronas y evaluar aparte los reintentos USB. No cambiar el perfil habitual,
-   controladores, timeouts ni el dispositivo automáticamente por conjetura.
-5. **F4-ACCEPT — PROPUESTO:** ampliar errores reales, recuperación, variantes de
+1. **F2-STALL-REPRO — AUTORIZADO, REQUIERE MIGUEL:** reproducir en K: con el lanzador
+   preparado. Resultado: sesión automática en C: y observación del escalado/recuperación.
+2. **F2-STALL-RESULT — AUTORIZADO TRAS RECIBIR EVIDENCIA:** analizar juntos dumps e
+   historial; distinguir tiempo bloqueado, hilo/operación y ventana real/sustituta.
+3. **F2-STALL-FIX — PROPUESTO, DEPENDE DEL DIAGNÓSTICO:** definir una corrección
+   concreta con errores, integridad y cierre conservados. No atribuir aún los segundos
+   al hash GUI o a DPI. Si amplía alcance, pedir autorización específica.
+4. **F4-ACCEPT — PROPUESTO:** ampliar errores reales, recuperación, variantes de
    filesystem y redes antes de aceptación general; los tests no cubren esa matriz.
 
-Siguiente acción recomendada: F2-STALL-CAPTURE. El dump 10 está analizado, pero la
-historia retenida no localiza la pausa completa. Preparar una observación fiable
-aporta más que otra corrección sin causa demostrada. PR #1 sigue en borrador, sin fusionar.
+Siguiente acción recomendada: F2-STALL-REPRO con Miguel. La instrumentación está
+validada y el paquete listo; hace falta la pausa real del HDD para escoger la
+corrección. No se precisa otra aprobación técnica. PR #1 sigue en borrador, sin fusionar.

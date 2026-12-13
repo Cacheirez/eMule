@@ -1,11 +1,30 @@
+# Prueba actual: captura automática en K:, diagnósticos en NVMe
+
+Usar **eMule-Prueba-HDD-Captura-v1.zip**. No requiere otra cuenta ni instalación.
+
+1. Cerrar cualquier eMule y extraer **eMule-Prueba-Captura** en `K:\`.
+2. Abrir **INICIAR_CAPTURA.cmd**, dejar abierta la vigilancia, conectar y probar
+   descargas nuevas con una carga comparable a la que provoca la pausa.
+3. Al acabar, usar **Finalizar prueba y cerrar eMule**, confirmar y esperar el cierre
+   normal. **Ver capturas en C:** abre la carpeta de la sesión; comunicar esa ruta
+   y si hubo pérdida de escalado, cuánto duró y si se recuperó.
+
+Datos privados locales: `%LOCALAPPDATA%\eMule-HangCapture`. Hasta dos intentos,
+CSV GUI separado y cotas de disco; [contrato y límites](STALL_CAPTURE.md).
+Los dumps se quedan en C:, identificado como NVMe; Temp/Incoming de prueba siguen
+junto al EXE en K:. No usar las carpetas ni descargas habituales.
+Este paquete mantiene el cliente Tamaño `3024ad1`; sirve para obtener evidencia,
+no declara corregida la congelación o el escalado. El ensayo real sigue PENDIENTE.
+
+## Instrucciones históricas del candidato Tamaño sin observador
+
 # Quinto candidato: consulta y validación del tamaño fuera de la ruta GUI
 
 **Ensayo ya realizado por Miguel el 13-12-2026:** vuelve a comunicar pausa y pérdida
 transitoria de escalado. Dump 10 identificado; la historia retenida de 1,832 s no
 reconstruye los segundos completos. Informe [HDD_DUMP10_SIZE_WINDOW.md](HDD_DUMP10_SIZE_WINDOW.md).
-La siguiente recomendación es preparar captura automática con historia GUI separada;
-no pedir otro dump manual genérico. Las instrucciones siguientes conservan la entrega
-existente; aún no hay nuevo cliente ni detector automático preparado en este bloque.
+La captura automática se ha preparado posteriormente, según las instrucciones actuales
+del comienzo. Las instrucciones siguientes conservan la entrega anterior.
 
 Paquete `eMule-Prueba-HDD-Tamano-3024ad1.zip`, fuente `3024ad1`. Cliente completo portable con extensión
 confirmada por trabajador, corrección de sobrelongitud quiescente, metadata async,

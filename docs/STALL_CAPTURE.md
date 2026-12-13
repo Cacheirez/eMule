@@ -69,7 +69,7 @@ Con Visual Studio C++ y Python ya disponibles:
 Compila x64 con `/std:c++14 /W4 /WX /O2 /MT /Zi` y solo arranca fixtures propios,
 sin red, eMule real ni K:. El verificador revisa identidad del dump y sus streams,
 historial, recuperación, rotación y cotas. El flujo CI independiente publica solo
-el helper/ PDB, log de compilación y resumen sintético: **ningún dump**.
+log de compilación, identidad y resumen sintético: **ningún binario ni dump**.
 
 Casos: respuesta continua; arranque lento; pausa real con captura; fallback ligero
 tras exceder la cota; pausa persistente con exactamente dos capturas; cuota
@@ -82,6 +82,50 @@ La prueba sintética no reproduce el dispositivo USB, sus fallos ni la pérdida 
 escalado de Miguel. No sustituye la reproducción en K:. Se reutiliza la validación
 integral del cliente de [CI 48986401284](https://github.com/Cacheirez/eMule/actions/runs/48986401284),
 porque el binario del cliente no cambia.
+
+## Evidencia local y entrega
+
+Fuente del observador `30b6e31`; empaquetador corregido en `8db85b9` (recursos
+JPEG oficiales del webserver conservados, sin admitir capturas nuevas).
+El cliente conserva exactamente EXE/PDB de `3024ad1`.
+Compilación local MSVC x64 `/W4 /WX`: **PASS**, sin advertencias.
+[CI independiente 49173270749](https://github.com/Cacheirez/eMule/actions/runs/49173270749): **PASS**, misma fuente nativa `30b6e31`.
+El cambio posterior `8db85b9` solo corrige el empaquetador; no cambia el helper.
+[CI independiente 49173270749](https://github.com/Cacheirez/eMule/actions/runs/49173270749): **PASS**, misma fuente nativa `30b6e31`.
+El cambio posterior `8db85b9` solo corrige el empaquetador; no cambia el helper.
+
+| Caso sintético | Resultado comprobado |
+| --- | --- |
+| Respuesta continua | 18 muestras, cero capturas |
+| Arranque lento | Dos esperas iniciales excluidas; cero capturas |
+| Pausa de 4 s | Dos timeouts, un dump completo de 37.365.502 bytes |
+| Cota forzada de 2 MiB | Fallback ligero válido de 744.010 bytes |
+| Pausa persistente | 15 timeouts, exactamente dos dumps, sin más intentos |
+| Cota forzada de 4 KiB | Dos errores controlados, ningún dump parcial retenido |
+| Escritor detenido tras PSS | Deadline ejercitado; objetivo sigue vivo, historial continuo |
+| Cierre solicitado con espera | Sin captura espuria, fixture termina normalmente |
+
+Todos los fixtures terminan normalmente, con entre 33,7 y 190,5 millones de
+eventos sintéticos. Rotación y rechazo antes de cruzar la cota: **PASS**.
+El verificador valida streams y PID original de los dumps completos/reducidos.
+CDB con PDB emparejado resuelve `fixtureProc` dentro de `SleepEx` y el hilo `flood`:
+la instantánea contiene la pausa real provocada. La prueba detectó y corrigió
+una carrera al destruir la ventana: error 1400 se registra como cierre, no pausa.
+El primer ensayo persistente era demasiado corto para dos escritores completos;
+se amplió únicamente ese fixture y se comprobó el tope real de dos capturas.
+
+Paquete local **eMule-Prueba-HDD-Captura-v1.zip**, raíz `eMule-Prueba-Captura`,
+54.317.561 bytes, SHA-256
+`31d8322a48e15cdeba518cdca08e91222e3ffc18a8a984999204105337591a1b`.
+CRC, identidad del helper y fuentes, EXE/PDB del cliente sin cambios y 13 archivos
+de fuentes GPL: **PASS**. Lanzador en C: rechaza el inicio antes de arrancar
+cualquier proceso; rutas entrecomilladas y activación de `EMULE_IO_DIAG=1` revisadas.
+No se ha arrancado eMule real ni escrito en K:. Reproducción USB/escalado: **PENDIENTE**.
+
+Evidencia privada recuperable: `evidence/build/hang-capture-v5/` (resumen, identidad,
+stacks y dumps exclusivamente sintéticos); `evidence/launcher-check-v1/`;
+ZIP y `.verification.json` junto a los paquetes anteriores. No eliminar los
+ensayos anteriores para ocultar fallos; quedan conservados y separados.
 
 ## Referencias de API
 

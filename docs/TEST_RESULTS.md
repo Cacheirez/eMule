@@ -1,5 +1,20 @@
 # Pruebas y estado — 13 de diciembre de 2026
 
+
+## Captura automática e historia GUI separada — PASS técnico
+
+Observador `30b6e31`; empaquetador `8db85b9`. Cliente exacto `3024ad1`.
+[CI 49173270749](https://github.com/Cacheirez/eMule/actions/runs/49173270749): **PASS**. Compilación x64 `/W4 /WX` local PASS.
+Ocho escenarios propios: control, arranque lento, pausa, fallback ligero, dos capturas,
+cuota insuficiente, timeout del escritor y cierre con espera. Identidad de dumps,
+historia durante el escritor bloqueado, rotación/cotas y finalización normal: PASS.
+CDB confirma el hilo GUI dentro de la pausa provocada. Cierre de ventana inválida
+se excluye de las capturas. CRC, fuentes GPL (13), EXE/PDB del cliente sin cambios,
+identidad del helper y guardia C: del lanzador: PASS. No se arranca eMule local ni K:.
+**HDD/escalado PENDIENTE de Miguel; no se declara corregido.**
+Detalles y límites: [STALL_CAPTURE.md](STALL_CAPTURE.md).
+
+
 ## Dump 10: pausa comunicada, ventana de diagnóstico insuficiente
 
 Miguel comunica otra pausa de segundos y pérdida transitoria de escalado.

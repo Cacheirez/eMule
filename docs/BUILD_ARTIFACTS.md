@@ -1,11 +1,28 @@
 # Artefactos y relevo — 13 de diciembre de 2026
 
+
+## Entrega actual: observador externo y cliente completo
+
+`evidence/eMule-Prueba-HDD-Captura-v1.zip`, raíz `eMule-Prueba-Captura`,
+54.317.561 bytes; SHA-256
+`31d8322a48e15cdeba518cdca08e91222e3ffc18a8a984999204105337591a1b`.
+CRC, 13 fuentes GPL e identidad de binarios: PASS. Cliente `3024ad1` intacto;
+observador `30b6e31` y empaquetador `8db85b9`, CI 49173270749 PASS.
+Helper EXE SHA-256 `c9d703889d9fc19cbf7d577addacbf97de3a7ab3c3503607a70270ae7485739d`;
+PDB `11204961769690d7beca922e60aa341b1243363895ea139fc40a2866cb4e519e`.
+Lanzador `INICIAR_CAPTURA.cmd`, historial/dumps en C:; no otro cliente recompilado.
+Ver [contrato/pruebas](STALL_CAPTURE.md) y [pasos K:](HDD_REPRO.md).
+La reproducción y aceptación del HDD/escalado siguen pendientes.
+
+## Entrega anterior preservada
+
+
 Ensayo de Miguel del candidato Tamaño: **pausa reproducida, no aceptado**. Dump 10
 identificado; registro de solo 1,832 s e insuficiente para explicar la pausa completa.
 Informe [HDD_DUMP10_SIZE_WINDOW.md](HDD_DUMP10_SIZE_WINDOW.md). No se ha generado
 otro cliente en este bloque; fuente, EXE/PDB y hashes de la entrega siguen vigentes.
 
-## Entrega vigente: consultas y validación del tamaño en worker
+## Cliente reutilizado: consultas y validación del tamaño en worker
 
 [CI 48986401284](https://github.com/Cacheirez/eMule/actions/runs/48986401284): **PASS**, fuente `3024ad1ea4b3211ae8838964674a385d0f3c1612`.
 Cinco suites nativas v141 (sync/payload, crecimiento, IOCP32, metadata y tamaño),
