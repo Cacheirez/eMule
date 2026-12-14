@@ -1,5 +1,26 @@
 # Artefactos y relevo — 14 de diciembre de 2026
 
+## Entrega vigente: Hashes y captura en NVMe
+
+`evidence/eMule-Prueba-HDD-Hashes-34f477c.zip`: **54429985 bytes**, SHA-256
+`979b0f2c5aaef761776f0986f9fee62256aa23df04ed526c433fcfe98050c8b8`. Raíz `eMule-Prueba-Hashes`; cliente `34f477c`,
+observador `435ebab`. CRC, EXE/PDB exactos y 13 fuentes GPL: PASS.
+
+EXE cliente: 9496576 bytes, SHA-256 `04f70b3999c245d5bb6c660800e1644b5c3a069b6e2409ea8756cdf7160ff4e4`.
+PDB: 56872960 bytes, SHA-256 `8a6580269e436afa9945456e2219650b2b1ceef20fed47fd52f4d5381a9ae570`.
+GUID `44b3a83c-5130-4177-8b19-fd0cb3f13cb7`, age 1.
+Helper EXE `ee179cf640b9cc5438b772b92d9eb64fc89088d074789fd944ca0ff7a6998558`;
+PDB `b9403b4e45e96c2a6e13366ab0fc830f85de2ce206fcccefed851fff53d3c85c`.
+
+Cliente CI 49402193027 y helper CI 49405238994/local: PASS. Identidad de fuentes,
+EXE/PDB y procesos probados coincidente. Lanzador idéntico al ya cualificado con
+guardia K:, INI portable limpio y seis recursos de configuración oficiales intactos.
+No hay dumps/descargas privadas; ZIP solo local, no publicado en Git.
+[Pruebas](TEST_RESULTS.md), [pasos de ensayo](HDD_REPRO.md).
+**Reproducción HDD/escalado PENDIENTE de Miguel.** No se ha tocado K:.
+
+## Histórico de entregas y ensayos anteriores
+
 ## Estado del último ensayo: captura válida, cliente aún bloqueado
 
 Miguel ha probado el observador corregido: dos dumps completos y 16 min de historial,
@@ -11,7 +32,7 @@ No se ha generado otro cliente/ZIP ni se repite CI por este análisis; las entre
 siguientes siguen conservadas y verificadas. No se necesita otra captura manual.
 
 
-## Entrega vigente: actualización de vigilancia sin perder la prueba
+## Entrega anterior: actualización de vigilancia sin perder la prueba
 
 Observador nativo `02770d8`, [CI 49326966116](https://github.com/Cacheirez/eMule/actions/runs/49326966116) PASS; entrega `b4c0a6a`.
 Cliente exacto `3024ad1`, sin recompilar. Diez casos locales y CDB PASS.

@@ -1,5 +1,24 @@
 # Evidencia local reproducible
 
+## Entrega Hashes — cliente y captura cualificados
+
+`ci-49402193027/`: artefactos completos y pruebas sintéticas; cliente `34f477c`.
+`artifact-verification-49402193027.json`: SHA, GUID/age EXE/PDB y procesos probados.
+`part-hash-runtime-49402193027/`: cinco reportes sintéticos seleccionados para el ZIP.
+`build/hang-capture-hashes-435ebab/`: diez escenarios, identidad, resumen PASS y
+volcados SOLO sintéticos privados. Helper CI 49405238994 PASS.
+`build/hang-capture-hashes-6567346/`: primer ensayo local fallido de timing, conservado;
+no dar PASS a esa ejecución. CI de ese mismo helper sí pasó: carrera documentada.
+Los CI previos fallidos y sus diagnósticos de fixture se conservan; no entregar sus EXE.
+
+`eMule-Prueba-HDD-Hashes-34f477c.zip`: **54429985 bytes**, SHA-256
+`979b0f2c5aaef761776f0986f9fee62256aa23df04ed526c433fcfe98050c8b8`. Raíz `eMule-Prueba-Hashes`; cliente `34f477c`,
+observador `435ebab`. CRC, EXE/PDB exactos y 13 fuentes GPL: PASS.
+
+Informe público: `docs/ASYNC_PART_HASH_CANDIDATE.md`; relevo `docs/ROADMAP.md`.
+No publicar ZIP, binarios, dumps ni capturas en Git. No hay prueba real del nuevo
+cliente ni escrituras en K: por el agente. Siguiente paso: ensayo de Miguel.
+
 ## Captura automática real con dos dumps — 14-12-2026
 
 `hdd-auto-capture-20261214/` conserva copia privada y SHA-256 de toda la sesión,

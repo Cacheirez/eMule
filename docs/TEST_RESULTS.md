@@ -1,5 +1,30 @@
 # Pruebas y estado — 14 de diciembre de 2026
 
+## Partes fuera de GUI — PASS técnico; HDD pendiente
+
+Cliente `34f477c`: [CI 49402193027](https://github.com/Cacheirez/eMule/actions/runs/49402193027) **PASS**.
+Seis suites nativas v141, TLS (33 casos), arranque/cierre en tres modos con 36
+sondeos WM_NULL sin timeout, metadata primaria/backup/cierre/recarga: PASS.
+Fichero sintético de 64 KiB: verificación de parte diferida, hash final,
+validación de tamaño, traslado íntegro a Incoming, Temp vacío y cierre: PASS
+(9 respuestas GUI muestreadas; no equivale a toda interacción ni a carga real).
+Worker de producción: MD4/SHA1 conocidos, árbol AICH de dos bloques y parte derecha
+completa, discrepancias MD4/AICH, generación obsoleta, hashset ausente, ICH,
+AICH parcial, disponibilidad tras hash negativo y revocación de completar: PASS.
+
+Observador `435ebab`: diez escenarios locales MSVC x64 `/W4 /WX` y
+[CI 49405238994](https://github.com/Cacheirez/eMule/actions/runs/49405238994) PASS.
+Cuota/rotación, identidad, historial separado, fallback, cierre y recuperación
+de ventana: PASS. Los fallos previos del fixture ICH y de timing local del helper
+se conservan, sin omitir aserciones; el deadline real sigue en 20 s.
+[Contrato y limitaciones](ASYNC_PART_HASH_CANDIDATE.md).
+
+`evidence/eMule-Prueba-HDD-Hashes-34f477c.zip`: **54429985 bytes**, SHA-256
+`979b0f2c5aaef761776f0986f9fee62256aa23df04ed526c433fcfe98050c8b8`. Raíz `eMule-Prueba-Hashes`; cliente `34f477c`,
+observador `435ebab`. CRC, EXE/PDB exactos y 13 fuentes GPL: PASS.
+
+La prueba real del nuevo cliente en K: sigue PENDIENTE.
+
 ## Dos capturas reales: lectura de hash de parte en GUI — diagnóstico localizado
 
 Prueba del 14-12-2026, 17:11–17:27 Madrid: observador actualizado válido,

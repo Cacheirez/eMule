@@ -107,4 +107,7 @@ pero falla la asercion de historia durante writer timeout: el escritor vence a
 1,504 s, y el siguiente no_response llega a 1,520 s (sondeo 1 s + cadencia 0,5 s).
 No se rebaja la asercion: se aumenta solo el deadline sintetico a 3 s, inferior
 al retraso artificial del escritor de 5 s. El deadline real sigue en 20 s.
-Cliente `34f477c` intacto; repetir helper y empaquetar solo tras PASS.
+Cliente `34f477c` intacto. Helper `435ebab`: diez escenarios locales MSVC
+x64 /W4 /WX y CI 49405238994 PASS, conservando la asercion de historia durante
+writer timeout. Primera ejecucion local fallida conservada, no marcada PASS.
+[CI helper](https://github.com/Cacheirez/eMule/actions/runs/49405238994).

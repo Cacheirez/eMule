@@ -1,3 +1,26 @@
+# Prueba vigente — eMule Hashes
+
+Cliente `34f477c` y observador `435ebab`, con pruebas técnicas PASS.
+Paquete completo **eMule-Prueba-HDD-Hashes-34f477c.zip**. Mantener las carpetas
+anteriores para sus descargas; usar una carpeta nueva para este ensayo.
+
+1. Cerrar cualquier eMule y el observador anterior. Extraer **eMule-Prueba-Hashes**
+   del ZIP directamente en `K:\`.
+2. Abrir **INICIAR_CAPTURA.cmd**, conectar normalmente y añadir descargas nuevas
+   con carga parecida a la que producía las pausas. No importar Temp ni perfil habitual.
+3. Al acabar, pulsar **Finalizar prueba y cerrar eMule** en el observador, confirmar
+   el cierre y esperar. **Ver capturas en C:** abre la carpeta de la sesión.
+
+Temporales en `K:\eMule-Prueba-Hashes\Temp`; capturas/historial en
+`%LOCALAPPDATA%\eMule-HangCapture` en C: (NVMe). No hace falta otra cuenta ni
+volcado manual. Comunicar la sesión y si hubo pausa, pérdida de escala, recuperación
+y bajada global a cero. Nada se envía automáticamente.
+
+MD4/AICH, ICH y cierre seguro conservados. **La desaparición de los bloqueos en el
+HDD sigue pendiente de esta prueba.** [Artefactos y hashes](BUILD_ARTIFACTS.md).
+
+## Histórico: pruebas anteriores
+
 # Resultado del último ensayo real — 14-12-2026
 
 El observador corregido ha funcionado: sesión de 17:11 a 17:27 Madrid, dos volcados

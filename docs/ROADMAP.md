@@ -6,12 +6,20 @@
 su relevo; nunca dumps, capturas ni datos de descargas. La autorización expresa
 resuelve el rechazo anterior de auto-review. Se conservan originales y logs en local.
 
-**F2-PART-HASH — AUTORIZADO EL 14-12-2026, EN CURSO:** Miguel autoriza sacar
-lectura/verificación de partes de GUI conservando MD4/AICH, recuperación, errores
-y cierre, con pruebas técnicas y paquete completo para K:. Implementación y pruebas
-en curso: trabajador propio de lectura/cálculo, cola 32, resultados por generación,
-publicación y metadata conservadoras hasta verificar. Sin pruebas locales de eMule
-real ni escrituras en K:. No entregar hasta compilar y validar cliente aislado.
+**F2-PART-HASH — COMPLETADO TÉCNICO, HDD PENDIENTE:** lectura y cálculo de
+partes fuera de GUI, conservando MD4/AICH/ICH, errores, disponibilidad,
+recuperación, metadatos y cierre. Cliente `34f477c` CI 49402193027 PASS;
+observador `435ebab` local y CI 49405238994 PASS. Paquete completo Hashes
+con fuentes y lanzador preparado; identidad/CRC/GPL comprobados.
+[Entrega](BUILD_ARTIFACTS.md), [contrato/pruebas](ASYNC_PART_HASH_CANDIDATE.md).
+No se ha ejecutado eMule localmente ni escrito en K:.
+
+**SIGUIENTE TAREA ÚNICA — F2-PART-HASH-HDD, PRUEBA DE MIGUEL:** probar el paquete
+completo en una carpeta nueva `K:\eMule-Prueba-Hashes`, con descargas nuevas y
+captura automática en C:. Comunicar sesión y pausas/recuperación/cero de velocidad.
+No se afirma resuelto el bloqueo ni el escalado. El análisis posterior de la sesión
+está dentro de la investigación autorizada; otra corrección dependerá de evidencia.
+PR #1 permanece en borrador, sin fusionar. No repetir pruebas técnicas ya válidas.
 
 **F2-STALL-RESULT — ANÁLISIS COMPLETADO, HDD NO ACEPTADO:** prueba real de Miguel
 con observador actualizado, 14-12-2026 17:11–17:27 Madrid: 1.810 sondeos, 115 fallidos,
