@@ -1,5 +1,9 @@
 # Captura automática de pausas y historial GUI independiente
 
+**Actualización del 14-12-2026:** [selección de ventana y continuidad corregidas](CAPTURE_WINDOW_RECOVERY.md).
+La sesión real solo duró 2,658 s y no recogió volcados; no demuestra la causa de la pausa.
+El observador corregido se valida con diez escenarios sintéticos.
+
 ## Alcance e instrucciones
 
 El cliente sigue siendo el candidato `3024ad1` (Tamaño), con su EXE/PDB y pruebas
@@ -24,7 +28,10 @@ Temp e Incoming quedan junto al EXE dentro de la carpeta nueva de K:.
 
 - Comprueba el SHA-256 exacto de `emule.exe`; rechaza otra instancia y crea su propio
   proceso. Conserva su handle, PID y tiempo de creación. Selecciona solo la ventana
-  principal de ese proceso. No se conecta a un cliente existente.
+  principal por su statusbar ID 100 y toolbar ID 16127 (también dentro de rebar).
+  No basta con encontrar cualquier diálogo del PID. Si desaparece la ventana,
+  registra la pérdida y busca otra del mismo proceso hasta 180 s, con nuevo armado.
+  No se conecta a un cliente existente.
 - Copia el observador a C: antes de vigilar. C: se ha identificado localmente como
   NVMe; en ejecución exige unidad fija C: y rechaza componentes reparse del destino.
   Historial, instantáneas y escrituras de diagnóstico permanecen allí.
@@ -67,7 +74,7 @@ Con Visual Studio C++ y Python ya disponibles:
 ```
 
 Compila x64 con `/std:c++14 /W4 /WX /O2 /MT /Zi` y solo arranca fixtures propios,
-sin red, eMule real ni K:. El verificador revisa identidad del dump y sus streams,
+sin arrancar eMule real ni usar K:. El verificador revisa identidad del dump y sus streams,
 historial, recuperación, rotación y cotas. El flujo CI independiente publica solo
 log de compilación, identidad y resumen sintético: **ningún binario ni dump**.
 
@@ -76,6 +83,8 @@ tras exceder la cota; pausa persistente con exactamente dos capturas; cuota
 insuficiente sin parciales; timeout del escritor con cliente aún vivo e historial
 continuo; cierre solicitado sin captura espuria. Todos inundan un anillo sintético
 de 8.192 posiciones para comprobar que la historia GUI es independiente.
+Se añaden un diálogo transitorio sin marcadores y la recreación de la ventana
+principal, ambos seguidos de una pausa que debe capturarse en el mismo proceso.
 La prueba unitaria fuerza rotaciones y una escritura que cruza el límite del dump.
 
 La prueba sintética no reproduce el dispositivo USB, sus fallos ni la pérdida de
@@ -84,6 +93,9 @@ integral del cliente de [CI 48986401284](https://github.com/Cacheirez/eMule/acti
 porque el binario del cliente no cambia.
 
 ## Evidencia local y entrega
+
+**Histórico v2:** para la corrección vigente, ver [CAPTURE_WINDOW_RECOVERY.md](CAPTURE_WINDOW_RECOVERY.md)
+y [BUILD_ARTIFACTS.md](BUILD_ARTIFACTS.md). Los datos siguientes acreditan la entrega anterior.
 
 Fuente del observador `30b6e31`; empaquetador corregido en `8db85b9` (recursos
 JPEG oficiales del webserver conservados, sin admitir capturas nuevas).

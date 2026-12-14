@@ -39,7 +39,7 @@ def main():
     subprocess.run(['git', 'archive', revision, '-o', str(source_tar), 'COPYING',
                     'tools/diagnostics/HangCapture.cpp', 'tools/diagnostics/Test-HangCapture.ps1',
                     'tools/diagnostics/verify_hang_capture.py', 'tools/Package-HangCapture.py',
-                    '.github/workflows/hang-capture.yml', 'docs/STALL_CAPTURE.md'], cwd=ROOT, check=True)
+                    '.github/workflows/hang-capture.yml', 'docs/STALL_CAPTURE.md', 'docs/CAPTURE_WINDOW_RECOVERY.md'], cwd=ROOT, check=True)
     base = ROOT / 'evidence/eMule-Prueba-HDD-Tamano-3024ad1.zip'
     assert sha(base.read_bytes()) == BASE_SHA
     folder = 'eMule-Prueba-Captura/'
@@ -105,6 +105,7 @@ Fuentes y licencia GPL incluidas. Contrato y limites: evidencia-tecnica\STALL_CA
         end = contract.index('## Referencias de API', start)
         contract = contract[:start] + contract[end:]
     entries['evidencia-tecnica/STALL_CAPTURE.md'] = contract.encode('utf-8')
+    entries['evidencia-tecnica/CAPTURE_WINDOW_RECOVERY.md'] = (ROOT / 'docs/CAPTURE_WINDOW_RECOVERY.md').read_bytes()
     entries['evidencia-tecnica/hang-capture-synthetic.json'] = (args.build / 'synthetic-summary.json').read_bytes()
     tarname = 'hang-capture-' + revision[:7] + '.tar'
     entries['Fuentes-GPL/' + tarname] = source_tar.read_bytes()
@@ -139,6 +140,7 @@ Fuentes y licencia GPL incluidas. Contrato y limites: evidencia-tecnica\STALL_CA
         assert overlay.is_relative_to((ROOT / 'evidence').resolve()) and not overlay.exists()
         allowed = ['herramientas/EmuleHangWatch.exe', 'herramientas/EmuleHangWatch.pdb',
                    'INICIAR_CAPTURA.cmd', 'INICIAR_PRUEBA.cmd', 'evidencia-tecnica/STALL_CAPTURE.md',
+                   'evidencia-tecnica/CAPTURE_WINDOW_RECOVERY.md',
                    'evidencia-tecnica/hang-capture-synthetic.json', 'evidencia-tecnica/capture-package.json',
                    'Fuentes-GPL/' + tarname, 'Fuentes-GPL/COPYING']
         update = dict((name, entries[name]) for name in allowed)
