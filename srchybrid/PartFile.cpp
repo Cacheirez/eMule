@@ -3509,7 +3509,7 @@ DWORD CPartFile::TestPartHashWorker(LPCWSTR folder){
         }
         {
             // Model an already accepted size validation, as PollExtentResult does.
-            CPartFile ich;ich.m_fullname=path+_T(".met");ich.m_partmetfilename=_T("part-hash-selftest.bin.met");ich.SetFileSize(3);ich.m_extent.Seed(3);ich.m_forceExtentCheck=false;ich.m_metadataDeleting=true;ich.status=PS_ERROR;
+            CPartFile ich;ich.m_fullname=path+_T(".met");ich.m_partmetfilename=_T("part-hash-selftest.bin.met");ich.SetFileSize(3);ich.m_CorruptionBlackBox.Init(ich.m_nFileSize);ich.m_extent.Seed(3);ich.m_forceExtentCheck=false;ich.m_metadataDeleting=true;ich.status=PS_ERROR;
             ich.m_FileIdentifier.SetMD4Hash(expectedMD4);ich.AddGap(0,2);ich.corrupted_list.AddTail(static_cast<uint16>(0));
             ich.m_aChangedPart[0]=ich.m_partHashPending[0]=true;ich.m_applyingPartHash=result.get();
             ich.FlushBuffer(true,true);ich.m_applyingPartHash=nullptr;
@@ -3539,7 +3539,7 @@ DWORD CPartFile::TestPartHashWorker(LPCWSTR folder){
         if(!PartHashService().Submit(file,path,corrupt,error))return 15;corrupt->Wait();
         if(corrupt->Error()||corrupt->tree->m_Hash==valid->tree->m_Hash)return 16;
         {
-            CPartFile owner;owner.m_fullname=path+_T(".met");owner.m_partmetfilename=_T("part-hash-selftest.bin.met");owner.SetFileSize(data.size());owner.m_extent.Seed(data.size());owner.m_forceExtentCheck=false;owner.m_metadataDeleting=true;
+            CPartFile owner;owner.m_fullname=path+_T(".met");owner.m_partmetfilename=_T("part-hash-selftest.bin.met");owner.SetFileSize(data.size());owner.m_CorruptionBlackBox.Init(owner.m_nFileSize);owner.m_extent.Seed(data.size());owner.m_forceExtentCheck=false;owner.m_metadataDeleting=true;
             data.back()^=1;BYTE ignored[16];CKnownFile::CreateHash(data.data(),static_cast<uint32>(data.size()),ignored,&owner.m_pAICHRecoveryHashSet->m_pHashTree);
             owner.AddGap(0,data.size()-1);owner.corrupted_list.AddTail(static_cast<uint16>(0));owner.m_partHashPending[0]=true;
             owner.m_applyingPartHash=corrupt.get();owner.AICHRecoveryDataAvailable(0);owner.m_applyingPartHash=nullptr;

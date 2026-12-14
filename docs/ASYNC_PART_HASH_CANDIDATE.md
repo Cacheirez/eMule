@@ -84,3 +84,11 @@ sintetico sembraba el tamano sin retirar `m_forceExtentCheck`, que empieza true.
 admitir una validacion real. Se completa el estado sintetico igual que
 `PollExtentResult` tras aceptar el tamano. No se altera ninguna barrera de
 produccion ni la comprobacion de espacio libre. Pendiente confirmar en CI.
+
+CI 49399267281 confirma progreso: ICH recupera todos los gaps, saved=1 y
+pending=0; se interrumpe despues, antes de retirar corrupted_list. El fixture
+no inicializaba CorruptionBlackBox; VerifiedData indexa su array por parte.
+Creacion/carga normales llaman Init(fileSize), pero estos dos propietarios
+sinteticos se construyen sin pasar por esas rutas. Se inicializa tambien ese
+registro en los fixtures ICH/AICH; no se omite VerifiedData ni su asercion final.
+Nueva validacion integral pendiente; este ensayo no es PASS global.
