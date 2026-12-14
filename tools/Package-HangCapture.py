@@ -21,6 +21,7 @@ def main():
     parser.add_argument('--build', type=Path, required=True)
     parser.add_argument('--revision', required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--overlay-output', type=Path)
     args = parser.parse_args()
     revision = subprocess.check_output(['git', 'rev-parse', args.revision], cwd=ROOT, text=True).strip()
     source = subprocess.check_output(['git', 'show', revision + ':tools/diagnostics/HangCapture.cpp'], cwd=ROOT)
@@ -30,7 +31,7 @@ def main():
     assert identity['source_sha256'].lower() == sha(source), 'Build source differs from committed source'
     assert identity['exe_sha256'].lower() == sha(helper) and identity['pdb_sha256'].lower() == sha(symbols), 'Helper artifact identity'
     summary = json.loads((args.build / 'synthetic-summary.json').read_text(encoding='utf-8'))
-    assert summary['status'] == 'PASS' and len(summary['cases']) == 8
+    assert summary['status'] == 'PASS' and len(summary['cases']) == 10
     output = args.output.resolve()
     assert output.is_relative_to((ROOT / 'evidence').resolve()) and not output.exists()
     source_tar = output.with_suffix('.watcher-source.tar')
@@ -133,6 +134,33 @@ Fuentes y licencia GPL incluidas. Contrato y limites: evidencia-tecnica\STALL_CA
         assert sha(archive.read(folder + 'emule.pdb')) == PDB_SHA
     report.update(package_bytes=output.stat().st_size, package_sha256=sha(output.read_bytes()), crc='PASS')
     output.with_suffix('.verification.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+    if args.overlay_output:
+        overlay = args.overlay_output.resolve()
+        assert overlay.is_relative_to((ROOT / 'evidence').resolve()) and not overlay.exists()
+        allowed = ['herramientas/EmuleHangWatch.exe', 'herramientas/EmuleHangWatch.pdb',
+                   'INICIAR_CAPTURA.cmd', 'INICIAR_PRUEBA.cmd', 'evidencia-tecnica/STALL_CAPTURE.md',
+                   'evidencia-tecnica/hang-capture-synthetic.json', 'evidencia-tecnica/capture-package.json',
+                   'Fuentes-GPL/' + tarname, 'Fuentes-GPL/COPYING']
+        update = dict((name, entries[name]) for name in allowed)
+        update['Fuentes-GPL/observador-actualizado-manifest.json'] = (json.dumps(manifest[-1:], indent=2) + '\n').encode()
+        update['LEEME-ACTUALIZAR.txt'] = ("Cierra eMule y la ventana de vigilancia.\r\n"
+            "Extrae eMule-Prueba-Captura sobre tu carpeta K:\\eMule-Prueba-Captura existente.\r\n"
+            "Acepta sustituir las herramientas y los lanzadores. Esta actualizacion no incluye\r\n"
+            "emule.exe, configuracion, Temp ni Incoming: conserva tu prueba y sus descargas.\r\n"
+            "Vuelve a iniciar INICIAR_CAPTURA.cmd. Al acabar, Finalizar prueba y cerrar eMule.\r\n"
+            "Ver capturas en C: abre la sesion que debes comunicar.\r\n").encode('ascii')
+        assert all(not name.endswith(('.ini', '.part', '.part.met')) and not name.startswith(('config/', 'Temp/', 'Incoming/')) for name in update)
+        with zipfile.ZipFile(overlay, 'x', zipfile.ZIP_DEFLATED) as archive:
+            for name, data in sorted(update.items()):
+                archive.writestr(folder + name, data)
+        with zipfile.ZipFile(overlay) as archive:
+            assert archive.testzip() is None
+            assert sha(archive.read(folder + 'herramientas/EmuleHangWatch.exe')) == sha(helper)
+            assert folder + 'emule.exe' not in archive.namelist()
+        overlay.with_suffix('.verification.json').write_text(json.dumps({
+            'bytes': overlay.stat().st_size, 'sha256': sha(overlay.read_bytes()),
+            'watcher_sha256': sha(helper), 'crc': 'PASS', 'preserves_client_and_downloads': True,
+            'files': sorted(update)}, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(report, indent=2))
 
 

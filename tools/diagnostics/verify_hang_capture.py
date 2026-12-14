@@ -37,7 +37,7 @@ def main(root):
     unit = load(root / 'unit/unit/unit-result.json')
     check(unit == {'rotation': True, 'quota': True}, 'Rotation and hard I/O quota')
     results = {}
-    for name in ('responsive', 'startup', 'hang', 'fallback', 'repeated', 'quota', 'timeout', 'closing'):
+    for name in ('responsive', 'startup', 'hang', 'fallback', 'repeated', 'quota', 'timeout', 'closing', 'decoy', 'replacement'):
         sessions = [p for p in (root / name).iterdir() if p.is_dir()]
         check(len(sessions) == 1, 'One fresh session per test')
         session = sessions[0]
@@ -68,6 +68,13 @@ def main(root):
             check('sample' in phases and 'capture_end' in phases, 'Recovery sampled')
             # Sampling runs independently while the separate dump writer is active.
             check(any(r['phase'] == 'no_response' for r in rows), 'Separate GUI timeout history')
+        if name in ('decoy', 'replacement'):
+            check(result['captures'] >= 1 and dumps, 'Capture after transient/replaced window')
+            selected = [r for r in rows if r['phase'] == 'window_selected']
+            if name == 'decoy':
+                check(len(selected) == 1, 'Transient same-class window never selected')
+            else:
+                check(len({r['hwnd'] for r in selected}) >= 2 and 'window_lost' in phases, 'Main window rediscovered and rearmed')
         if name == 'fallback':
             check(result['captures'] >= 1 and dumps and all(p.name.endswith('-lite.dmp') and p.stat().st_size <= 2 * 1024**2 for p in dumps), 'Bounded lighter fallback dump')
         if name == 'repeated':
@@ -83,7 +90,7 @@ def main(root):
         results[name] = dict(result, fixture_events=fixture['events'], dump_details=details, history_rows=len(rows))
     summary = {'status': 'PASS', 'cases': results, 'rotation': True, 'hard_quota': True}
     (root / 'synthetic-summary.json').write_text(json.dumps(summary, indent=2) + '\n', encoding='utf-8')
-    print('PASS: 8 owned-process scenarios; history rotation, dump quota, identity, graceful close.')
+    print('PASS: 10 owned-process scenarios; history rotation, dump quota, identity, graceful close.')
 
 
 if __name__ == '__main__':

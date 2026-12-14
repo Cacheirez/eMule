@@ -3,6 +3,7 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#include <commctrl.h>
 #include <process.h>
 #include <processsnapshot.h>
 #include <dbghelp.h>
@@ -23,6 +24,7 @@
 #include <cstring>
 #include <stdio.h>
 #pragma comment(lib,"user32.lib")
+#pragma comment(lib,"comctl32.lib")
 #pragma comment(lib,"gdi32.lib")
 #pragma comment(lib,"shell32.lib")
 #pragma comment(lib,"bcrypt.lib")
@@ -139,7 +141,26 @@ struct Context {
     std::atomic<unsigned> attempts{0},captures{0},failures{0},timeouts{0},childTimeouts{0},samples{0},startupTimeouts{0};
     std::atomic<bool> closing{false},abandoned{false},targetAliveAfterTimeout{false},dumpBusy{false};std::atomic<const char*> reason{"target_exit"};
 };
-BOOL CALLBACK findWindow(HWND w,LPARAM value){Context&c=*reinterpret_cast<Context*>(value);DWORD pid=0;::GetWindowThreadProcessId(w,&pid);if(pid==c.pid&&::GetWindow(w,GW_OWNER)==nullptr){wchar_t cls[128];::GetClassNameW(w,cls,128);if(!wcscmp(cls,c.test?L"EmuleHangFixture":L"#32770")){c.targetWindow=w;return FALSE;}}return TRUE;}
+// Identities from resource.h / MuleToolBarCtrl.h in the pinned client.
+// Toolbar may be reparented into a rebar: inspect descendants, not just children.
+BOOL CALLBACK findToolbar(HWND w,LPARAM value){
+    if(::GetDlgCtrlID(w)!=16127)return TRUE;
+    wchar_t cls[128];if(::GetClassNameW(w,cls,128)&&!wcscmp(cls,TOOLBARCLASSNAMEW)){
+        *reinterpret_cast<bool*>(value)=true;return FALSE;
+    }return TRUE;
+}
+bool mainMarkers(HWND w){
+    HWND status=::GetDlgItem(w,100);wchar_t cls[128];
+    if(!status||!::GetClassNameW(status,cls,128)||wcscmp(cls,STATUSCLASSNAMEW))return false;
+    bool toolbar=false;::EnumChildWindows(w,findToolbar,reinterpret_cast<LPARAM>(&toolbar));return toolbar;
+}
+BOOL CALLBACK findWindow(HWND w,LPARAM value){
+    Context&c=*reinterpret_cast<Context*>(value);DWORD pid=0;::GetWindowThreadProcessId(w,&pid);
+    if(pid!=c.pid||::GetWindow(w,GW_OWNER)!=nullptr)return TRUE;
+    wchar_t cls[128];if(::GetClassNameW(w,cls,128)&&!wcscmp(cls,c.test?L"EmuleHangFixture":L"#32770")&&mainMarkers(w)){
+        c.targetWindow=w;return FALSE;
+    }return TRUE;
+}
 unsigned __stdcall probeThread(void*param){
     Context&c=*static_cast<Context*>(param);HANDLE waits[]={c.stop,c.probeWake};
     for(;;){if(::WaitForMultipleObjects(2,waits,FALSE,INFINITE)!=WAIT_OBJECT_0+1)return 0;
@@ -195,17 +216,24 @@ unsigned __stdcall monitor(void*param){
         uint64_t sessionStart=::GetTickCount64();
         while(!c.targetWindow&&alive(c.target)&&::WaitForSingleObject(c.stop,100)==WAIT_TIMEOUT){::EnumWindows(findWindow,reinterpret_cast<LPARAM>(&c));if(::GetTickCount64()-sessionStart>180000){c.reason="startup_no_window";break;}}
         if(c.targetWindow){Handle probe(reinterpret_cast<HANDLE>(::_beginthreadex(nullptr,0,probeThread,&c,0,nullptr)));require(probe.h!=nullptr,"Start independent GUI probe");
-            bool armed=false,outstanding=false;unsigned good=0;uint64_t lastCapture=0,probeBegan=0;JoiningThread capture;
+            bool armed=false,outstanding=false;unsigned good=0;uint64_t lastCapture=0,probeBegan=0,missingSince=0;JoiningThread capture;
+            history(h,c,"window_selected",0,ProbeResult{});
             while(alive(c.target)&&::WaitForSingleObject(c.stop,0)==WAIT_TIMEOUT){
                 if(::GetTickCount64()-sessionStart>=8ULL*60*60*1000){c.reason="session_time_limit";break;}
                 if(c.test&&c.scenario==L"closing"&&::GetTickCount64()-sessionStart>2200){c.closing=true;c.reason="requested_close";history(h,c,"requested_close",0,ProbeResult{});::PostMessageW(c.targetWindow,WM_CLOSE,0,0);break;}
+                if(!c.targetWindow){
+                    ::EnumWindows(findWindow,reinterpret_cast<LPARAM>(&c));
+                    if(c.targetWindow){history(h,c,"window_selected",0,ProbeResult{});missingSince=0;}
+                    else if(::GetTickCount64()-missingSince>180000){c.reason="main_window_missing";break;}
+                    else {::WaitForSingleObject(c.stop,100);continue;}
+                }
                 if(!outstanding){::ResetEvent(c.probeDone);probeBegan=tick();::SetEvent(c.probeWake);outstanding=true;}
                 HANDLE waits[]={c.stop,c.target,c.probeDone};DWORD wait=::WaitForMultipleObjects(3,waits,FALSE,1200);ProbeResult r;
                 bool complete=wait==WAIT_OBJECT_0+2;
                 if(wait==WAIT_OBJECT_0||wait==WAIT_OBJECT_0+1)break;
                 if(complete){r=c.probe;outstanding=false;}else{r.start=probeBegan;r.end=tick();r.error=ERROR_TIMEOUT;}
                 double ms=static_cast<double>(r.end-r.start)*1000/static_cast<double>(c.frequency);++c.samples;
-                if(complete&&!r.replied&&r.error==ERROR_INVALID_WINDOW_HANDLE){c.reason="target_window_closed";history(h,c,"window_closed",ms,r);break;}
+                if(complete&&!r.replied&&r.error==ERROR_INVALID_WINDOW_HANDLE){history(h,c,"window_lost",ms,r);c.targetWindow=nullptr;armed=false;good=0;missingSince=::GetTickCount64();continue;}
                 if(r.replied){if(++good>=3&&!armed){armed=true;history(h,c,"armed",ms,r);}history(h,c,armed?"sample":"startup_sample",ms,r);}
                 else {good=0;if(armed)++c.timeouts;else ++c.startupTimeouts;history(h,c,armed?(complete?"no_response":"probe_api_wait"):"startup_wait",ms,r);}
                 if(armed&&!r.replied&&::GetTickCount64()-lastCapture>1500){if(!c.dumpBusy&&c.attempts<2&&!c.abandoned){if(capture.joinable())capture.join();c.dumpBusy=true;capture=std::thread([&c,&h](){try{runDump(c,h);}catch(const std::exception&){++c.failures;c.abandoned=true;}c.dumpBusy=false;});}lastCapture=::GetTickCount64();}
@@ -228,26 +256,48 @@ LRESULT CALLBACK uiProc(HWND w,UINT m,WPARAM wp,LPARAM lp){
         if(LOWORD(wp)==1){::ShellExecuteW(w,L"open",c->folder.c_str(),nullptr,nullptr,SW_SHOWNORMAL);return 0;}
         if(LOWORD(wp)==2){c->closing=true;c->reason="requested_close";::SetEvent(c->stop);if(c->targetWindow)::PostMessageW(c->targetWindow,WM_CLOSE,0,0);::EnableWindow(reinterpret_cast<HWND>(lp),FALSE);return 0;}
         if(LOWORD(wp)==3){c->reason="detached_by_user";::SetEvent(c->stop);return 0;}break;
-    case WM_APP+2:if(c->test)::DestroyWindow(w);else ::SetWindowTextW(c->status,L"Vigilancia terminada. Los archivos quedan guardados en C:.");return 0;
+    case WM_APP+2:if(c->test)::DestroyWindow(w);else {std::wstring text=L"Vigilancia terminada ("+std::wstring(c->reason.load(),c->reason.load()+strlen(c->reason.load()))+L"). Archivos guardados en C:.";::SetWindowTextW(c->status,text.c_str());}return 0;
     case WM_CLOSE:c->reason="detached_by_user";::SetEvent(c->stop);::DestroyWindow(w);return 0;
     case WM_DESTROY: ::PostQuitMessage(0);return 0;
     }
     return ::DefWindowProcW(w,m,wp,lp);
 }
-volatile LONG fixtureStop=0,fixtureCount=0;std::wstring fixtureCase;
+volatile LONG fixtureStop=0,fixtureCount=0;std::wstring fixtureCase;bool replacing=false;
 unsigned __stdcall flood(void*){uint64_t ring[8192]={};unsigned n=0;while(!::InterlockedCompareExchange(&fixtureStop,0,0)){ring[n%8192]=n;++n;::InterlockedIncrement(&fixtureCount);if(n%100000==0)::Sleep(1);}return static_cast<unsigned>(ring[0]&0xffff);}
+HWND fixtureWindow();
 LRESULT CALLBACK fixtureProc(HWND w,UINT m,WPARAM wp,LPARAM lp){
-    if(m==WM_TIMER){if(wp==1){::KillTimer(w,1);::Sleep(fixtureCase==L"repeated"?24000:4000);}if(wp==2)::DestroyWindow(w);return 0;}
+    if(m==WM_TIMER){
+        if(wp==1){::KillTimer(w,1);::Sleep(fixtureCase==L"repeated"?24000:4000);}
+        if(wp==2)::DestroyWindow(w);
+        if(wp==3){replacing=true;::DestroyWindow(w);HWND next=fixtureWindow();::SetTimer(next,1,2200,nullptr);::SetTimer(next,2,9000,nullptr);replacing=false;}
+        if(wp==4)::DestroyWindow(w);
+        return 0;
+    }
     if(m==WM_CLOSE){if(fixtureCase==L"closing")::Sleep(2500);::DestroyWindow(w);return 0;}
-    if(m==WM_DESTROY){::PostQuitMessage(0);return 0;}return ::DefWindowProcW(w,m,wp,lp);
+    if(m==WM_DESTROY){if(!replacing&&!::GetWindowLongPtrW(w,GWLP_USERDATA))::PostQuitMessage(0);return 0;}
+    return ::DefWindowProcW(w,m,wp,lp);
+}
+HWND fixtureWindow(){
+    HINSTANCE module=::GetModuleHandleW(nullptr);
+    HWND w=::CreateWindowW(L"EmuleHangFixture",L"Synthetic owned fixture",WS_OVERLAPPEDWINDOW,0,0,400,200,nullptr,nullptr,module,nullptr);require(w!=nullptr,"Fixture window");
+    require(::CreateWindowW(STATUSCLASSNAMEW,L"",WS_CHILD,0,0,100,20,w,reinterpret_cast<HMENU>(100),module,nullptr)!=nullptr,"Fixture status marker");
+    HWND rebar=::CreateWindowW(L"STATIC",L"",WS_CHILD,0,0,100,20,w,nullptr,module,nullptr);require(rebar!=nullptr,"Fixture nested container");
+    require(::CreateWindowW(TOOLBARCLASSNAMEW,L"",WS_CHILD,0,0,100,20,rebar,reinterpret_cast<HMENU>(16127),module,nullptr)!=nullptr,"Fixture toolbar marker");
+    return w;
 }
 int fixture(const std::wstring&scenario,const std::wstring&folder){
-    fixtureCase=scenario;WNDCLASSW wc={};wc.lpfnWndProc=fixtureProc;wc.hInstance=::GetModuleHandleW(nullptr);wc.lpszClassName=L"EmuleHangFixture";require(::RegisterClassW(&wc)!=0,"Fixture window class");
-    HWND w=::CreateWindowW(wc.lpszClassName,L"Synthetic owned fixture",WS_OVERLAPPEDWINDOW,0,0,400,200,nullptr,nullptr,wc.hInstance,nullptr);require(w!=nullptr,"Fixture window");
+    fixtureCase=scenario;INITCOMMONCONTROLSEX init={sizeof init,ICC_BAR_CLASSES};require(::InitCommonControlsEx(&init)!=FALSE,"Fixture common controls");
+    WNDCLASSW wc={};wc.lpfnWndProc=fixtureProc;wc.hInstance=::GetModuleHandleW(nullptr);wc.lpszClassName=L"EmuleHangFixture";require(::RegisterClassW(&wc)!=0,"Fixture window class");
+    HWND w=fixtureWindow();
+    if(scenario==L"decoy"){
+        HWND decoy=::CreateWindowW(wc.lpszClassName,L"Synthetic transient dialog",WS_OVERLAPPEDWINDOW,0,0,400,200,nullptr,nullptr,wc.hInstance,nullptr);require(decoy!=nullptr,"Transient decoy");
+        ::SetWindowLongPtrW(decoy,GWLP_USERDATA,1);::SetWindowPos(decoy,HWND_TOP,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);::SetTimer(decoy,4,3000,nullptr);
+    }
     Handle worker(reinterpret_cast<HANDLE>(::_beginthreadex(nullptr,0,flood,nullptr,0,nullptr)));require(worker.h!=nullptr,"Fixture event flood");
     if(scenario==L"startup")::Sleep(2700);
-    if(scenario==L"hang"||scenario==L"quota"||scenario==L"timeout"||scenario==L"fallback"||scenario==L"repeated")::SetTimer(w,1,2200,nullptr);
-    ::SetTimer(w,2,scenario==L"repeated"?30000:9000,nullptr);MSG msg;while(::GetMessageW(&msg,nullptr,0,0)>0){::TranslateMessage(&msg);::DispatchMessageW(&msg);}
+    if(scenario==L"hang"||scenario==L"quota"||scenario==L"timeout"||scenario==L"fallback"||scenario==L"repeated"||scenario==L"decoy")::SetTimer(w,1,scenario==L"decoy"?4000:2200,nullptr);
+    if(scenario==L"replacement")::SetTimer(w,3,3000,nullptr);
+    ::SetTimer(w,2,scenario==L"repeated"?30000:scenario==L"decoy"?11000:9000,nullptr);MSG msg;while(::GetMessageW(&msg,nullptr,0,0)>0){::TranslateMessage(&msg);::DispatchMessageW(&msg);}
     ::InterlockedExchange(&fixtureStop,1);::WaitForSingleObject(worker.h,2000);
     smallFile(folder+L"\\fixture-result.json","{\"pid\":"+std::to_string(::GetCurrentProcessId())+",\"events\":"+std::to_string(fixtureCount)+",\"graceful\":true}");return 0;
 }

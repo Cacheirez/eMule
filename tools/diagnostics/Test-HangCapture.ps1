@@ -17,7 +17,7 @@ Push-Location $repo
 try {
     & cmd.exe /d /c "`"$stem-build.cmd`"" *> "$stem-build.log"
     if ($LASTEXITCODE) { Get-Content "$stem-build.log" -Tail 30; throw 'Watcher compilation failed.' }
-    foreach ($case in @('unit', 'responsive', 'startup', 'hang', 'fallback', 'repeated', 'quota', 'timeout', 'closing')) {
+    foreach ($case in @('unit', 'responsive', 'startup', 'hang', 'fallback', 'repeated', 'quota', 'timeout', 'closing', 'decoy', 'replacement')) {
         $root = Join-Path $out $case
         $arguments = if ($case -eq 'unit') { '--unit "' + $root + '"' } else { '--test ' + $case + ' "' + $root + '"' }
         $process = Start-Process -FilePath "$stem.exe" -ArgumentList $arguments -WindowStyle Hidden -PassThru
