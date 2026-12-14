@@ -360,6 +360,7 @@ void CPartFile::QueuePartHash(UINT part,bool forceICH,bool noAICH){
 bool CPartFile::PartHashCurrent(const PartHashRequest& result) const {
     if(GetFileOp()!=PFOP_NONE||m_extentExclusive||m_metadataDeleting)return false;
     const UINT part=result.part;
+    if(!result.recovery&&!m_FileIdentifier.HasExpectedMD4HashCount()&&!(m_FileIdentifier.HasAICHHash()&&m_FileIdentifier.HasExpectedAICHHashCount()))return false;
     const bool aichCurrent=result.recovery||!(m_FileIdentifier.HasAICHHash()&&m_FileIdentifier.HasExpectedAICHHashCount())||result.wantAICH;
     return aichCurrent&&part<static_cast<UINT>(m_partHashVersion.GetSize())&&result.version==m_partHashVersion[part]&&result.fileSize==m_nFileSize&&!HashRangeBuffered(result.offset,result.offset+result.bytes-1);
 }
@@ -3482,11 +3483,11 @@ DWORD CPartFile::TestPartHashWorker(LPCWSTR folder){
             owner.m_partHashPending[0]=true;if(owner.IsComplete(0))return 5;
             owner.m_applyingPartHash=result.get();bool aich=false;
             if(!owner.HashSinglePart(0,&aich)||!aich)return 6;
-            BYTE bad[16]={};owner.m_FileIdentifier.SetMD4Hash(bad);
-            if(owner.HashSinglePart(0,&aich)||!aich)return 7; // MD4 disagreement does not discard AICH agreement
+            BYTE bad[16]={};owner.m_FileIdentifier.SetMD4Hash(bad);owner.m_partHashPending[0]=true;
+            if(owner.HashSinglePart(0,&aich)||!aich||!owner.m_partHashPending[0]||owner.IsComplete(0))return 7; // MD4 disagreement does not discard AICH agreement
             owner.m_FileIdentifier.SetMD4Hash(expectedMD4);
             CAICHHash wrong;owner.m_FileIdentifier.SetAICHHash(wrong);owner.m_pAICHRecoveryHashSet->SetMasterHash(wrong,AICH_VERIFIED);
-            if(owner.HashSinglePart(0,&aich)||aich)return 8;
+            if(owner.HashSinglePart(0,&aich)||aich||!owner.m_partHashPending[0]||owner.IsComplete(0))return 8;
             owner.m_applyingPartHash=nullptr;owner.m_FileIdentifier.SetAICHHash(result->tree->m_Hash);
             if(!owner.PartHashCurrent(*result))return 9;
             owner.SetFileOp(PFOP_IMPORTPARTS);if(owner.PartHashCurrent(*result))return 24;owner.SetFileOp(PFOP_NONE);
@@ -3614,8 +3615,9 @@ bool CPartFile::HashSinglePart(UINT partnumber, bool *pbAICHReportedOK)
 		DebugLog(_T("Verifying part %u for file %s. MD4: %s - AICH: %s"), partnumber, (LPCTSTR)GetFileName()
 			, bMD4Checked ? (bMD4Error ? _T("Corrupt") : _T("OK")) : _T("Unavailable"), bAICHChecked ? (bAICHError ? _T("Corrupt") : _T("OK")) : _T("Unavailable"));
 #endif
-	m_partHashPending[partnumber]=false;
-	return !bMD4Error && !bAICHError;
+	const bool verified=!bMD4Error && !bAICHError;
+	if(verified)m_partHashPending[partnumber]=false;
+	return verified;
 }
 
 // Barry - Also want to preview zip/rar files
@@ -4675,6 +4677,8 @@ void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 					AddToSharedFiles(); // Successfully recovered part, make it available for sharing
 				}
 			}
+			// A failed hash keeps publication fenced until gaps have been restored.
+			if(m_partHashPending[uPartNumber]&&!IsCompleteBDData(uStart,uEnd))m_partHashPending[uPartNumber]=false;
 		}
 
 		if (m_bUpdateMet) {

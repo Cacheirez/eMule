@@ -22,12 +22,25 @@ def main():
     parser.add_argument('--revision', required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--overlay-output', type=Path)
+    parser.add_argument('--base-package', type=Path)
+    parser.add_argument('--base-report', type=Path)
+    parser.add_argument('--client-verification', type=Path)
+    parser.add_argument('--folder-name', default='eMule-Prueba-Captura')
+    parser.add_argument('--base-folder', default='eMule-Prueba-Tamano')
     args = parser.parse_args()
+    import re
+    assert all(re.fullmatch(r'[A-Za-z0-9_-]+', name) for name in (args.folder_name, args.base_folder))
+    exe_sha, pdb_sha, client_source = EXE_SHA, PDB_SHA, '3024ad1ea4b3211ae8838964674a385d0f3c1612'
+    if args.client_verification:
+        verified = json.loads(args.client_verification.read_text(encoding='utf-8-sig'))
+        exe_sha, pdb_sha = verified['variants']['candidate']['exe_sha256'], verified['variants']['candidate']['pdb_sha256']
+        client_source = verified['source']
     revision = subprocess.check_output(['git', 'rev-parse', args.revision], cwd=ROOT, text=True).strip()
     source = subprocess.check_output(['git', 'show', revision + ':tools/diagnostics/HangCapture.cpp'], cwd=ROOT)
     identity = json.loads((args.build / 'build-identity.json').read_text(encoding='utf-8-sig'))
     helper = (args.build / 'EmuleHangWatch.exe').read_bytes()
     symbols = (args.build / 'EmuleHangWatch.pdb').read_bytes()
+    assert exe_sha.encode('ascii') in source, 'Watcher must pin the verified client'
     assert identity['source_sha256'].lower() == sha(source), 'Build source differs from committed source'
     assert identity['exe_sha256'].lower() == sha(helper) and identity['pdb_sha256'].lower() == sha(symbols), 'Helper artifact identity'
     summary = json.loads((args.build / 'synthetic-summary.json').read_text(encoding='utf-8'))
@@ -39,19 +52,20 @@ def main():
     subprocess.run(['git', 'archive', revision, '-o', str(source_tar), 'COPYING',
                     'tools/diagnostics/HangCapture.cpp', 'tools/diagnostics/Test-HangCapture.ps1',
                     'tools/diagnostics/verify_hang_capture.py', 'tools/Package-HangCapture.py',
-                    '.github/workflows/hang-capture.yml', 'docs/STALL_CAPTURE.md', 'docs/CAPTURE_WINDOW_RECOVERY.md'], cwd=ROOT, check=True)
-    base = ROOT / 'evidence/eMule-Prueba-HDD-Tamano-3024ad1.zip'
-    assert sha(base.read_bytes()) == BASE_SHA
-    folder = 'eMule-Prueba-Captura/'
+                    '.github/workflows/hang-capture.yml', 'docs/STALL_CAPTURE.md', 'docs/CAPTURE_WINDOW_RECOVERY.md', 'docs/ASYNC_PART_HASH_CANDIDATE.md', 'tools/Verify-Candidate.py'], cwd=ROOT, check=True)
+    base = args.base_package or ROOT / 'evidence/eMule-Prueba-HDD-Tamano-3024ad1.zip'
+    base_sha = json.loads(args.base_report.read_text(encoding='utf-8-sig'))['sha256'] if args.base_report else BASE_SHA
+    assert sha(base.read_bytes()) == base_sha
+    folder = args.folder_name + '/'
     entries = {}
     with zipfile.ZipFile(base) as archive:
         assert archive.testzip() is None
         for name in archive.namelist():
-            assert name.startswith('eMule-Prueba-Tamano/') and '..' not in Path(name).parts
+            assert name.startswith(args.base_folder + '/') and '..' not in Path(name).parts
             if not name.endswith('/'):
                 entries[name.split('/', 1)[1]] = archive.read(name)
     official_entries = set(entries)
-    assert sha(entries['emule.exe']) == EXE_SHA and sha(entries['emule.pdb']) == PDB_SHA
+    assert sha(entries['emule.exe']) == exe_sha and sha(entries['emule.pdb']) == pdb_sha
     entries['herramientas/EmuleHangWatch.exe'] = helper
     entries['herramientas/EmuleHangWatch.pdb'] = symbols
     launcher = r'''@echo off
@@ -97,6 +111,10 @@ Abrir emule.exe directamente no activa la captura automatica.
 
 Fuentes y licencia GPL incluidas. Contrato y limites: evidencia-tecnica\STALL_CAPTURE.md.
 '''
+    if args.client_verification:
+        readme = readme.replace('Se conserva el mismo cliente Tamano 3024ad1: esta entrega recoge evidencia,\nno declara corregida la congelacion ni el escalado.',
+            'Este candidato verifica las partes en segundo plano conservando MD4/AICH,\nICH, errores y cierre seguro. La prueba real determinara si mejora los bloqueos.')
+    readme = readme.replace('eMule-Prueba-Captura', args.folder_name)
     entries['LEEME-PRIMERO.txt'] = readme.replace('\n', '\r\n').encode('ascii')
     contract = (ROOT / 'docs/STALL_CAPTURE.md').read_text(encoding='utf-8')
     # Keep the contract independent of the delivery hash (which depends on this ZIP).
@@ -104,8 +122,11 @@ Fuentes y licencia GPL incluidas. Contrato y limites: evidencia-tecnica\STALL_CA
         start = contract.index('## Evidencia local y entrega')
         end = contract.index('## Referencias de API', start)
         contract = contract[:start] + contract[end:]
+    if args.client_verification:
+        contract = contract.replace('3024ad1', client_source[:7]).replace('(Tamaño)', '(Verificacion)')
     entries['evidencia-tecnica/STALL_CAPTURE.md'] = contract.encode('utf-8')
     entries['evidencia-tecnica/CAPTURE_WINDOW_RECOVERY.md'] = (ROOT / 'docs/CAPTURE_WINDOW_RECOVERY.md').read_bytes()
+    entries['evidencia-tecnica/ASYNC_PART_HASH_CANDIDATE.md'] = (ROOT / 'docs/ASYNC_PART_HASH_CANDIDATE.md').read_bytes()
     entries['evidencia-tecnica/hang-capture-synthetic.json'] = (args.build / 'synthetic-summary.json').read_bytes()
     tarname = 'hang-capture-' + revision[:7] + '.tar'
     entries['Fuentes-GPL/' + tarname] = source_tar.read_bytes()
@@ -113,8 +134,8 @@ Fuentes y licencia GPL incluidas. Contrato y limites: evidencia-tecnica\STALL_CA
     manifest.append({'name': 'external-hang-capture', 'revision': revision, 'archive': tarname,
                      'sha256': sha(entries['Fuentes-GPL/' + tarname])})
     entries['Fuentes-GPL/source-manifest.json'] = (json.dumps(manifest, indent=2) + '\n').encode()
-    report = {'client_source': '3024ad1ea4b3211ae8838964674a385d0f3c1612',
-              'client_exe_sha256': EXE_SHA, 'client_pdb_sha256': PDB_SHA,
+    report = {'client_source': client_source,
+              'client_exe_sha256': exe_sha, 'client_pdb_sha256': pdb_sha,
               'watcher_source': revision, 'watcher_exe_sha256': sha(helper),
               'watcher_pdb_sha256': sha(symbols), 'synthetic_tests': 'PASS',
               'source_archives': len(manifest), 'user_hdd_touched': False,
@@ -131,8 +152,8 @@ Fuentes y licencia GPL incluidas. Contrato y limites: evidencia-tecnica\STALL_CA
         assert archive.testzip() is None
         for row in manifest:
             assert sha(archive.read(folder + 'Fuentes-GPL/' + row['archive'])) == row['sha256']
-        assert sha(archive.read(folder + 'emule.exe')) == EXE_SHA
-        assert sha(archive.read(folder + 'emule.pdb')) == PDB_SHA
+        assert sha(archive.read(folder + 'emule.exe')) == exe_sha
+        assert sha(archive.read(folder + 'emule.pdb')) == pdb_sha
     report.update(package_bytes=output.stat().st_size, package_sha256=sha(output.read_bytes()), crc='PASS')
     output.with_suffix('.verification.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     if args.overlay_output:
