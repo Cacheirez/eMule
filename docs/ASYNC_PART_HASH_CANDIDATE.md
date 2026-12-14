@@ -74,3 +74,13 @@ entorno github-hosted ademas de variables explicitas. No se activan en la prueba
 normal de Miguel. No equivalen a red real, fallo electrico ni toda la matriz de
 filesystem/dispositivos. El HDD y las pausas posteriores siguen pendientes de
 comparacion con el nuevo ejecutable; otras rutas sincronas permanecen documentadas.
+
+### Incidencia del fixture ICH
+
+CI 49391569936 y 49394367578 compilan y completan el recorrido integrado de
+64 KiB, pero el autoensayo devuelve 19 antes de recuperar ICH. El propietario
+sintetico sembraba el tamano sin retirar `m_forceExtentCheck`, que empieza true.
+`FlushBuffer` retorna ante esa barrera; la marca deleting del fixture impide
+admitir una validacion real. Se completa el estado sintetico igual que
+`PollExtentResult` tras aceptar el tamano. No se altera ninguna barrera de
+produccion ni la comprobacion de espacio libre. Pendiente confirmar en CI.
