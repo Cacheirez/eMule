@@ -415,7 +415,7 @@ private:
 	CArray<ULONGLONG> m_partHashVersion;
 	CArray<bool> m_partHashPending, m_recoveryHashPart;
 	DWORD m_partHashError = 0;
-	bool m_hashFixturePrimed = false;
+	bool m_hashFixturePrimed = false, m_hashAdmissionBusy = false;
 	bool m_hashCompletionPending = false, m_hashCompletionDone = false, m_hashDraining = false;
 	void TouchHashRange(uint64 start, uint64 end);
 	bool HashWorkPending() const;

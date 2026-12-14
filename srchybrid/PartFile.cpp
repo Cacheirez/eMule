@@ -317,8 +317,9 @@ void CPartFile::DrainPartHash(){
     if(m_metadataDeleting){if(m_partHash){m_partHash->Cancel();m_partHash->Wait();m_partHash.reset();}return;}
     m_hashDraining=true;
     for(;;){
+        m_hashAdmissionBusy=false;
         PollPartHash(true);
-        if(!m_partHash)break;
+        if(!m_partHash){if(m_hashAdmissionBusy){::Sleep(10);continue;}break;}
         m_partHash->Wait();
     }
     m_hashDraining=false;
@@ -355,6 +356,7 @@ void CPartFile::QueuePartHash(UINT part,bool forceICH,bool noAICH){
     DWORD error=0;
     std::shared_ptr<PartHashRequest> request(new PartHashRequest(part,m_partHashVersion[part],m_nFileSize,start,static_cast<DWORD>(length),geometry,recovery,forceICH,noAICH));
     if(PartHashService().Submit((HANDLE)m_hpartfile,RemoveFileExtension(m_fullname),request,error)){m_partHash=request;m_partHashPending[part]=true;}
+    else if(error==ERROR_BUSY)m_hashAdmissionBusy=true;
     else if(error!=ERROR_BUSY){m_partHashError=error;CFileException::ThrowOsError(static_cast<LONG>(error),m_hpartfile.GetFileName());}
 }
 bool CPartFile::PartHashCurrent(const PartHashRequest& result) const {

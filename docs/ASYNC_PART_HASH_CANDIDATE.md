@@ -53,7 +53,7 @@ Reanudar. Las validaciones de tamano no corren simultaneamente con el hash propi
 Completar/trasladar espera a las verificaciones pendientes. Eliminar cancela y
 aplaza hasta que el trabajo haya soltado sus handles, sin esperar normalmente en
 GUI. El cierre drena IOCP y el trabajo de hash antes de cerrar/guardar el propietario;
-solo esta barrera de cierre puede esperar a disco. El trabajador no modifica objetos
+solo esta barrera de cierre puede esperar a disco o a una plaza de la cola llena. El trabajador no modifica objetos
 que se puedan destruir ni fuerza la terminacion de hilos.
 
 ## Pruebas y limites actuales
