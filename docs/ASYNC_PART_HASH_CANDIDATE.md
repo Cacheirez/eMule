@@ -50,7 +50,9 @@ El resultado aplicado vuelve a ensuciar metadata, para guardar los nuevos gaps
 con la politica existente. Errores dejan la parte pendiente y se reintentan con
 Reanudar. Las validaciones de tamano no corren simultaneamente con el hash propio.
 
-Completar/trasladar espera a las verificaciones pendientes. Eliminar cancela y
+Completar/trasladar espera a las verificaciones pendientes y vuelve a comprobar
+gaps, buffers y escrituras. Un hash negativo revoca la intencion de completar;
+no se reutiliza una solicitud anterior como prueba de datos correctos. Eliminar cancela y
 aplaza hasta que el trabajo haya soltado sus handles, sin esperar normalmente en
 GUI. El cierre drena IOCP y el trabajo de hash antes de cerrar/guardar el propietario;
 solo esta barrera de cierre puede esperar a disco o a una plaza de la cola llena. El trabajador no modifica objetos

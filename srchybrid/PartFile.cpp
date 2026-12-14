@@ -2949,6 +2949,13 @@ bool CPartFile::RemoveBlockFromList(uint64 start, uint64 end)
 
 void CPartFile::CompleteFile(bool bIsHashingDone)
 {
+    if(m_metadataDeleting)return;
+    // Deferred completion is an intent, never proof that later hash results passed.
+    if(!m_gaplist.IsEmpty()||::InterlockedCompareExchange(&m_iWrites,0,0)>0||!m_BufferedData_list.IsEmpty()){
+        m_hashCompletionPending=m_metadataComplete=m_extentCompletionPending=false;
+        if(status==PS_COMPLETING&&GetFileOp()==PFOP_NONE&&!m_gaplist.IsEmpty())SetStatus(PS_READY);
+        return;
+    }
 #ifdef EMULE_PORTABLE_TEST_BUILD
     wchar_t fixture[2]={},host[32]={};
     if(!m_hashFixturePrimed&&m_nFileSize==65536&&GetFileName()==_T("synthetic-metadata.bin")
@@ -3510,6 +3517,13 @@ DWORD CPartFile::TestPartHashWorker(LPCWSTR folder){
                 const CString debugPath=CString(folder)+_T("\\ich-state.log");HANDLE out=::CreateFile(debugPath,GENERIC_WRITE,FILE_SHARE_READ,NULL,CREATE_NEW,0,NULL);
                 if(out!=INVALID_HANDLE_VALUE){DWORD wrote=0;::WriteFile(out,(LPCSTR)state,state.GetLength(),&wrote,NULL);::CloseHandle(out);}return 19;
             }
+        }
+        {
+            CPartFile completion;completion.SetFileSize(3);completion.AddGap(0,2);completion.status=PS_COMPLETING;
+            completion.m_hashCompletionPending=completion.m_metadataComplete=completion.m_extentCompletionPending=true;
+            completion.CompleteFile(true);
+            if(completion.m_hashCompletionPending||completion.m_metadataComplete||completion.m_extentCompletionPending||completion.status!=PS_READY)return 25;
+            completion.m_metadataDeleting=true;
         }
         // Independent expected AICH root: SHA1(SHA1(a*180KiB) || SHA1(b*180KiB)).
         std::vector<BYTE> data(2*EMBLOCKSIZE,'a');std::fill(data.begin()+EMBLOCKSIZE,data.end(),'b');
