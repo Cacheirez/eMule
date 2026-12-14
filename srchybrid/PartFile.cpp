@@ -338,7 +338,7 @@ bool CPartFile::HashRangeBuffered(uint64 start,uint64 end) const {
 }
 bool CPartFile::IsCompleteBDData(uint64 start,uint64 end) const{return IsCompleteData(start,end)&&!HashRangeBuffered(start,end);}
 void CPartFile::QueuePartHash(UINT part,bool forceICH,bool noAICH){
-    if(m_partHash||m_partHashError||m_metadataDeleting||(theApp.IsClosing()&&!m_hashDraining)||GetFileOp()!=PFOP_NONE||m_resizeRequest||m_extentExclusive||m_extent.NeedsTrim()||m_extentError)return;
+    if(m_partHash||m_partHashError||status==PS_ERROR||status==PS_COMPLETE||m_metadataDeleting||(theApp.IsClosing()&&!m_hashDraining)||GetFileOp()!=PFOP_NONE||m_resizeRequest||m_extentExclusive||m_extent.NeedsTrim()||m_extentError)return;
     const uint64 start=PARTSIZE*part,end=min(start+PARTSIZE,m_nFileSize)-1;
     const bool recovery=m_recoveryHashPart[part];
     if(!recovery&&!IsCompleteBDData(start,end)&&!(IsCorruptedPart(part)&&(thePrefs.IsICHEnabled()||forceICH))){m_aChangedPart[part]=false;m_partHashPending[part]=false;return;}
@@ -358,6 +358,7 @@ void CPartFile::QueuePartHash(UINT part,bool forceICH,bool noAICH){
     else if(error!=ERROR_BUSY){m_partHashError=error;CFileException::ThrowOsError(static_cast<LONG>(error),m_hpartfile.GetFileName());}
 }
 bool CPartFile::PartHashCurrent(const PartHashRequest& result) const {
+    if(GetFileOp()!=PFOP_NONE||m_extentExclusive||m_metadataDeleting)return false;
     const UINT part=result.part;
     const bool aichCurrent=result.recovery||!(m_FileIdentifier.HasAICHHash()&&m_FileIdentifier.HasExpectedAICHHashCount())||result.wantAICH;
     return aichCurrent&&part<static_cast<UINT>(m_partHashVersion.GetSize())&&result.version==m_partHashVersion[part]&&result.fileSize==m_nFileSize&&!HashRangeBuffered(result.offset,result.offset+result.bytes-1);
@@ -3475,7 +3476,7 @@ DWORD CPartFile::TestPartHashWorker(LPCWSTR folder){
         if(!PartHashService().Submit(file,path,result,error))return 3;result->Wait();
         if(result->Error()||memcmp(result->md4,expectedMD4,16)||!result->tree||memcmp(result->tree->m_Hash.GetRawHashC(),expectedSHA,20))return 4;
         {
-            CPartFile owner;owner.SetFileSize(3);owner.m_extent.Seed(3);owner.m_metadataDeleting=true;
+            CPartFile owner;owner.SetFileSize(3);owner.m_extent.Seed(3);
             owner.m_FileIdentifier.SetMD4Hash(expectedMD4);owner.m_FileIdentifier.SetAICHHash(result->tree->m_Hash);
             owner.m_pAICHRecoveryHashSet->SetMasterHash(result->tree->m_Hash,AICH_VERIFIED);
             owner.m_partHashPending[0]=true;if(owner.IsComplete(0))return 5;
@@ -3488,7 +3489,8 @@ DWORD CPartFile::TestPartHashWorker(LPCWSTR folder){
             if(owner.HashSinglePart(0,&aich)||aich)return 8;
             owner.m_applyingPartHash=nullptr;owner.m_FileIdentifier.SetAICHHash(result->tree->m_Hash);
             if(!owner.PartHashCurrent(*result))return 9;
-            owner.TouchHashRange(0,0);if(owner.PartHashCurrent(*result))return 10;
+            owner.SetFileOp(PFOP_IMPORTPARTS);if(owner.PartHashCurrent(*result))return 24;owner.SetFileOp(PFOP_NONE);
+            owner.TouchHashRange(0,0);if(owner.PartHashCurrent(*result))return 10;owner.m_metadataDeleting=true;
         }
         {
             CPartFile missing;missing.SetFileSize(PARTSIZE+1);missing.m_metadataDeleting=true;
@@ -3496,11 +3498,15 @@ DWORD CPartFile::TestPartHashWorker(LPCWSTR folder){
             if(!missing.HashSinglePart(0)||!missing.m_bMD4HashsetNeeded||!missing.m_bAICHPartHashsetNeeded||missing.IsComplete(0))return 18;
         }
         {
-            CPartFile ich;ich.SetFileSize(3);ich.m_extent.Seed(3);ich.m_metadataDeleting=true;ich.status=PS_ERROR;
+            CPartFile ich;ich.m_fullname=path+_T(".met");ich.m_partmetfilename=_T("part-hash-selftest.bin.met");ich.SetFileSize(3);ich.m_extent.Seed(3);ich.m_metadataDeleting=true;ich.status=PS_ERROR;
             ich.m_FileIdentifier.SetMD4Hash(expectedMD4);ich.AddGap(0,2);ich.corrupted_list.AddTail(static_cast<uint16>(0));
             ich.m_aChangedPart[0]=ich.m_partHashPending[0]=true;ich.m_applyingPartHash=result.get();
             ich.FlushBuffer(true,true);ich.m_applyingPartHash=nullptr;
-            if(!ich.IsCompleteData(0,2)||ich.m_uPartsSavedDueICH!=1||!ich.corrupted_list.IsEmpty())return 19;
+            if(!ich.IsCompleteData(0,2)||ich.m_uPartsSavedDueICH!=1||!ich.corrupted_list.IsEmpty()){
+                CStringA state;state.Format("gaps=%Id saved=%u corrupt=%Id status=%d hashError=%lu extentError=%lu pending=%d changed=%d\n",ich.m_gaplist.GetCount(),ich.m_uPartsSavedDueICH,ich.corrupted_list.GetCount(),ich.GetStatus(),ich.m_partHashError,ich.m_extentError,ich.m_partHashPending[0],ich.m_aChangedPart[0]);
+                const CString debugPath=CString(folder)+_T("\\ich-state.log");HANDLE out=::CreateFile(debugPath,GENERIC_WRITE,FILE_SHARE_READ,NULL,CREATE_NEW,0,NULL);
+                if(out!=INVALID_HANDLE_VALUE){DWORD wrote=0;::WriteFile(out,(LPCSTR)state,state.GetLength(),&wrote,NULL);::CloseHandle(out);}return 19;
+            }
         }
         // Independent expected AICH root: SHA1(SHA1(a*180KiB) || SHA1(b*180KiB)).
         std::vector<BYTE> data(2*EMBLOCKSIZE,'a');std::fill(data.begin()+EMBLOCKSIZE,data.end(),'b');
@@ -3515,7 +3521,7 @@ DWORD CPartFile::TestPartHashWorker(LPCWSTR folder){
         if(!PartHashService().Submit(file,path,corrupt,error))return 15;corrupt->Wait();
         if(corrupt->Error()||corrupt->tree->m_Hash==valid->tree->m_Hash)return 16;
         {
-            CPartFile owner;owner.SetFileSize(data.size());owner.m_extent.Seed(data.size());owner.m_metadataDeleting=true;
+            CPartFile owner;owner.m_fullname=path+_T(".met");owner.m_partmetfilename=_T("part-hash-selftest.bin.met");owner.SetFileSize(data.size());owner.m_extent.Seed(data.size());owner.m_metadataDeleting=true;
             data.back()^=1;BYTE ignored[16];CKnownFile::CreateHash(data.data(),static_cast<uint32>(data.size()),ignored,&owner.m_pAICHRecoveryHashSet->m_pHashTree);
             owner.AddGap(0,data.size()-1);owner.corrupted_list.AddTail(static_cast<uint16>(0));owner.m_partHashPending[0]=true;
             owner.m_applyingPartHash=corrupt.get();owner.AICHRecoveryDataAvailable(0);owner.m_applyingPartHash=nullptr;

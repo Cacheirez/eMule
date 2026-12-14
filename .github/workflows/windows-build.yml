@@ -51,6 +51,7 @@ jobs:
             evidence/build/smoke/metadata-result.json
             evidence/build/smoke/extent-result.json
             evidence/build/smoke/part-hash-result.json
+            evidence/build/smoke/part-hash-production/*.log
             evidence/build/smoke/*/ui.csv
             evidence/build/smoke/*/startup.json
             evidence/build/smoke/*/inventory.json
