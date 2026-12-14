@@ -6,11 +6,27 @@
 su relevo; nunca dumps, capturas ni datos de descargas. La autorización expresa
 resuelve el rechazo anterior de auto-review. Se conservan originales y logs en local.
 
-**F2-STALL-REPRO2 — SIGUIENTE TAREA ÚNICA, REQUIERE MIGUEL:** cerrar cliente y
-observador, extraer la actualización `eMule-Actualizar-Vigilancia-02770d8.zip` sobre
-K:\eMule-Prueba-Captura y volver a usar `INICIAR_CAPTURA.cmd`. Conserva configuración,
-cliente y descargas existentes. Al acabar, Finalizar prueba y cerrar eMule y aportar
-la carpeta abierta por Ver capturas en C:. No probar K: automáticamente.
+**F2-PART-HASH — SIGUIENTE TAREA ÚNICA RECOMENDADA, PROPUESTA:** concretar e
+implementar verificación de partes fuera de GUI/recepción, sin eliminar MD4/AICH/ICH,
+con resultados validados, cola acotada, errores y cierre seguro. Criterios de contrato
+revisables en `docs/HDD_AUTO_HASH_READ.md`; todavía sin implementación ni candidato.
+No se pide otro dump manual ni se inicia una corrección de DPI/driver por conjetura.
+
+**F2-STALL-RESULT — ANÁLISIS COMPLETADO, HDD NO ACEPTADO:** prueba real de Miguel
+con observador actualizado, 14-12-2026 17:11–17:27 Madrid: 1.810 sondeos, 115 fallidos,
+dos dumps completos y cierre normal. En ambos la GUI está en ReadFile para
+HashSinglePart; uno desde temporizador y otro desde WriteToBuffer/OnReceive.
+Lectura/hash en curso al menos 1,281/2,901 s al último evento, colas IOCP 28/20,
+pico 32, payload 18,34/30,36 MiB con guarda abierta. Sin errores ni metadata/tamaño
+pendientes en esas muestras. Historial con intervalos hasta 15,708 s entre primer
+timeout y respuesta; no todos tienen pila. La recepción GUI queda detenida en la
+verificación: mecanismo compatible con los ceros globales comunicados por Miguel.
+No prueba fallo de red/driver ni explica por sí solo el escalado. Reporte publicado
+sin dumps/capturas/datos de descargas; cliente `3024ad1` sin cambios ni CI repetida.
+
+**F2-STALL-REPRO2 — ENSAYO REAL COMPLETADO, OBSERVADOR VÁLIDO:** selección estable,
+historial continuo, ambas capturas correctas y cierre solicitado. Resuelve la falta
+de evidencia de la sesión corta previa. El cliente sigue sin aceptación de HDD.
 
 **F2-STALL-WINDOW — COMPLETADO TÉCNICO, REAL PENDIENTE:** la sesión del 14-12-2026
 solo cubre 2,658 s y termina por ventana desaparecida, sin dumps. Miguel comunica
@@ -145,16 +161,19 @@ modificado el checkout de OpenFodder ni el clon del usuario.
 
 ## Próximos pasos ordenados
 
-1. **F2-STALL-REPRO2 — AUTORIZADO, REQUIERE MIGUEL:** aplicar el observador corregido
-   sin reiniciar descargas de prueba y reproducir en K:. Resultado: sesión automática en C: y observación del escalado/recuperación.
-2. **F2-STALL-RESULT — AUTORIZADO TRAS RECIBIR EVIDENCIA:** analizar juntos dumps e
-   historial; distinguir tiempo bloqueado, hilo/operación y ventana real/sustituta.
-3. **F2-STALL-FIX — PROPUESTO, DEPENDE DEL DIAGNÓSTICO:** definir una corrección
-   concreta con errores, integridad y cierre conservados. No atribuir aún los segundos
-   al hash GUI o a DPI. Si amplía alcance, pedir autorización específica.
+1. **F2-PART-HASH — PROPUESTO, SIGUIENTE ÚNICO:** separar solicitud/cálculo/aplicación
+   de la verificación de partes, con lectura/posición propias en trabajador acotado.
+   Depende del análisis ya completado; no de más capturas manuales.
+2. **F2-PART-HASH-TEST — PROPUESTO, DEPENDE DE 1:** comprobar hashes, corrupción,
+   AICH/ICH, generaciones obsoletas, cola llena, errores/lecturas cortas y cierre;
+   GUI receptiva con una lectura bloqueada y cliente aislado integrado.
+3. **F2-PART-HASH-HDD — PROPUESTO, REQUIERE MIGUEL TRAS 2:** nuevo ejecutable completo
+   con el observador ya válido. Solo entonces repetir en K: para comparar respuesta,
+   progreso y recuperación; las pruebas técnicas no sustituyen esa aceptación.
 4. **F4-ACCEPT — PROPUESTO:** ampliar errores reales, recuperación, variantes de
    filesystem y redes antes de aceptación general; los tests no cubren esa matriz.
 
-Siguiente acción recomendada: F2-STALL-REPRO2 con Miguel. La instrumentación está
-validada y el paquete listo; hace falta la pausa real del HDD para escoger la
-corrección. No se precisa otra aprobación técnica. PR #1 sigue en borrador, sin fusionar.
+Siguiente acción recomendada: F2-PART-HASH. Las dos pilas y el historial localizan
+una espera síncrona concreta que puede retirarse de GUI; aumentar escrituras o tocar
+DPI/driver no aborda esa ruta. Alcance y garantías propuestas en el informe. No se
+modifica el cliente dentro del análisis pedido. PR #1 sigue en borrador, sin fusionar.

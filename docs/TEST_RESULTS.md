@@ -1,5 +1,24 @@
 # Pruebas y estado — 14 de diciembre de 2026
 
+## Dos capturas reales: lectura de hash de parte en GUI — diagnóstico localizado
+
+Prueba del 14-12-2026, 17:11–17:27 Madrid: observador actualizado válido,
+1.810 sondeos/115 fallidos, dos snapshots completos y cierre solicitado normal.
+Símbolos cliente `3024ad1`, GUID/age y scopes QPC correctos: PASS del análisis.
+En ambas pilas la GUI está en NtReadFile/CreateHash/HashSinglePart/FlushBuffer:
+primera desde temporizador, segunda desde recepción de paquetes. Scopes activos
+al menos 1,281 y 2,901 s, sin dar esa cota como duración total de cada hash.
+Listas/admisiones consistentes: pendientes IOCP 28/20, pico 32 y payload
+18,34/30,36 MiB con guarda abierta. Sin error del puerto ni escritura/tamaño/
+metadata fallidos o pendientes en esas muestras. Historial hasta 15,708 s entre
+primer timeout y respuesta, también mucho después de acabar de escribir dumps.
+No permite atribuir todas las pausas, escalado o fallo físico/red.
+**HDD NO ACEPTADO.** Siguiente recomendación: verificación de partes fuera de GUI,
+sin quitar MD4/AICH/ICH y con aplicación de resultados/cierre seguros.
+[Informe y contrato propuesto](HDD_AUTO_HASH_READ.md). Sin cambios del cliente ni
+nuevo ejecutable/CI por un análisis documental.
+
+
 ## Selección y recuperación de ventana — PASS técnico, repetición real pendiente
 
 Sesión real de 14-12-2026: 2,658 s, error 1400/fin `target_window_closed`, cero

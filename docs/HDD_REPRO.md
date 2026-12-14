@@ -1,3 +1,17 @@
+# Resultado del último ensayo real — 14-12-2026
+
+El observador corregido ha funcionado: sesión de 17:11 a 17:27 Madrid, dos volcados
+correctos, historial continuo y cierre normal. El cliente vuelve a bloquearse y
+recuperarse, como comunica Miguel. En las dos muestras la GUI espera una lectura
+para verificar una parte; una de ellas está en la ruta de recepción.
+[Análisis y siguiente cambio recomendado](HDD_AUTO_HASH_READ.md).
+
+**No hace falta repetir ahora la misma prueba ni crear otro dump manual.** El
+próximo ensayo recomendado será con una corrección de esa verificación, después
+de pruebas técnicas y nuevo ejecutable. El cliente sigue NO ACEPTADO en HDD.
+
+## Instrucciones de la entrega probada (conservadas)
+
 # Prueba actual: actualizar la vigilancia conservando las descargas
 
 La sesión anterior solo duró 2,658 s y no recogió volcados. El observador se ha

@@ -1,5 +1,16 @@
 # Artefactos y relevo — 14 de diciembre de 2026
 
+## Estado del último ensayo: captura válida, cliente aún bloqueado
+
+Miguel ha probado el observador corregido: dos dumps completos y 16 min de historial,
+con cierre normal. El análisis localiza en ambas muestras ReadFile para verificar
+partes en la GUI, desde temporizador y recepción. El cliente `3024ad1` **NO queda
+aceptado**. [Informe](HDD_AUTO_HASH_READ.md). El siguiente cambio recomendado es
+verificación asíncrona de partes con integridad/errores/cierre conservados.
+No se ha generado otro cliente/ZIP ni se repite CI por este análisis; las entregas
+siguientes siguen conservadas y verificadas. No se necesita otra captura manual.
+
+
 ## Entrega vigente: actualización de vigilancia sin perder la prueba
 
 Observador nativo `02770d8`, [CI 49326966116](https://github.com/Cacheirez/eMule/actions/runs/49326966116) PASS; entrega `b4c0a6a`.

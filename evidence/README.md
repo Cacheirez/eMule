@@ -1,5 +1,19 @@
 # Evidencia local reproducible
 
+## Captura automática real con dos dumps — 14-12-2026
+
+`hdd-auto-capture-20261214/` conserva copia privada y SHA-256 de toda la sesión,
+dos dumps de 187.708.611/209.534.403 bytes, CSV, resultados y carpetas `capture-1/2`.
+GUID/age correctos. GUI 0x3a74 en NtReadFile/CreateHash/HashSinglePart/FlushBuffer;
+desde temporizador y recepción. Logs CDB de pilas, scopes QPC, anillos y CSV privados.
+`gui-summary.json`, `hash-timing-summary.json`, `capture-*/queues-summary.json` e
+`inspect_queues.py` recuperan los resultados sin nombres de ficheros.
+Listas/admisiones consistentes, pico IOCP32, guarda de payload abierta, errores cero.
+El reporte público `docs/HDD_AUTO_HASH_READ.md` no incluye originales ni datos de
+descargas. No publicar dumps, anillos ni logs completos. Sin cambios del cliente,
+sin otro ZIP/CI; propuesta única siguiente: verificación de partes fuera de GUI.
+
+
 ## Ensayo real y vigilancia corregida — 14-12-2026
 
 `hdd-capture-20261214/`: copia privada y SHA-256 de los tres archivos de sesión;
