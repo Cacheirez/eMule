@@ -1,4 +1,20 @@
-# Pruebas y estado — 13 de diciembre de 2026
+# Pruebas y estado — 14 de diciembre de 2026
+
+## Selección y recuperación de ventana — PASS técnico, repetición real pendiente
+
+Sesión real de 14-12-2026: 2,658 s, error 1400/fin `target_window_closed`, cero
+timeouts, intentos y dumps. Miguel comunica dos pausas con recuperación y velocidad
+0 global después de saturarse la bajada. La sesión no conserva esos episodios.
+Corrección `02770d8`: statusbar/toolbar reales (incluido rebar), pérdida de HWND
+sin abandonar proceso, redescubrimiento y nuevo armado. Diez escenarios x64 `/W4 /WX`
+locales PASS y [CI 49326966116](https://github.com/Cacheirez/eMule/actions/runs/49326966116) PASS. Los dos nuevos casos capturan tras
+cerrar un diálogo transitorio y después de recrear la ventana principal.
+CDB confirma el hilo GUI pausado en el segundo caso. Rotación/cotas, fallback,
+identidad, progreso del historial y cierre siguen PASS. Paquetes y fuentes verificados;
+actualización excluye EXE del cliente, configuración, Temp e Incoming.
+**No se ha corregido ni aceptado el bloqueo HDD:** hace falta repetir con vigilancia
+que permanezca activa. [Informe](CAPTURE_WINDOW_RECOVERY.md).
+
 
 
 ## Captura automática e historia GUI separada — PASS técnico

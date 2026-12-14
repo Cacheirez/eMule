@@ -1,7 +1,29 @@
-# Artefactos y relevo — 13 de diciembre de 2026
+# Artefactos y relevo — 14 de diciembre de 2026
+
+## Entrega vigente: actualización de vigilancia sin perder la prueba
+
+Observador nativo `02770d8`, [CI 49326966116](https://github.com/Cacheirez/eMule/actions/runs/49326966116) PASS; entrega `b4c0a6a`.
+Cliente exacto `3024ad1`, sin recompilar. Diez casos locales y CDB PASS.
+
+- Actualización: `evidence/eMule-Actualizar-Vigilancia-02770d8.zip`, **2.875.644 bytes**.
+  SHA-256 `21838205d0a8c4a032362f2109d4ea80e5d3bc89f8d6a3c3e68b2901fa2c303c`.
+  Incluye helper, lanzadores, contrato y fuente GPL propia. No incluye `emule.exe`,
+  configuración, Temp ni Incoming: puede aplicarse sobre la carpeta de prueba actual.
+- Completo: `evidence/eMule-Prueba-HDD-Vigilancia-02770d8.zip`, **54.311.102 bytes**.
+  SHA-256 `e5b75daa56726d5fc84e1c007d2665f55c551aab4f2cd877aff029c2ee669ee6`.
+  Raíz `eMule-Prueba-Captura`, EXE/PDB del cliente intactos y 13 fuentes GPL.
+- Helper EXE `fa351b619e3668d04ccef40b2a7ca0364f394d1f7e8b3ad95c02d1338ddfa87a`;
+  PDB `d1acc715ae10e824f11692dc1363949d9884a3b5f6fbad365658a12909ac65fd`.
+
+CRC, identidad de helper/fuentes y exclusiones de la actualización: **PASS**.
+No se han modificado K: ni las descargas de Miguel. Ensayo real pendiente.
+[Motivo y límites](CAPTURE_WINDOW_RECOVERY.md), [pasos K:](HDD_REPRO.md).
+
+## Entrega anterior preservada (v2, observador sustituido)
 
 
-## Entrega actual: observador externo y cliente completo
+
+## Entrega v2 histórica: observador externo y cliente completo
 
 `evidence/eMule-Prueba-HDD-Captura-v2.zip`, raíz `eMule-Prueba-Captura`,
 54.318.807 bytes; SHA-256

@@ -6,10 +6,20 @@
 su relevo; nunca dumps, capturas ni datos de descargas. La autorización expresa
 resuelve el rechazo anterior de auto-review. Se conservan originales y logs en local.
 
-**F2-STALL-REPRO — SIGUIENTE TAREA ÚNICA, REQUIERE PRUEBA DE MIGUEL:** extraer
-`eMule-Prueba-Captura` en K: y ejecutar `INICIAR_CAPTURA.cmd`; al acabar usar el botón
-Finalizar prueba y cerrar eMule. Aportar la carpeta de sesión abierta por Ver capturas
-en C: y lo observado, sin otro dump manual genérico. No probar K: automáticamente.
+**F2-STALL-REPRO2 — SIGUIENTE TAREA ÚNICA, REQUIERE MIGUEL:** cerrar cliente y
+observador, extraer la actualización `eMule-Actualizar-Vigilancia-02770d8.zip` sobre
+K:\eMule-Prueba-Captura y volver a usar `INICIAR_CAPTURA.cmd`. Conserva configuración,
+cliente y descargas existentes. Al acabar, Finalizar prueba y cerrar eMule y aportar
+la carpeta abierta por Ver capturas en C:. No probar K: automáticamente.
+
+**F2-STALL-WINDOW — COMPLETADO TÉCNICO, REAL PENDIENTE:** la sesión del 14-12-2026
+solo cubre 2,658 s y termina por ventana desaparecida, sin dumps. Miguel comunica
+dos pausas con recuperación automática y velocidad 0 de todos los archivos tras
+saturarse la bajada: aún sin correlación técnica. Se corrige el observador: marcadores
+reales de la ventana principal, toolbar anidada, búsqueda/rearmado tras perder HWND,
+mismo PID. Fuente `02770d8`, diez escenarios locales y CI 49326966116 PASS; CDB y
+paquetes completos/actualización verificados. Cliente `3024ad1` sin cambios. Informe
+`docs/CAPTURE_WINDOW_RECOVERY.md`. No se atribuye el bloqueo a DPI/IOCP sin captura.
 
 **F2-STALL-CAPTURE — COMPLETADO TÉCNICO:** alcance autorizado el 13-12-2026.
 Observador externo `30b6e31`, empaquetador `8db85b9`, cliente `3024ad1` sin cambios.
@@ -135,8 +145,8 @@ modificado el checkout de OpenFodder ni el clon del usuario.
 
 ## Próximos pasos ordenados
 
-1. **F2-STALL-REPRO — AUTORIZADO, REQUIERE MIGUEL:** reproducir en K: con el lanzador
-   preparado. Resultado: sesión automática en C: y observación del escalado/recuperación.
+1. **F2-STALL-REPRO2 — AUTORIZADO, REQUIERE MIGUEL:** aplicar el observador corregido
+   sin reiniciar descargas de prueba y reproducir en K:. Resultado: sesión automática en C: y observación del escalado/recuperación.
 2. **F2-STALL-RESULT — AUTORIZADO TRAS RECIBIR EVIDENCIA:** analizar juntos dumps e
    historial; distinguir tiempo bloqueado, hilo/operación y ventana real/sustituta.
 3. **F2-STALL-FIX — PROPUESTO, DEPENDE DEL DIAGNÓSTICO:** definir una corrección
@@ -145,6 +155,6 @@ modificado el checkout de OpenFodder ni el clon del usuario.
 4. **F4-ACCEPT — PROPUESTO:** ampliar errores reales, recuperación, variantes de
    filesystem y redes antes de aceptación general; los tests no cubren esa matriz.
 
-Siguiente acción recomendada: F2-STALL-REPRO con Miguel. La instrumentación está
+Siguiente acción recomendada: F2-STALL-REPRO2 con Miguel. La instrumentación está
 validada y el paquete listo; hace falta la pausa real del HDD para escoger la
 corrección. No se precisa otra aprobación técnica. PR #1 sigue en borrador, sin fusionar.

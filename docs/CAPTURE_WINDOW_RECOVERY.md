@@ -21,8 +21,11 @@ diálogo transitorio con la ventana principal y perder el resto del ensayo.
 
 Originales y hashes conservados en privado en `evidence/hdd-capture-20261214/`.
 No se publican rutas personales, historial bruto, capturas ni datos de descargas.
-La observación de Miguel sobre duración, pausa y recuperación aún puede añadir
-contexto; los datos anteriores son únicamente lo que consta en la sesión.
+Miguel confirma **dos pausas con recuperación automática**. Las asocia a saturarse
+la bajada; inmediatamente después observa velocidad 0 en todos los archivos.
+Es una observación del ensayo, no una medición de colas/disco. Como la vigilancia
+terminó a los 2,658 s, no puede correlacionarse todavía con el hilo GUI, admisión,
+colas IOCP/payload, escrituras o temporizadores. No se convierte en causalidad.
 
 ## Corrección acotada del observador
 
@@ -57,7 +60,10 @@ Se conservan los ocho controles anteriores y se añaden:
 
 Dumps verificados por streams/PID; historial, rotación, cotas, fallback y cierre
 siguen pasando. Evidencia local `evidence/build/hang-capture-main-window-v1/`.
-CI independiente y paquete actual se registran en `BUILD_ARTIFACTS.md`.
+[CI independiente 49326966116](https://github.com/Cacheirez/eMule/actions/runs/49326966116): **PASS**, fuente `02770d8`.
+CDB resuelve `fixtureProc` dentro de `SleepEx` en el dump de la ventana recreada.
+Paquete actual y hashes en `BUILD_ARTIFACTS.md`. Fuente de entrega `b4c0a6a`,
+con el mismo código nativo cualificado; solo amplía documentación/empaquetado.
 
 Se prepara actualización pequeña que sustituye únicamente observador/lanzadores,
 documentación y sus fuentes GPL en la carpeta actual de prueba. **No incluye

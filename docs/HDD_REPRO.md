@@ -1,3 +1,26 @@
+# Prueba actual: actualizar la vigilancia conservando las descargas
+
+La sesión anterior solo duró 2,658 s y no recogió volcados. El observador se ha
+corregido y validado; el cliente sigue siendo Tamaño `3024ad1`.
+
+1. Cerrar eMule y la ventana del observador.
+2. Extraer **eMule-Actualizar-Vigilancia-02770d8.zip** en `K:\`, aceptando sustituir
+   herramientas/lanzadores dentro de `K:\eMule-Prueba-Captura`. La actualización
+   excluye cliente, configuración, Temp e Incoming; conserva las descargas de prueba.
+3. Abrir **INICIAR_CAPTURA.cmd** en esa carpeta y repetir con la misma carga.
+4. Al acabar, usar **Finalizar prueba y cerrar eMule**, confirmar y esperar; **Ver
+   capturas en C:** abre la carpeta de la nueva sesión que debe comunicarse.
+
+El observador debe permanecer abierto durante el ensayo. Si muestra Vigilancia
+terminada antes de finalizar la prueba, conservar la sesión y comunicarlo.
+El reporte de dos pausas con recuperación y velocidad 0 tras saturarse la bajada
+queda registrado; hace falta correlacionarlo con una captura de esos momentos.
+[Informe y límites](CAPTURE_WINDOW_RECOVERY.md). No usar ni modificar la carpeta
+habitual K:\emule. Alternativa independiente: paquete completo
+`eMule-Prueba-HDD-Vigilancia-02770d8.zip`, con los mismos EXE/PDB del cliente.
+
+## Instrucciones históricas (v2, sustituida la vigilancia)
+
 # Prueba actual: captura automática en K:, diagnósticos en NVMe
 
 Usar **eMule-Prueba-HDD-Captura-v2.zip**. No requiere otra cuenta ni instalación.

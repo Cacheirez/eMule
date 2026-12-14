@@ -1,5 +1,18 @@
 # Evidencia local reproducible
 
+## Ensayo real y vigilancia corregida — 14-12-2026
+
+`hdd-capture-20261214/`: copia privada y SHA-256 de los tres archivos de sesión;
+sin dumps, solo 2,658 s y fin por ventana perdida. No publicar los originales.
+`build/hang-capture-main-window-v1/`: diez escenarios PASS, helper/PDB, identidad,
+resumen y dumps SOLO sintéticos. `replacement-stack.log`: CDB confirma SleepEx.
+Observador `02770d8`, CI 49326966116 PASS; empaquetado `b4c0a6a` sin cambio nativo.
+`eMule-Actualizar-Vigilancia-02770d8.zip` y `eMule-Prueba-HDD-Vigilancia-02770d8.zip`
+con `.verification.json`: CRC, fuentes/identidad y exclusión de datos en overlay PASS.
+La actualización conserva las descargas de prueba; repetir real con Miguel.
+No publicar binarios ni evidencia privada. Detalles en docs/CAPTURE_WINDOW_RECOVERY.md.
+
+
 
 ## Captura automática validada y paquete K: listo
 
