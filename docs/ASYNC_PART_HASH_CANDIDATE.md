@@ -99,3 +99,12 @@ sinteticos se construyen sin pasar por esas rutas. Se inicializa tambien ese
 registro en los fixtures ICH/AICH; no se omite VerifiedData ni su asercion final.
 Ese ensayo no era PASS global. La revision `34f477c` posterior pasa toda la
 validacion integral indicada arriba, sin omitir ninguna asercion.
+
+### Temporizacion del autoensayo del observador
+
+La primera ejecucion local del helper repinado `6567346` acaba los diez escenarios,
+pero falla la asercion de historia durante writer timeout: el escritor vence a
+1,504 s, y el siguiente no_response llega a 1,520 s (sondeo 1 s + cadencia 0,5 s).
+No se rebaja la asercion: se aumenta solo el deadline sintetico a 3 s, inferior
+al retraso artificial del escritor de 5 s. El deadline real sigue en 20 s.
+Cliente `34f477c` intacto; repetir helper y empaquetar solo tras PASS.

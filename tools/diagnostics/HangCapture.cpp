@@ -195,7 +195,8 @@ bool runDump(Context&c,History&h){
     HANDLE inherited=c.target;require(::UpdateProcThreadAttribute(si.lpAttributeList,0,PROC_THREAD_ATTRIBUTE_HANDLE_LIST,&inherited,sizeof inherited,nullptr,nullptr)!=FALSE,"Dumper inherited handle");
     PROCESS_INFORMATION process={};BOOL launched=::CreateProcessW(self().c_str(),&cmd[0],nullptr,nullptr,TRUE,EXTENDED_STARTUPINFO_PRESENT|CREATE_NO_WINDOW,nullptr,nullptr,&si.StartupInfo,&process);
     ::DeleteProcThreadAttributeList(si.lpAttributeList);require(launched!=FALSE,"Start isolated snapshot writer");Handle child(process.hProcess),thread(process.hThread);
-    DWORD deadline=c.test&&c.scenario==L"timeout"?1500:20000;
+    // Synthetic deadline must exceed one 1 s probe plus 0.5 s cadence.
+    DWORD deadline=c.test&&c.scenario==L"timeout"?3000:20000;
     DWORD waited=::WaitForSingleObject(child.h,deadline);
     if(waited==WAIT_TIMEOUT){
         ++c.childTimeouts;c.targetAliveAfterTimeout=alive(c.target);
