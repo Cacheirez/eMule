@@ -1,28 +1,23 @@
 # Captura automática de pausas y historial GUI independiente
 
-**Actualización del 14-12-2026:** [selección de ventana y continuidad corregidas](CAPTURE_WINDOW_RECOVERY.md).
-La sesión real solo duró 2,658 s y no recogió volcados; no demuestra la causa de la pausa.
-El observador corregido se valida con diez escenarios sintéticos.
+## Alcance e instrucciones vigentes
 
-## Alcance e instrucciones
+Cliente `34f477c` (verificación de partes en segundo plano), con EXE/PDB y
+pruebas integrales cualificados en CI 49402193027. Mantiene MD4/AICH, ICH,
+metadatos y cierre seguro. El observador se vincula al SHA-256 exacto de este
+cliente; mantiene selección/recuperación de ventana e historial independiente.
+**No se ha aceptado aún la reproducción en HDD ni el escalado.**
 
-El cliente sigue siendo el candidato `3024ad1` (Tamaño), con su EXE/PDB y pruebas
-integrales ya cualificados. Esta entrega añade un observador externo; **no afirma
-corregir los bloqueos ni el escalado**. No cambia persistencia, hashes, errores ni
-el cierre de eMule. La reproducción real del HDD sigue pendiente de Miguel.
-
-1. Cerrar cualquier eMule abierto y extraer **eMule-Prueba-Captura** en `K:\`.
+1. Cerrar cualquier eMule y extraer **eMule-Prueba-Hashes** en `K:\`.
 2. Abrir **INICIAR_CAPTURA.cmd**, conectar y probar descargas nuevas como antes.
-3. Al acabar, usar **Finalizar prueba y cerrar eMule** en la ventana del observador.
-   Primero detiene la vigilancia, después solicita el cierre normal. Confirmar el
-   cierre en eMule y esperar su drenaje habitual.
+3. Al acabar, usar **Finalizar prueba y cerrar eMule** en el observador y confirmar
+   el cierre normal. Esperar al drenaje de trabajos pendientes.
 
-El botón **Ver capturas en C:** abre la sesión en
-`%LOCALAPPDATA%\eMule-HangCapture`. No hace falta cuenta adicional, depurador,
-administrador ni ejecutar comandos. La ventana muestra el número de capturas.
+**Ver capturas en C:** abre `%LOCALAPPDATA%\eMule-HangCapture` en el NVMe.
+No hace falta otra cuenta ni un dump manual. No hay envío automático de datos.
+Temp e Incoming están junto al EXE dentro de la carpeta nueva de K:; la preparación
+del paquete no escribe en K: ni importa descargas/configuración privadas.
 Cerrar únicamente el observador deja eMule funcionando sin vigilancia.
-No se prueba automáticamente K: ni se importa la configuración/descargas habituales.
-Temp e Incoming quedan junto al EXE dentro de la carpeta nueva de K:.
 
 ## Contrato del observador
 

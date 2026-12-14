@@ -1,4 +1,4 @@
-# Verificacion de partes fuera de la GUI — candidato en validacion
+# Verificacion de partes fuera de la GUI — PASS tecnico; HDD pendiente
 
 ## Autorizacion y alcance
 
@@ -68,7 +68,13 @@ que se puedan destruir ni fuerza la terminacion de hilos.
   ausencia de hashset, ICH y recuperacion parcial AICH. El fixture de finalizacion
   de 64 KiB atraviesa ademas la verificacion de parte diferida antes del hash final.
 
-**Build completo y ensayos MFC: PENDIENTES de CI. No hay candidato entregable aun.**
+**Build completo y ensayos MFC: PASS en CI 49402193027, fuente `34f477c`.**
+ICH, AICH parcial y parte derecha completa, hashes conocidos, discrepancias,
+generaciones, hashset ausente y barreras de disponibilidad/finalizacion: PASS.
+Seis suites nativas, TLS, tres modos de arranque/cierre (36 sondeos WM_NULL),
+metadata primaria/backup/recarga y fichero de 64 KiB integro en Incoming: PASS.
+GUID/age EXE/PDB cotejados y SHA de los procesos probados coincidente.
+[CI](https://github.com/Cacheirez/eMule/actions/runs/49402193027).
 Los hooks sinteticos solo estan presentes en el build portable de prueba y exigen
 entorno github-hosted ademas de variables explicitas. No se activan en la prueba
 normal de Miguel. No equivalen a red real, fallo electrico ni toda la matriz de
@@ -83,7 +89,7 @@ sintetico sembraba el tamano sin retirar `m_forceExtentCheck`, que empieza true.
 `FlushBuffer` retorna ante esa barrera; la marca deleting del fixture impide
 admitir una validacion real. Se completa el estado sintetico igual que
 `PollExtentResult` tras aceptar el tamano. No se altera ninguna barrera de
-produccion ni la comprobacion de espacio libre. Pendiente confirmar en CI.
+produccion ni la comprobacion de espacio libre. Confirmado posteriormente en CI.
 
 CI 49399267281 confirma progreso: ICH recupera todos los gaps, saved=1 y
 pending=0; se interrumpe despues, antes de retirar corrupted_list. El fixture
@@ -91,4 +97,5 @@ no inicializaba CorruptionBlackBox; VerifiedData indexa su array por parte.
 Creacion/carga normales llaman Init(fileSize), pero estos dos propietarios
 sinteticos se construyen sin pasar por esas rutas. Se inicializa tambien ese
 registro en los fixtures ICH/AICH; no se omite VerifiedData ni su asercion final.
-Nueva validacion integral pendiente; este ensayo no es PASS global.
+Ese ensayo no era PASS global. La revision `34f477c` posterior pasa toda la
+validacion integral indicada arriba, sin omitir ninguna asercion.
