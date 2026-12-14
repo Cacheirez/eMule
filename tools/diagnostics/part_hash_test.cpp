@@ -30,6 +30,10 @@ int wmain(int argc,wchar_t**argv){
     auto valid=std::make_shared<Job>();check(service.Submit(f,argv[1],valid,error));valid->Wait();check(!valid->Error()&&valid->calls==1&&valid->sum==65536*7);
     LARGE_INTEGER zero={},position={};check(SetFilePointerEx(f,zero,&position,FILE_CURRENT)&&position.QuadPart==123); // independent file position
     auto eof=std::make_shared<Job>(131071,2);check(service.Submit(f,argv[1],eof,error));eof->Wait();check(eof->Error()==ERROR_HANDLE_EOF&&!eof->calls);
+    std::wstring other=std::wstring(argv[1])+L".other";
+    HANDLE second=CreateFileW(other.c_str(),GENERIC_READ|GENERIC_WRITE,FILE_SHARE_READ|FILE_SHARE_WRITE,nullptr,CREATE_NEW,0,nullptr);check(second!=INVALID_HANDLE_VALUE);
+    check(WriteFile(second,bytes.data(),1,&written,nullptr)&&written==1);
+    auto wrongFile=std::make_shared<Job>(0,1);check(service.Submit(second,argv[1],wrongFile,error));wrongFile->Wait();check(wrongFile->Error()==ERROR_FILE_INVALID&&!wrongFile->calls);CloseHandle(second);
     InterlockedExchange(&mode,2);auto shortRead=std::make_shared<Job>();check(service.Submit(f,argv[1],shortRead,error));shortRead->Wait();check(shortRead->Error()==ERROR_HANDLE_EOF&&!shortRead->calls);
     InterlockedExchange(&mode,3);auto failed=std::make_shared<Job>();check(service.Submit(f,argv[1],failed,error));failed->Wait();check(failed->Error()==ERROR_CRC&&!failed->calls);
     InterlockedExchange(&mode,1);auto blocked=std::make_shared<Job>();check(service.Submit(f,argv[1],blocked,error));check(WaitForSingleObject(entered,3000)==WAIT_OBJECT_0);

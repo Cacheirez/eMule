@@ -347,13 +347,15 @@ void CPartFile::QueuePartHash(UINT part,bool forceICH,bool noAICH){
         m_bMD4HashsetNeeded=m_bAICHPartHashsetNeeded=true;return;
     }
     const uint64 length=mini(m_extent.Length()-start,PARTSIZE);
+    if(!recovery&&length<end-start+1){m_aChangedPart[part]=false;m_partHashPending[part]=false;return;}
+    CAICHHashTree shape(m_nFileSize,true,m_nFileSize<=PARTSIZE?EMBLOCKSIZE:PARTSIZE);
     const CAICHHashTree* geometry=recovery?m_pAICHRecoveryHashSet->m_pHashTree.FindExistingHash(start,length)
-        :(m_FileIdentifier.HasAICHHash()&&m_FileIdentifier.HasExpectedAICHHashCount()?m_pAICHRecoveryHashSet->FindPartHash(static_cast<uint16>(part)):nullptr);
+        :(m_FileIdentifier.HasAICHHash()&&m_FileIdentifier.HasExpectedAICHHashCount()?shape.FindHash(start,length):nullptr);
     if(recovery&&(!geometry||!geometry->m_bHashValid)){m_recoveryHashPart[part]=false;return;}
     DWORD error=0;
     std::shared_ptr<PartHashRequest> request(new PartHashRequest(part,m_partHashVersion[part],m_nFileSize,start,static_cast<DWORD>(length),geometry,recovery,forceICH,noAICH));
     if(PartHashService().Submit((HANDLE)m_hpartfile,RemoveFileExtension(m_fullname),request,error)){m_partHash=request;m_partHashPending[part]=true;}
-    else if(error!=ERROR_BUSY)CFileException::ThrowOsError(static_cast<LONG>(error),m_hpartfile.GetFileName());
+    else if(error!=ERROR_BUSY){m_partHashError=error;CFileException::ThrowOsError(static_cast<LONG>(error),m_hpartfile.GetFileName());}
 }
 bool CPartFile::PartHashCurrent(const PartHashRequest& result) const {
     const UINT part=result.part;
@@ -366,11 +368,12 @@ void CPartFile::PollPartHash(bool closing){
     if(m_partHash&&m_partHash->Finished()){
         auto result=m_partHash;const UINT part=result->part;
         const bool current=PartHashCurrent(*result);
-        if(!current||result->Error()==ERROR_OPERATION_ABORTED){m_partHash.reset();}
+        if(result->Error()==ERROR_OPERATION_ABORTED){m_partHash.reset();}
         else if(result->Error()){
             const DWORD error=result->Error();m_partHash.reset();m_partHashError=error;
             try{CFileException::ThrowOsError(static_cast<LONG>(error),m_hpartfile.GetFileName());}catch(CFileException* ex){FlushBuffersExceptionHandler(ex);}return;
-        }else{
+        }else if(!current){m_partHash.reset();}
+        else{
             m_bUpdateMet=true;
             m_applyingPartHash=result.get();
             try{
@@ -378,7 +381,7 @@ void CPartFile::PollPartHash(bool closing){
                     m_recoveryHashPart[part]=false;AICHRecoveryDataAvailable(static_cast<uint16>(part));
                     const uint64 end=min(result->offset+PARTSIZE,m_nFileSize)-1;
                     if(m_partHashPending[part]&&IsCompleteBDData(result->offset,end))m_aChangedPart[part]=true;
-                    else m_partHashPending[part]=false;
+                    else {m_partHashPending[part]=false;m_aChangedPart[part]=false;}
                     m_bUpdateMet=true;
                 }
                 else {FlushBuffer(result->forceICH,result->noAICH);if(m_partHashPending[part])m_aChangedPart[part]=true;}
@@ -3487,6 +3490,18 @@ DWORD CPartFile::TestPartHashWorker(LPCWSTR folder){
             if(!owner.PartHashCurrent(*result))return 9;
             owner.TouchHashRange(0,0);if(owner.PartHashCurrent(*result))return 10;
         }
+        {
+            CPartFile missing;missing.SetFileSize(PARTSIZE+1);missing.m_metadataDeleting=true;
+            missing.m_partHashPending[0]=true;
+            if(!missing.HashSinglePart(0)||!missing.m_bMD4HashsetNeeded||!missing.m_bAICHPartHashsetNeeded||missing.IsComplete(0))return 18;
+        }
+        {
+            CPartFile ich;ich.SetFileSize(3);ich.m_extent.Seed(3);ich.m_metadataDeleting=true;ich.status=PS_ERROR;
+            ich.m_FileIdentifier.SetMD4Hash(expectedMD4);ich.AddGap(0,2);ich.corrupted_list.AddTail(static_cast<uint16>(0));
+            ich.m_aChangedPart[0]=ich.m_partHashPending[0]=true;ich.m_applyingPartHash=result.get();
+            ich.FlushBuffer(true,true);ich.m_applyingPartHash=nullptr;
+            if(!ich.IsCompleteData(0,2)||ich.m_uPartsSavedDueICH!=1||!ich.corrupted_list.IsEmpty())return 19;
+        }
         // Independent expected AICH root: SHA1(SHA1(a*180KiB) || SHA1(b*180KiB)).
         std::vector<BYTE> data(2*EMBLOCKSIZE,'a');std::fill(data.begin()+EMBLOCKSIZE,data.end(),'b');
         LARGE_INTEGER zero={};if(!::SetFilePointerEx(file,zero,NULL,FILE_BEGIN)||!::WriteFile(file,data.data(),static_cast<DWORD>(data.size()),&done,NULL))return 11;
@@ -3502,10 +3517,20 @@ DWORD CPartFile::TestPartHashWorker(LPCWSTR folder){
         {
             CPartFile owner;owner.SetFileSize(data.size());owner.m_extent.Seed(data.size());owner.m_metadataDeleting=true;
             data.back()^=1;BYTE ignored[16];CKnownFile::CreateHash(data.data(),static_cast<uint32>(data.size()),ignored,&owner.m_pAICHRecoveryHashSet->m_pHashTree);
-            owner.AddGap(0,data.size()-1);owner.corrupted_list.AddTail(0);owner.m_partHashPending[0]=true;
+            owner.AddGap(0,data.size()-1);owner.corrupted_list.AddTail(static_cast<uint16>(0));owner.m_partHashPending[0]=true;
             owner.m_applyingPartHash=corrupt.get();owner.AICHRecoveryDataAvailable(0);owner.m_applyingPartHash=nullptr;
             if(!owner.IsCompleteData(0,EMBLOCKSIZE-1)||owner.IsCompleteData(EMBLOCKSIZE,data.size()-1))return 17;
         }
+        data.assign(static_cast<size_t>(PARTSIZE),'g');
+        LARGE_INTEGER partAt;partAt.QuadPart=PARTSIZE;
+        if(!::SetFilePointerEx(file,partAt,NULL,FILE_BEGIN)||!::WriteFile(file,data.data(),static_cast<DWORD>(data.size()),&done,NULL)||done!=data.size())return 20;
+        CAICHHashTree fullShape(3*PARTSIZE,true,PARTSIZE);
+        const CAICHHashTree* right=fullShape.FindHash(PARTSIZE,PARTSIZE);
+        if(!right||right->m_bIsLeftBranch)return 21;
+        auto large=std::make_shared<PartHashRequest>(1,0,3*PARTSIZE,PARTSIZE,static_cast<DWORD>(PARTSIZE),right,false,false,false);
+        if(!PartHashService().Submit(file,path,large,error))return 22;large->Wait();
+        hex("c2cedd522124a6107a313bbfb262bcbbd101d641",expectedSHA,20);
+        if(large->Error()||!large->tree||memcmp(large->tree->m_Hash.GetRawHashC(),expectedSHA,20))return 23;
         ::CloseHandle(file);return 0;
     }catch(CException* ex){ex->Delete();if(file!=INVALID_HANDLE_VALUE)::CloseHandle(file);return 90;}
      catch(...){if(file!=INVALID_HANDLE_VALUE)::CloseHandle(file);return 91;}
@@ -3530,29 +3555,15 @@ bool CPartFile::HashSinglePart(UINT partnumber, bool *pbAICHReportedOK)
 		return true;
 	}
 
-	std::unique_ptr<CAICHHashTree> ownTree;
-	CAICHHashTree *phtAICHPartHash = NULL;
-	if (m_FileIdentifier.HasAICHHash() && m_FileIdentifier.HasExpectedAICHHashCount()) {
-		const CAICHHashTree *pPartTree = m_pAICHRecoveryHashSet->FindPartHash((uint16)partnumber);
-		if (pPartTree != NULL) {
-			// use a new part tree, so we don't overwrite any existing recovery data which we might still need later on
-			ownTree.reset(new CAICHHashTree(pPartTree->m_nDataSize, pPartTree->m_bIsLeftBranch, pPartTree->GetBaseSize()));
-			phtAICHPartHash=ownTree.get();
-		} else
-			ASSERT(0);
-	}
-
 	const ULONGLONG uOff = PARTSIZE * partnumber;
 	if (!m_extent.Known() || m_extent.Length() <= uOff) return false;
 	const uint64 length = mini(m_extent.Length() - uOff, PARTSIZE);
-	uchar hashresult[MDX_DIGEST_SIZE];
 	if(!m_applyingPartHash||m_applyingPartHash->part!=partnumber||m_applyingPartHash->bytes!=length)
 		CFileException::ThrowOsError(ERROR_INVALID_DATA,m_hpartfile.GetFileName());
-	md4cpy(hashresult,m_applyingPartHash->md4);
-	if(phtAICHPartHash){
-		if(!m_applyingPartHash->tree){CFileException::ThrowOsError(ERROR_INVALID_DATA,m_hpartfile.GetFileName());}
-		phtAICHPartHash->m_Hash=m_applyingPartHash->tree->m_Hash;phtAICHPartHash->m_bHashValid=true;
-	}
+	const CAICHHashTree* phtAICHPartHash=m_applyingPartHash->tree.get();
+	if(m_FileIdentifier.HasAICHHash()&&m_FileIdentifier.HasExpectedAICHHashCount()&&!phtAICHPartHash)
+		CFileException::ThrowOsError(ERROR_INVALID_DATA,m_hpartfile.GetFileName());
+	uchar hashresult[MDX_DIGEST_SIZE];md4cpy(hashresult,m_applyingPartHash->md4);
 
 	bool bMD4Error = false;
 	bool bMD4Checked = m_FileIdentifier.HasExpectedMD4HashCount();
@@ -4584,7 +4595,7 @@ void CPartFile::FlushBuffer(bool bForceICH, bool bNoAICH)
 		// Check every changed part of the file
 		for (UINT uPartNumber = 0; uPartNumber < GetPartCount(); ++uPartNumber) {
 			if(!m_aChangedPart[uPartNumber]&&!m_recoveryHashPart[uPartNumber])continue;
-			if(!m_applyingPartHash){QueuePartHash(uPartNumber,bForceICH,bNoAICH);continue;}
+			if(!m_applyingPartHash){QueuePartHash(uPartNumber,bForceICH,bNoAICH);if(m_partHash||m_partHashPending[uPartNumber]||m_recoveryHashPart[uPartNumber])break;continue;}
 			if(m_applyingPartHash->part!=uPartNumber||m_applyingPartHash->recovery)continue;
 			m_aChangedPart[uPartNumber]=false;
 

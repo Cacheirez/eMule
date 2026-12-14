@@ -68,7 +68,7 @@ private:
         if(file==INVALID_HANDLE_VALUE)return ::GetLastError();
         DWORD error=0;BY_HANDLE_FILE_INFORMATION before={},opened={};LARGE_INTEGER size={},position={};
         if(!::GetFileInformationByHandle(job.pinned,&before)||!::GetFileInformationByHandle(file,&opened))error=::GetLastError();
-        else if(before.dwVolumeSerialNumber!=opened.dwVolumeSerialNumber||before.nFileIndexLow!=opened.nFileIndexLow||before.nFileIndexHigh!=opened.nFileIndexHigh)error=ERROR_FILE_INVALID;
+        else if((!before.nFileIndexLow&&!before.nFileIndexHigh)||before.dwVolumeSerialNumber!=opened.dwVolumeSerialNumber||before.nFileIndexLow!=opened.nFileIndexLow||before.nFileIndexHigh!=opened.nFileIndexHigh)error=ERROR_FILE_INVALID;
         else if(!::GetFileSizeEx(file,&size))error=::GetLastError();
         else if(size.QuadPart<0||static_cast<ULONGLONG>(size.QuadPart)<job.offset+job.bytes)error=ERROR_HANDLE_EOF;
         if(!error){position.QuadPart=static_cast<LONGLONG>(job.offset);if(!::SetFilePointerEx(file,position,nullptr,FILE_BEGIN))error=::GetLastError();}

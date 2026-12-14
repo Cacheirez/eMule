@@ -293,7 +293,7 @@ EnableUPnP=0
                 if (-not $process.WaitForExit(45000)) { throw 'Timeout del selftest MD4/AICH del candidato aislado.' }
                 $process.Refresh()
                 if ($process.ExitCode -ne 0) { throw "Selftest MD4/AICH/recuperacion devolvio $($process.ExitCode)." }
-                @{status='PASS';exitCode=$process.ExitCode;productionWorker=$true;md4KnownVector=$true;aichKnownRoots=$true;md4AichDisagreement=$true;generation=$true;partialAichRecovery=$true;networkBlocked=$true} | ConvertTo-Json | Set-Content "$out/part-hash-result.json"
+                @{status='PASS';exitCode=$process.ExitCode;productionWorker=$true;md4KnownVector=$true;aichKnownRoots=$true;aichRightPart=$true;md4AichDisagreement=$true;generation=$true;partialAichRecovery=$true;ich=$true;missingHashset=$true;networkBlocked=$true} | ConvertTo-Json | Set-Content "$out/part-hash-result.json"
                 Write-Output 'PASS part-hash: worker real, MD4/AICH conocidos, discrepancia, generacion y recuperacion parcial AICH'
             } finally { Remove-Item Env:EMULE_PART_HASH_SELFTEST -ErrorAction SilentlyContinue }
         }
