@@ -257,6 +257,7 @@ EnableUPnP=0
                 [IO.File]::WriteAllBytes($metFile.FullName,$completeBytes)
                 [IO.File]::WriteAllBytes(($metFile.FullName+'.bak'),$completeBytes)
                 $expectedDataHash = (Get-FileHash -LiteralPath $partPath).Hash
+                $env:EMULE_PART_HASH_FIXTURE = '1'
                 $process = Start-Process -FilePath $exe -WorkingDirectory $dir -WindowStyle Hidden -PassThru
                 $deadline = [DateTime]::UtcNow.AddSeconds(60)
                 $completionFile = "$dir/Incoming/synthetic-metadata.bin"
@@ -279,9 +280,23 @@ EnableUPnP=0
                 if (-not $completionSamples -or -not [SmokeWindow]::PostMessage($window,0x10,[UIntPtr]::Zero,[IntPtr]::Zero) -or -not $process.WaitForExit(30000) -or $process.ExitCode -ne 0) { throw 'La finalización no conservó UI/cierre normales.' }
                 if (Get-ChildItem "$dir/Temp" -File) { throw 'La finalización dejó .part/.met o staging inesperados.' }
                 @{bytes=65536;sha256=$expectedDataHash;completed=$true;tempEmpty=$true;exitCode=$process.ExitCode;responsiveSamples=$completionSamples;networkBlocked=$true} | ConvertTo-Json | Set-Content "$out/extent-result.json"
+                Remove-Item Env:EMULE_PART_HASH_FIXTURE -ErrorAction SilentlyContinue
                 Write-Output 'PASS extent: rehash real, validación final, traslado a Incoming, integridad y tercer cierre'
             }
         } elseif (Get-ChildItem "$dir/Temp","$dir/Incoming" -File -Recurse) { throw 'Aparecen archivos de descarga inesperados.' }
+        if ($mode -eq 'candidate-on') {
+            $hashTestRoot = Join-Path $out 'part-hash-production'
+            New-Item -ItemType Directory -Path $hashTestRoot | Out-Null
+            $env:EMULE_PART_HASH_SELFTEST = $hashTestRoot
+            try {
+                $process = Start-Process -FilePath $exe -WorkingDirectory $dir -WindowStyle Hidden -PassThru
+                if (-not $process.WaitForExit(45000)) { throw 'Timeout del selftest MD4/AICH del candidato aislado.' }
+                $process.Refresh()
+                if ($process.ExitCode -ne 0) { throw "Selftest MD4/AICH/recuperacion devolvio $($process.ExitCode)." }
+                @{status='PASS';exitCode=$process.ExitCode;productionWorker=$true;md4KnownVector=$true;aichKnownRoots=$true;md4AichDisagreement=$true;generation=$true;partialAichRecovery=$true;networkBlocked=$true} | ConvertTo-Json | Set-Content "$out/part-hash-result.json"
+                Write-Output 'PASS part-hash: worker real, MD4/AICH conocidos, discrepancia, generacion y recuperacion parcial AICH'
+            } finally { Remove-Item Env:EMULE_PART_HASH_SELFTEST -ErrorAction SilentlyContinue }
+        }
         if ($VerifyPortableCandidate -and $variant -eq 'candidate') {
             if ((Get-FileHash "$poison/preferences.ini").Hash -ne $poisonHash -or
                 @(Get-ChildItem $poison -File).Count -ne 1 -or

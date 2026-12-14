@@ -167,6 +167,7 @@ CDownloadQueue::~CDownloadQueue()
 {
 	while (!filelist.IsEmpty())
 		delete filelist.RemoveHead();
+	CPartFile::StopPartHashService();
 	CPartFile::StopMetadataService();
 	CPartFile::StopFileExtentService();
 	m_srcwnd.DestroyWindow(); // just to avoid an MFC warning
@@ -400,6 +401,7 @@ void CDownloadQueue::Process()
 	//file list is already sorted by prio, therefore I removed all the extra loops.
 	for (POSITION pos = filelist.GetHeadPosition(); pos != NULL;) {
 		CPartFile *cur_file = filelist.GetNext(pos);
+		cur_file->PollPartHash();
 		cur_file->PollPartMetadata();
 		cur_file->PollFileExtent();
 

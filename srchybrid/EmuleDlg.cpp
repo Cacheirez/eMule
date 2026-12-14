@@ -640,6 +640,12 @@ BOOL CemuleDlg::OnInitDialog()
 	if (!thePrefs.HasCustomTaskIconColor())
 		SetTaskbarIconColor();
 	WatchClipboard(thePrefs.WatchClipboard4ED2KLinks());
+#ifdef EMULE_PORTABLE_TEST_BUILD
+    wchar_t testFolder[MAX_PATH]={},host[32]={};
+    if(::GetEnvironmentVariableW(L"EMULE_PART_HASH_SELFTEST",testFolder,MAX_PATH)
+        &&::GetEnvironmentVariableW(L"RUNNER_ENVIRONMENT",host,32)&&!wcscmp(host,L"github-hosted"))
+        ::ExitProcess(CPartFile::TestPartHashWorker(testFolder));
+#endif
 	return TRUE;
 }
 

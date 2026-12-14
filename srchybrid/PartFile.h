@@ -20,6 +20,8 @@
 #include "CorruptionBlackBox.h"
 #include "AsyncFileSync.h"
 #include "AsyncPartMetadata.h"
+#include "AsyncPartHash.h"
+class PartHashRequest;
 
 enum EPartFileStatus : uint8
 {
@@ -408,6 +410,28 @@ private:
 	bool MetadataBusy() const { return m_metadataActive || m_metadataPending || m_metadataNeedsSave; }
 	void MetadataError(DWORD error, unsigned stage);
 	void SubmitPartMetadata();
+	std::shared_ptr<PartHashRequest> m_partHash;
+	const PartHashRequest* m_applyingPartHash = nullptr;
+	CArray<ULONGLONG> m_partHashVersion;
+	CArray<bool> m_partHashPending, m_recoveryHashPart;
+	DWORD m_partHashError = 0;
+	bool m_hashFixturePrimed = false;
+	bool m_hashCompletionPending = false, m_hashCompletionDone = false, m_hashDraining = false;
+	void TouchHashRange(uint64 start, uint64 end);
+	bool HashWorkPending() const;
+	bool IsCompleteData(uint64 start, uint64 end) const;
+	bool IsCompleteBDData(uint64 start, uint64 end) const;
+	bool HashRangeBuffered(uint64 start, uint64 end) const;
+	void QueuePartHash(UINT part, bool forceICH, bool noAICH);
+	void DrainPartHash();
+	bool PartHashCurrent(const PartHashRequest& result) const;
+public:
+	void PollPartHash(bool closing = false);
+	static void StopPartHashService();
+#ifdef EMULE_PORTABLE_TEST_BUILD
+	static DWORD TestPartHashWorker(LPCWSTR folder);
+#endif
+private:
 	std::shared_ptr<AsyncFileSync::Request> m_resizeRequest;
 	FileExtent::State m_extent;
 	FileExtent::Plan m_extentPlan = {};

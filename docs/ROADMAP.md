@@ -6,11 +6,12 @@
 su relevo; nunca dumps, capturas ni datos de descargas. La autorización expresa
 resuelve el rechazo anterior de auto-review. Se conservan originales y logs en local.
 
-**F2-PART-HASH — SIGUIENTE TAREA ÚNICA RECOMENDADA, PROPUESTA:** concretar e
-implementar verificación de partes fuera de GUI/recepción, sin eliminar MD4/AICH/ICH,
-con resultados validados, cola acotada, errores y cierre seguro. Criterios de contrato
-revisables en `docs/HDD_AUTO_HASH_READ.md`; todavía sin implementación ni candidato.
-No se pide otro dump manual ni se inicia una corrección de DPI/driver por conjetura.
+**F2-PART-HASH — AUTORIZADO EL 14-12-2026, EN CURSO:** Miguel autoriza sacar
+lectura/verificación de partes de GUI conservando MD4/AICH, recuperación, errores
+y cierre, con pruebas técnicas y paquete completo para K:. Implementación y pruebas
+en curso: trabajador propio de lectura/cálculo, cola 32, resultados por generación,
+publicación y metadata conservadoras hasta verificar. Sin pruebas locales de eMule
+real ni escrituras en K:. No entregar hasta compilar y validar cliente aislado.
 
 **F2-STALL-RESULT — ANÁLISIS COMPLETADO, HDD NO ACEPTADO:** prueba real de Miguel
 con observador actualizado, 14-12-2026 17:11–17:27 Madrid: 1.810 sondeos, 115 fallidos,
