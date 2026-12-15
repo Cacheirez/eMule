@@ -90,7 +90,7 @@ def main():
     assert checks['extent-result']['completed'] and checks['extent-result']['exitCode'] == 0
     assert checks['part-hash-result']['status'] == 'PASS' and checks['part-hash-result']['exitCode'] == 0
     assert checks['preferences-result']['status'] == 'PASS' and checks['preferences-result']['exitCode'] == 0
-    assert checks['preferences-result']['backupRecovery'] and checks['preferences-result']['safeClose']
+    assert checks['preferences-result']['backupRecovery'] and checks['preferences-result']['backupPreserved'] and checks['preferences-result']['safeClose']
     report = dict(run=args.run, source=args.source, variants=variants, runtime_checks=checks)
     args.output.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(report, indent=2))

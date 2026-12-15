@@ -1,5 +1,8 @@
 # Pruebas y estado — 14 de diciembre de 2026
 
+Native04 de Preferencias: PASS, incluida conservación del backup completo ante
+fallo de reemplazo de un principal truncado. Cliente integral aún PENDIENTE.
+
 ## Preferencias asíncronas — implementación en validación, no entregable aún
 
 `preferences-native03`: MSVC local x64 /W4 /WX PASS, incluido directorio existente. Fallos por etapa preservan el

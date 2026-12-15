@@ -94,3 +94,12 @@ valor UTF-8/ANSI se trataban como blancos iniciales. Se corrigen esas dos
 comparaciones a unsigned char, conservando el tratamiento de ASCII y los bytes
 no ASCII. No se recodifica el archivo ni se rebaja la aserción de á/Ω. La corrección
 requiere nueva CI; el ejecutable anterior no se entrega como cualificado.
+
+
+La recuperación binaria distingue principal completo de uno truncado: si no
+contiene la estructura completa, no reemplaza el .bak válido por esos bytes
+incompletos antes de regenerar el principal. Native04 /W4 /WX PASS añade fallo
+forzado de Replace durante esa recuperación: conserva principal truncado, backup
+completo y temporal; el reintento restaura el principal sin perder el backup.
+El ensayo de reinicio también exigirá backupPreserved. Se cancela la compilación
+obsoleta 49567528071 para cualificar conjuntamente esta protección y el parser.

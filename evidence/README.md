@@ -1,5 +1,8 @@
 # Evidencia local reproducible
 
+Native04 de Preferencias: PASS, incluida conservación del backup completo ante
+fallo de reemplazo de un principal truncado. Cliente integral aún PENDIENTE.
+
 ## Implementación Preferencias 15-12 — validación en curso
 
 `build/preferences-native01/` conserva el fallo inicial de compilación;

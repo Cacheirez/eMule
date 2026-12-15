@@ -72,12 +72,14 @@ private:
             }
             Step(r,Done,error);return error;
         }
+        bool preserveBackup=false;
         if(r.identity){
             Handle previous(::CreateFileW(r.path.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,0,nullptr));
             if(previous.h!=INVALID_HANDLE_VALUE){
                 BYTE identity[17]={};DWORD got=0;LARGE_INTEGER size={};
                 if(!::GetFileSizeEx(previous.h,&size)||!::ReadFile(previous.h,identity,17,&got,nullptr))return ::GetLastError();
                 bool same=got==17&&size.QuadPart>=static_cast<LONGLONG>(r.bytes.size())&&std::equal(identity,identity+17,r.bytes.begin());
+                preserveBackup=got<17||size.QuadPart<static_cast<LONGLONG>(r.bytes.size());
                 error=previous.Close();if(error)return error;
                 if(same){Step(r,Done,error);return error;}
             }else{error=::GetLastError();if(error!=ERROR_FILE_NOT_FOUND&&error!=ERROR_PATH_NOT_FOUND)return error;error=0;}
@@ -97,7 +99,7 @@ private:
         if(!Step(r,CloseTemporary,error))return error;
         error=file.Close();if(error)return error;
         if(!Step(r,Backup,error))return error;
-        if(!::CopyFileW(r.path.c_str(),backup.c_str(),FALSE)){
+        if(!preserveBackup&&!::CopyFileW(r.path.c_str(),backup.c_str(),FALSE)){
             error=::GetLastError();if(error!=ERROR_FILE_NOT_FOUND)return error;error=0;
         }
         if(!Step(r,Replace,error))return error;
