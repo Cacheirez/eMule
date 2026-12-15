@@ -15,6 +15,7 @@
 //along with this program; if not, write to the Free Software
 //Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 #include "stdafx.h"
+#include "DownloadWriteBudget.h"
 #include "emule.h"
 #include "ListenSocket.h"
 #include "opcodes.h"
@@ -1805,6 +1806,13 @@ bool CClientReqSocket::PacketReceived(Packet *packet)
 	Disconnect(sErr2);
 	delete psErr;
 	return false;
+}
+
+bool CClientReqSocket::PauseDownloadRead() const
+{
+	// Only active peer downloads pause. Server/Kad/control-only sockets retain
+	// their original behaviour; the existing limit refresh retries pending reads.
+	return client && client->GetDownloadState() == DS_DOWNLOADING && DownloadWriteBudget::Paused();
 }
 
 void CClientReqSocket::OnReceive(int nErrorCode)

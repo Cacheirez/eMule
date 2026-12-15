@@ -18,6 +18,10 @@
 #include "KnownFile.h"
 #include "DeadSourceList.h"
 #include "CorruptionBlackBox.h"
+#include "AsyncFileSync.h"
+#include "AsyncPartMetadata.h"
+#include "AsyncPartHash.h"
+class PartHashRequest;
 
 enum EPartFileStatus : uint8
 {
@@ -30,7 +34,8 @@ enum EPartFileStatus : uint8
 	PS_UNKNOWN			= 6,
 	PS_PAUSED			= 7,
 	PS_COMPLETING		= 8,
-	PS_COMPLETE			= 9
+	PS_COMPLETE			= 9,
+	PS_PREPARING_METADATA = 10
 };
 
 #define PR_VERYLOW			4 // I Had to change this because it didn't save negative number correctly. Had to modify the sort function for this change.
@@ -162,10 +167,16 @@ public:
 
 	void	InitializeFromLink(const CED2KFileLink &fileLink, UINT cat = 0);
 	uint32	Process(uint32 reducedownload, UINT icounter);
+	bool QueuePeriodicSync();
 	EPartFileLoadResult	LoadPartFile(LPCTSTR in_directory, LPCTSTR in_filename, EPartFileFormat *pOutCheckFileFormat = NULL); //filename = *.part.met
 	EPartFileLoadResult	ImportShareazaTempfile(LPCTSTR in_directory, LPCTSTR in_filename, EPartFileFormat *pOutCheckFileFormat = NULL);
 
-	bool	SavePartFile(bool bDontOverrideBak = false);
+	bool	SavePartFile(bool bDontOverrideBak = false, bool wait = false);
+	void PollPartMetadata(bool complete = true);
+	bool WaitPartMetadata();
+	void PollFileExtent();
+	static void StopFileExtentService();
+	static void StopMetadataService();
 	void	PartFileHashFinished(CKnownFile *result);
 	bool	HashSinglePart(UINT partnumber, bool *pbAICHReportedOK = NULL); // true = OK, false = corrupted
 
@@ -334,7 +345,8 @@ public:
 	CFile	m_hpartfile;				// permanent opened handle to avoid write conflicts
 	CMutex	m_FileCompleteMutex;		// Lord KiRon - Mutex for file completion
 	HANDLE	m_hWrite;					// asynchronous part file writing
-	int		m_iWrites;					// outstanding I/O counter - read only in the main thread
+	volatile LONG m_iWrites;					// admitted queued + submitted work; protects owner lifetime
+	volatile LONG m_asyncWriteError = 0; // allocation/worker failure, owner consumes
 	DWORD	m_LastSearchTime;
 	DWORD	m_LastSearchTimeKad;
 	uint16	src_stats[4];
@@ -390,6 +402,49 @@ private:
 	DWORD	m_nLastBufferFlushTime;
 	DWORD	m_nNextMetFlushTime; //update .part.met file
 	DWORD	m_nFileFlushTime; //if file is idle long enough, flush new data to disk
+	AsyncFileSync::Periodic m_periodicSync;
+	std::shared_ptr<AsyncPartMetadata::Request> m_metadataActive, m_metadataPending;
+	bool m_metadataNeedsSave = false, m_metadataInitial = false, m_metadataFailed = false;
+	bool m_metadataPreserve = false, m_metadataRegistered = false;
+	bool m_metadataDeleting = false, m_metadataComplete = false, m_metadataHashDone = false;
+	bool MetadataBusy() const { return m_metadataActive || m_metadataPending || m_metadataNeedsSave; }
+	void MetadataError(DWORD error, unsigned stage);
+	void SubmitPartMetadata();
+	std::shared_ptr<PartHashRequest> m_partHash;
+	const PartHashRequest* m_applyingPartHash = nullptr;
+	CArray<ULONGLONG> m_partHashVersion;
+	CArray<bool> m_partHashPending, m_recoveryHashPart;
+	DWORD m_partHashError = 0;
+	bool m_hashFixturePrimed = false, m_hashAdmissionBusy = false;
+	bool m_hashCompletionPending = false, m_hashCompletionDone = false, m_hashDraining = false;
+	void TouchHashRange(uint64 start, uint64 end);
+	bool HashWorkPending() const;
+	bool IsCompleteData(uint64 start, uint64 end) const;
+	bool IsCompleteBDData(uint64 start, uint64 end) const;
+	bool HashRangeBuffered(uint64 start, uint64 end) const;
+	void QueuePartHash(UINT part, bool forceICH, bool noAICH);
+	void DrainPartHash();
+	bool PartHashCurrent(const PartHashRequest& result) const;
+public:
+	void PollPartHash(bool closing = false);
+	static void StopPartHashService();
+#ifdef EMULE_PORTABLE_TEST_BUILD
+	static DWORD TestPartHashWorker(LPCWSTR folder);
+#endif
+private:
+	std::shared_ptr<AsyncFileSync::Request> m_resizeRequest;
+	FileExtent::State m_extent;
+	FileExtent::Plan m_extentPlan = {};
+	DWORD m_extentChecked = 0, m_extentError = 0;
+	EPartFileStatus m_extentResumeStatus = PS_EMPTY;
+	bool m_extentExclusive = false, m_forceExtentCheck = true;
+	bool m_extentCompletionPending = false, m_extentCompletionChecked = false;
+	bool m_extentForCompletion = false, m_extentHashDone = false;
+	DWORD PollExtentResult();
+	DWORD QueueFileExtent(ULONGLONG minimum, bool force, bool completion);
+	void ReportExtentError(DWORD error);
+	void DrainFileExtent(bool validate);
+	bool m_resizeDeferred = false;
 	DWORD	m_dwFileAttributes;
 	DWORD	m_random_update_wait;
 	UINT	m_anStates[STATES_COUNT];

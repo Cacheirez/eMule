@@ -1,0 +1,10 @@
+/evidence/*
+!/evidence/README.md
+*.dmp
+__pycache__/
+/cryptopp/
+/id3lib/
+/miniupnpc/
+/resizablelib/
+/zlib/
+/mbedtls/**

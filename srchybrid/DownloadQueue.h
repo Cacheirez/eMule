@@ -163,6 +163,7 @@ private:
 	void	SwapParts(POSITION pos1, POSITION pos2);
 	void	HeapSort(UINT first, UINT last);
 	CTypedPtrList<CPtrList, CPartFile*> filelist;
+	unsigned m_syncFileCursor = 0;
 	CTypedPtrList<CPtrList, CPartFile*> m_localServerReqQueue;
 
 	// By BadWolf - Accurate Speed Measurement

@@ -15,6 +15,7 @@
 //along with this program; if not, write to the Free Software
 //Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 #include "stdafx.h"
+#include "PortableTestMode.h"
 #include <atlimage.h>
 #include <fcntl.h>
 #include <io.h>
@@ -497,6 +498,7 @@ void LocaliseHeaderCtrl(CHeaderCtrl *pHeaderCtrl, const UINT *const uids)
 
 bool Ask4RegFix(bool checkOnly, bool dontAsk, bool bAutoTakeCollections)
 {
+	if (PortableTestMode::Enabled()) return false; // keep file associations intact
 	// Barry - Make backup first
 	if (!checkOnly)
 		BackupReg();
@@ -3278,6 +3280,7 @@ void RemAutoStart()
 
 void SetAutoStart(bool bOn)
 {
+	if (PortableTestMode::Enabled()) return; // do not remove or replace habitual startup
 	if (bOn)
 		AddAutoStart();
 	else

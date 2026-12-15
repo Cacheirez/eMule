@@ -59,7 +59,7 @@ void CListCtrlX::ReadColumnStats(int iColumns, LCX_COLUMN_INIT *pColumns, LPCTST
 {
 	::ReadColumnStats(iColumns, pColumns, pszSection, m_strRegPrefix);
 
-	DWORD dwVal = theApp.GetProfileInt(pszSection, m_strRegPrefix + _T("_SortColumn"), -1);
+	DWORD dwVal = thePrefs.ReadProfileInt(pszSection, m_strRegPrefix + _T("_SortColumn"), -1);
 	m_iSortColumn = (short)LOWORD(dwVal);
 	if (m_iSortColumn >= 0 && m_iSortColumn < iColumns) {
 		LCX_SORT_ORDER eSortOrder = (LCX_SORT_ORDER)(short)HIWORD(dwVal);
@@ -77,7 +77,7 @@ void ReadColumnStats(int iColumns, LCX_COLUMN_INIT *pColumns, LPCTSTR pszSection
 	CString sKeyName;
 	for (int iCol = 0; iCol < iColumns; ++iCol) {
 		sKeyName.Format(_T("%s%s"), pszPrefix, pColumns[iCol].pszHeading);
-		DWORD dwVal = theApp.GetProfileInt(pszSection, sKeyName, -1);
+		DWORD dwVal = thePrefs.ReadProfileInt(pszSection, sKeyName, -1);
 		if (dwVal != _UI32_MAX) {
 			pColumns[iCol].iWidth = (short)LOWORD(dwVal);
 			if ((pColumns[iCol].iOrder = (short)HIWORD(dwVal)) < 0)
@@ -97,7 +97,7 @@ void CListCtrlX::WriteColumnStats(int iColumns, const LCX_COLUMN_INIT *pColumns,
 	::WriteColumnStats(*this, iColumns, pColumns, pszSection, m_strRegPrefix);
 
 	DWORD dwVal = MAKELONG(m_iSortColumn, pColumns[m_iSortColumn].eSortOrder);
-	theApp.WriteProfileInt(pszSection, m_strRegPrefix + _T("_SortColumn"), dwVal);
+	thePrefs.WriteProfileInt(pszSection, m_strRegPrefix + _T("_SortColumn"), dwVal);
 }
 
 void WriteColumnStats(CListCtrl &lv, int iColumns, const LCX_COLUMN_INIT *pColumns, LPCTSTR pszSection, LPCTSTR pszPrefix)
@@ -109,7 +109,7 @@ void WriteColumnStats(CListCtrl &lv, int iColumns, const LCX_COLUMN_INIT *pColum
 		if (lv.GetColumn(iCol, &lvc) && (lvc.cx != pColumns[iCol].iWidth || lvc.iOrder != pColumns[iCol].iOrder)) {
 			sKeyName.Format(_T("%s%s"), pszPrefix, pColumns[iCol].pszHeading);
 			DWORD dwVal = MAKELONG(lvc.cx, lvc.iOrder);
-			theApp.WriteProfileInt(pszSection, sKeyName, dwVal);
+			thePrefs.WriteProfileInt(pszSection, sKeyName, dwVal);
 		}
 	}
 }

@@ -16,6 +16,8 @@
 //along with this program; if not, write to the Free Software
 //Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 #include "stdafx.h"
+#include "DownloadIoDiagnostics.h"
+namespace IoDiag = DownloadIoDiagnostics;
 #include <io.h>
 #include <share.h>
 #include <sys/stat.h>
@@ -921,6 +923,7 @@ bool CKnownFile::WriteToFile(CFileDataIO &file)
 
 void CKnownFile::CreateHash(CFile *pFile, uint64 Length, uchar *pMd4HashOut, CAICHHashTree *pShaHashOut)
 {
+	IoDiag::Scope diagScope(IoDiag::HashRead, pFile);
 	ASSERT(!Length || pFile);
 	ASSERT(pMd4HashOut != NULL || pShaHashOut != NULL);
 

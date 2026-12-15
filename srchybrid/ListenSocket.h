@@ -53,6 +53,7 @@ public:
 	void		 OnClose(int nErrorCode);
 	virtual void OnConnect(int nErrorCode);
 	void		 OnReceive(int nErrorCode);
+	bool PauseDownloadRead() const override;
 	void		 OnSend(int nErrorCode);
 
 	void	DbgAppendClientInfo(CString &str);

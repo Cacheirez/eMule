@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "basis": "eMule0.72a-Sources.zip readme; SHA256 7457d2b9b11c7800b79f29579854492ab04888ec55c37d78494cf7900f100f9a",
+  "dependencies": [
+    {"name":"cryptopp","version":"8.9.0","repository":"https://github.com/weidai11/cryptopp.git","ref":"CRYPTOPP_8_9_0","commit":"843d74c7c97f9e19a615b8ff3c0ca06599ca501b","subdirectory":".","destination":"cryptopp","license":"BSL-1.0"},
+    {"name":"id3lib","version":"3.8.3","url":"https://deb.debian.org/debian/pool/main/i/id3lib3.8.3/id3lib3.8.3_3.8.3.orig.tar.gz","sha256":"2749cc3c0cd7280b299518b1ddf5a5bcfe2d1100614519b68702230e26c7d079","archive_root":"id3lib-3.8.3","destination":"id3lib","license":"LGPL-2.0-or-later"},
+    {"name":"mbedtls","version":"4.2.0","repository":"https://github.com/Mbed-TLS/mbedtls.git","ref":"v4.2.0","commit":"ece41aa84d7879d7e55c59e955a5884b541f7f3b","subdirectory":".","destination":"mbedtls","recursive":true,"license":"Apache-2.0 OR GPL-2.0-or-later"},
+    {"name":"miniupnp","version":"miniupnpc 2.3.3","repository":"https://github.com/miniupnp/miniupnp.git","ref":"miniupnpc_2_3_3","commit":"bf4215a7574f88aa55859db9db00e3ae58cf42d6","subdirectory":"miniupnpc","destination":"miniupnpc","license":"BSD-3-Clause"},
+    {"name":"resizablelib","version":"1.5.3","repository":"https://github.com/ppescher/resizablelib.git","ref":"v1.5.3","commit":"339ef7bac4928e9ccd8a530948cb7a4b6887d731","subdirectory":"ResizableLib","destination":"resizablelib","license":"Artistic-2.0"},
+    {"name":"zlib","version":"1.3.2","repository":"https://github.com/madler/zlib.git","ref":"v1.3.2","commit":"da607da739fa6047df13e66a2af6b8bec7c2a498","subdirectory":".","destination":"zlib","license":"Zlib"}
+  ],
+  "mbedtls_submodules": {
+    "framework":"dde0c4a0e448a0552f18817dcea633bb851fd288",
+    "tf-psa-crypto":"73c5da561c8e5253db7b1fb440eda86fde8d8024",
+    "tf-psa-crypto/framework":"dde0c4a0e448a0552f18817dcea633bb851fd288",
+    "tf-psa-crypto/drivers/pqcp/mldsa-native":"5772b4f4a0105694b1203abb582273f78fa951b7"
+  }
+}
