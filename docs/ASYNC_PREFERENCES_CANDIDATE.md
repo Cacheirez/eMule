@@ -85,3 +85,12 @@ la clave desconocida como bytes UTF-8 explícitos C3 A1 CE A9 y se conserva la
 aserción de recuperación Unicode. Se añaden escalares del fixture al log de CI
 para distinguir generaciones, backup y codificación si vuelve a fallar. No se
 cambia el codec existente ni se marca PASS al ensayo fallido. Nueva CI pendiente.
+
+
+CI 49564024497 vuelve a detenerse en 9, con nuevos escalares: generation=101,
+backup=1, unknown_length=0. Coalescing y backup sí progresan; el valor se elimina
+al cargar. CIni::Load comparaba char con signo <= espacio: los bytes altos de un
+valor UTF-8/ANSI se trataban como blancos iniciales. Se corrigen esas dos
+comparaciones a unsigned char, conservando el tratamiento de ASCII y los bytes
+no ASCII. No se recodifica el archivo ni se rebaja la aserción de á/Ω. La corrección
+requiere nueva CI; el ejecutable anterior no se entrega como cualificado.

@@ -70,9 +70,9 @@ bool CIni::Load()
 			int j = r.Find('=') - 1;
 			if (j >= 0) {
 				int k = j + 2;
-				while (r[k] && r[k] <= ' ')
+				while (r[k] && static_cast<unsigned char>(r[k]) <= ' ')
 					++k;
-				while (j && r[j] <= ' ')
+				while (j && static_cast<unsigned char>(r[j]) <= ' ')
 					--j;
 				k -= ++j;
 				if (k > 2) {
