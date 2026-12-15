@@ -263,16 +263,17 @@ LRESULT CALLBACK uiProc(HWND w,UINT m,WPARAM wp,LPARAM lp){
     }
     return ::DefWindowProcW(w,m,wp,lp);
 }
-volatile LONG fixtureStop=0,fixtureCount=0;std::wstring fixtureCase;bool replacing=false;
+volatile LONG fixtureStop=0,fixtureCount=0;std::wstring fixtureCase,fixtureFolder;unsigned fixturePauses=0;bool replacing=false;
 unsigned __stdcall flood(void*){uint64_t ring[8192]={};unsigned n=0;while(!::InterlockedCompareExchange(&fixtureStop,0,0)){ring[n%8192]=n;++n;::InterlockedIncrement(&fixtureCount);if(n%100000==0)::Sleep(1);}return static_cast<unsigned>(ring[0]&0xffff);}
 HWND fixtureWindow();
 LRESULT CALLBACK fixtureProc(HWND w,UINT m,WPARAM wp,LPARAM lp){
     if(m==WM_TIMER){
-        if(wp==1){::KillTimer(w,1);::Sleep(fixtureCase==L"repeated"?24000:4000);}
+        if(wp==1){::KillTimer(w,1);++fixturePauses;::Sleep(fixtureCase==L"repeated"?24000:4000);}
         if(wp==2)::DestroyWindow(w);
         if(wp==3){replacing=true;::DestroyWindow(w);HWND next=fixtureWindow();::SetTimer(next,1,2200,nullptr);::SetTimer(next,2,9000,nullptr);replacing=false;}
         if(wp==4)::DestroyWindow(w);
-        if(wp==5){::KillTimer(w,5);::Sleep(4000);}
+        if(wp==5&&exists(fixtureFolder+L"\\pausa-1-result.json")){::KillTimer(w,5);::SetTimer(w,6,2500,nullptr);}
+        if(wp==6){::KillTimer(w,6);++fixturePauses;::Sleep(4000);::SetTimer(w,2,2500,nullptr);}
         return 0;
     }
     if(m==WM_CLOSE){if(fixtureCase==L"closing")::Sleep(2500);::DestroyWindow(w);return 0;}
@@ -288,7 +289,7 @@ HWND fixtureWindow(){
     return w;
 }
 int fixture(const std::wstring&scenario,const std::wstring&folder){
-    fixtureCase=scenario;INITCOMMONCONTROLSEX init={sizeof init,ICC_BAR_CLASSES};require(::InitCommonControlsEx(&init)!=FALSE,"Fixture common controls");
+    fixtureCase=scenario;fixtureFolder=folder;INITCOMMONCONTROLSEX init={sizeof init,ICC_BAR_CLASSES};require(::InitCommonControlsEx(&init)!=FALSE,"Fixture common controls");
     WNDCLASSW wc={};wc.lpfnWndProc=fixtureProc;wc.hInstance=::GetModuleHandleW(nullptr);wc.lpszClassName=L"EmuleHangFixture";require(::RegisterClassW(&wc)!=0,"Fixture window class");
     HWND w=fixtureWindow();
     if(scenario==L"decoy"){
@@ -299,10 +300,10 @@ int fixture(const std::wstring&scenario,const std::wstring&folder){
     if(scenario==L"startup")::Sleep(2700);
     if(scenario==L"episodes"||scenario==L"hang"||scenario==L"quota"||scenario==L"timeout"||scenario==L"fallback"||scenario==L"repeated"||scenario==L"decoy")::SetTimer(w,1,scenario==L"decoy"?4000:2200,nullptr);
     if(scenario==L"replacement")::SetTimer(w,3,3000,nullptr);
-    if(scenario==L"episodes")::SetTimer(w,5,10000,nullptr);
-    ::SetTimer(w,2,scenario==L"repeated"?30000:scenario==L"episodes"?20000:scenario==L"decoy"?11000:9000,nullptr);MSG msg;while(::GetMessageW(&msg,nullptr,0,0)>0){::TranslateMessage(&msg);::DispatchMessageW(&msg);}
+    if(scenario==L"episodes")::SetTimer(w,5,100,nullptr);
+    ::SetTimer(w,2,scenario==L"repeated"?30000:scenario==L"episodes"?60000:scenario==L"decoy"?11000:9000,nullptr);MSG msg;while(::GetMessageW(&msg,nullptr,0,0)>0){::TranslateMessage(&msg);::DispatchMessageW(&msg);}
     ::InterlockedExchange(&fixtureStop,1);::WaitForSingleObject(worker.h,2000);
-    smallFile(folder+L"\\fixture-result.json","{\"pid\":"+std::to_string(::GetCurrentProcessId())+",\"events\":"+std::to_string(fixtureCount)+",\"graceful\":true}");return 0;
+    smallFile(folder+L"\\fixture-result.json","{\"pid\":"+std::to_string(::GetCurrentProcessId())+",\"events\":"+std::to_string(fixtureCount)+",\"pauses\":"+std::to_string(fixturePauses)+",\"graceful\":true}");return 0;
 }
 bool existingEmule(){Handle snapshot(::CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS,0));require(snapshot.h!=INVALID_HANDLE_VALUE,"Process list");PROCESSENTRY32W e={};e.dwSize=sizeof e;if(::Process32FirstW(snapshot.h,&e))do{if(!_wcsicmp(e.szExeFile,L"emule.exe"))return true;}while(::Process32NextW(snapshot.h,&e));return false;}
 std::wstring defaultRoot(){wchar_t b[32768];DWORD n=::GetEnvironmentVariableW(L"LOCALAPPDATA",b,32768);require(n&&n<32768,"LocalAppData");std::wstring root=full(std::wstring(b)+L"\\eMule-HangCapture");cleanPath(root);return root;}

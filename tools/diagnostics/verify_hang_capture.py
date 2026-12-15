@@ -78,8 +78,10 @@ def main(root):
         if name == 'fallback':
             check(result['captures'] >= 1 and dumps and all(p.name.endswith('-lite.dmp') and p.stat().st_size <= 2 * 1024**2 for p in dumps), 'Bounded lighter fallback dump')
         if name == 'repeated':
+            check(fixture['pauses'] == 1, 'One persistent fixture pause')
             check(result['attempts'] == result['captures'] == len(dumps) == 1, 'Persistent pause consumes only one capture')
         if name == 'episodes':
+            check(fixture['pauses'] == 2, 'Two triggered fixture pauses')
             check(result['attempts'] == result['captures'] == len(dumps) == 2, 'Two distinct pauses consume two captures')
             begin = [i for i, r in enumerate(rows) if r['phase'] == 'capture_begin']
             check(any(r['phase'] == 'pause_rearmed' for r in rows[begin[0]+1:begin[1]]), 'Recovery rearmed between captures')

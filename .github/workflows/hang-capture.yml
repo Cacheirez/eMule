@@ -23,7 +23,8 @@ jobs:
           Copy-Item -LiteralPath tools/diagnostics/HangCapture.cpp,tools/diagnostics/Test-HangCapture.ps1,tools/diagnostics/verify_hang_capture.py -Destination "$testRoot/tools/diagnostics"
           "CAPTURE_TEST_ROOT=$testRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           & "$testRoot/tools/diagnostics/Test-HangCapture.ps1"
-      - name: Preserve synthetic summary only; no binaries or dumps
+      - name: Preserve synthetic evidence only; no binaries or dumps
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: hang-capture-synthetic
@@ -31,4 +32,8 @@ jobs:
             ${{ env.CAPTURE_TEST_ROOT }}/evidence/build/hang-capture/EmuleHangWatch-build.log
             ${{ env.CAPTURE_TEST_ROOT }}/evidence/build/hang-capture/synthetic-summary.json
             ${{ env.CAPTURE_TEST_ROOT }}/evidence/build/hang-capture/build-identity.json
+            ${{ env.CAPTURE_TEST_ROOT }}/evidence/build/hang-capture/*/*/gui-*.csv
+            ${{ env.CAPTURE_TEST_ROOT }}/evidence/build/hang-capture/*/*/monitor-result.json
+            ${{ env.CAPTURE_TEST_ROOT }}/evidence/build/hang-capture/*/*/fixture-result.json
+            ${{ env.CAPTURE_TEST_ROOT }}/evidence/build/hang-capture/*/*/session.json
           if-no-files-found: error

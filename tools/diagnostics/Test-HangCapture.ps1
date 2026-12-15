@@ -21,7 +21,7 @@ try {
         $root = Join-Path $out $case
         $arguments = if ($case -eq 'unit') { '--unit "' + $root + '"' } else { '--test ' + $case + ' "' + $root + '"' }
         $process = Start-Process -FilePath "$stem.exe" -ArgumentList $arguments -WindowStyle Hidden -PassThru
-        if (-not $process.WaitForExit(45000)) { throw "Synthetic watcher exceeded deadline: $case; preserve processes/evidence for inspection." }
+        if (-not $process.WaitForExit($(if ($case -eq 'episodes') {90000} else {45000}))) { throw "Synthetic watcher exceeded deadline: $case; preserve processes/evidence for inspection." }
         $process.Refresh()
         if ($process.ExitCode) { throw "Synthetic watcher failed: $case ($($process.ExitCode))." }
         Write-Output "Completed synthetic $case"

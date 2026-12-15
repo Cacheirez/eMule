@@ -64,3 +64,13 @@ del observador clasificaba episodes también como replacement: corregido el
 selector; se mantienen ambas aserciones y se reutilizan los once procesos/capturas
 ya producidos. Validación local de esos once escenarios: PASS, sin regenerarlos.
 El cliente completo con estas correcciones aún requiere CI.
+
+
+CI observador 49560950643 terminó los once casos pero no confirmó dos capturas
+en episodes. El fixture usaba un segundo bloqueo a tiempo fijo; la ejecución
+local muestra al primer escritor aún ocupado al comenzar ese bloqueo. En un
+host más lento puede perderse la ventana disponible. Se sincroniza el segundo
+bloqueo con el resultado del primer escritor y 2,5 s de respuesta; se comprueba
+además que el fixture produjo realmente dos pausas. Regla real y cuotas intactas.
+El workflow conservará CSV/JSON exclusivamente sintéticos también ante fallo,
+sin binarios ni dumps. Pendiente comprobar la nueva ejecución, no dar PASS al CI fallido.
