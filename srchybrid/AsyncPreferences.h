@@ -68,6 +68,7 @@ private:
                 error=::GetLastError();if(error!=ERROR_ALREADY_EXISTS)return error;
                 DWORD attr=::GetFileAttributesW(r.path.c_str());if(attr==INVALID_FILE_ATTRIBUTES)return ::GetLastError();
                 if(!(attr&FILE_ATTRIBUTE_DIRECTORY))return ERROR_DIRECTORY;
+                error=0; // an existing directory is success, not ERROR_ALREADY_EXISTS
             }
             Step(r,Done,error);return error;
         }

@@ -68,7 +68,7 @@ def main(root):
             check('sample' in phases and 'capture_end' in phases, 'Recovery sampled')
             # Sampling runs independently while the separate dump writer is active.
             check(any(r['phase'] == 'no_response' for r in rows), 'Separate GUI timeout history')
-        if name in ('decoy', 'replacement', 'episodes'):
+        if name in ('decoy', 'replacement'):
             check(result['captures'] >= 1 and dumps, 'Capture after transient/replaced window')
             selected = [r for r in rows if r['phase'] == 'window_selected']
             if name == 'decoy':

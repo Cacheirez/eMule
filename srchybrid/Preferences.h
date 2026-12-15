@@ -688,6 +688,8 @@ public:
 	static bool		Save();
     static void PollSave();
     static bool FlushSave();
+    static UINT ReadProfileInt(LPCTSTR section,LPCTSTR key,int fallback=0);
+    static BOOL WriteProfileInt(LPCTSTR section,LPCTSTR key,int value);
 #ifdef EMULE_PORTABLE_TEST_BUILD
     static DWORD TestPreferenceSnapshots(LPCWSTR folder);
 #endif

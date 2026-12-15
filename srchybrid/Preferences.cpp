@@ -58,6 +58,15 @@ namespace {
 #ifdef EMULE_PORTABLE_TEST_BUILD
 HANDLE preferenceTestEntered=nullptr,preferenceTestRelease=nullptr;
 volatile LONG preferenceTestFail=0;
+struct PreferenceViewTest {CString path;HANDLE done;volatile LONG result;};
+UINT PreferenceViewWriter(LPVOID context){
+    auto* test=static_cast<PreferenceViewTest*>(context);const HANDLE done=test->done;
+    {CIni view(test->path,_T("OtherComponent"));
+        if(!view.IsShared()){::InterlockedExchange(&test->result,-1);::SetEvent(done);return 1;}
+        for(int i=0;i<100;++i)view.WriteInt(_T("WebValue"),i);
+    }
+    ::InterlockedExchange(&test->result,1);::SetEvent(done);return 0;
+}
 BOOL WINAPI PreferenceTestHook(AsyncPreferences::Stage stage,const AsyncPreferences::Request&){
     if(stage==AsyncPreferences::CloseTemporary&&preferenceTestEntered){::SetEvent(preferenceTestEntered);::WaitForSingleObject(preferenceTestRelease,INFINITE);}
     if(static_cast<LONG>(stage)==::InterlockedCompareExchange(&preferenceTestFail,0,0)){::SetLastError(ERROR_CRC);return FALSE;}return TRUE;
@@ -123,18 +132,25 @@ bool QueuePreferenceBytes(const CString& path,std::vector<BYTE> bytes,bool ident
 bool QueuePreferenceIni(CIni& ini){
     if(!ini.IsDirty())return true;
     try{
-        std::vector<BYTE> bytes;
-        if(!ini.Snapshot(bytes,AsyncPreferences::Service::MaxBytes)){PreferenceWrites().admissionFailed=true;PreferenceError(ERROR_FILE_TOO_LARGE,std::wstring(ini.GetFileName()),0);return false;}
+        std::vector<BYTE> bytes;ULONGLONG revision=0;
+        if(!ini.Snapshot(bytes,AsyncPreferences::Service::MaxBytes,&revision)){PreferenceWrites().admissionFailed=true;PreferenceError(ERROR_FILE_TOO_LARGE,std::wstring(ini.GetFileName()),0);return false;}
         if(!QueuePreferenceBytes(ini.GetFileName(),std::move(bytes)))return false;
-        ini.SnapshotAccepted();return true;
+        ini.SnapshotAccepted(revision);return true;
     }catch(CException* ex){ex->Delete();PreferenceWrites().admissionFailed=true;PreferenceError(ERROR_NOT_ENOUGH_MEMORY,std::wstring(ini.GetFileName()),0);return false;}
      catch(const std::bad_alloc&){PreferenceWrites().admissionFailed=true;PreferenceError(ERROR_NOT_ENOUGH_MEMORY,std::wstring(ini.GetFileName()),0);return false;}
 }
 }
-void CPreferences::PollSave(){if(::GetCurrentThreadId()==PreferenceWrites().owner)PollPreferenceWrites();}
+void CPreferences::PollSave(){
+    if(::GetCurrentThreadId()!=PreferenceWrites().owner)return;
+    if(prefsIni)QueuePreferenceIni(*prefsIni);if(statsIni)QueuePreferenceIni(*statsIni);
+    PollPreferenceWrites();
+}
+UINT CPreferences::ReadProfileInt(LPCTSTR section,LPCTSTR key,int fallback){CIni view(GetConfigFile(),section);view.DeferStore();return static_cast<UINT>(view.GetInt(key,fallback));}
+BOOL CPreferences::WriteProfileInt(LPCTSTR section,LPCTSTR key,int value){CIni view(GetConfigFile(),section);view.WriteInt(key,value);return view.Store()?TRUE:FALSE;}
 bool CPreferences::FlushSave(){
     auto& w=PreferenceWrites();
     if(::GetCurrentThreadId()!=w.owner)return false;
+    if(prefsIni)QueuePreferenceIni(*prefsIni);if(statsIni)QueuePreferenceIni(*statsIni);
     for(unsigned attempt=0;attempt<2;++attempt){
         for(;;){PollPreferenceWrites();if(w.active){if(w.active->Finished()&&w.admissionFailed)return false;w.active->Wait();continue;}
             bool ready=false;for(const auto& item:w.pending)if(!item.second.failed)ready=true;
@@ -614,6 +630,7 @@ void CPreferences::Init()
     prefsIni->DeferStore();
     statsIni = new CIni(GetMuleDirectory(EMULE_CONFIGDIR)+strStatisticsIni,_T("Statistics"),true,true);
     statsIni->DeferStore();
+    CIni::RegisterShared(prefsIni,statsIni);
 	prefsExt = new Preferences_Ext_Struct{};
 
 	const CString &sConfDir(GetMuleDirectory(EMULE_CONFIGDIR));
@@ -744,8 +761,9 @@ void CPreferences::Init()
 
 void CPreferences::Uninit()
 {
-    FlushSave();
+    if(!FlushSave())AfxMessageBox(_T("Could not save all preferences. Previous files and recovery temporary files have been preserved. Check the log before removing this test folder."),MB_ICONERROR);
     PreferenceWrites().service.Stop();
+    CIni::RegisterShared(nullptr,nullptr);
 	for (INT_PTR i = catArr.GetCount(); --i >= 0;) {
 		delete catArr[i];
 		catArr.RemoveAt(i);
@@ -1315,7 +1333,7 @@ bool CPreferences::LoadStats(int loadBackUp)
 	}
 
 	BOOL fileex = ::PathFileExists(sINI);
-	CIni ini(sINI,_T("Statistics"),true,loadBackUp==0);
+	CIni ini(sINI,_T("Statistics"),true,loadBackUp==0);ini.DeferStore();
 
 	totalDownloadedBytes = ini.GetUInt64(_T("TotalDownloadedBytes"));
 	totalUploadedBytes = ini.GetUInt64(_T("TotalUploadedBytes"));
@@ -1601,9 +1619,20 @@ DWORD CPreferences::TestPreferenceSnapshots(LPCWSTR folder){
         ::InterlockedExchange(&preferenceTestFail,0);
         ini.WriteInt(_T("Generation"),103);if(!QueuePreferenceIni(ini)||!FlushSave())return 12;
         {CIni read(path,_T("Example"));if(read.GetInt(_T("Generation"))!=103)return 13;}
+        // Different component views and a concurrent web-like writer share memory,
+        // never read/store separate stale copies of the live preferences INI.
+        PreferenceViewTest other={GetConfigFile(),::CreateEvent(NULL,TRUE,FALSE,NULL),0};
+        if(!other.done||!AfxBeginThread(PreferenceViewWriter,&other))return 23;
+        for(unsigned i=0;i<10;++i)SavePreferences();
+        if(::WaitForSingleObject(other.done,5000)!=WAIT_OBJECT_0||::InterlockedCompareExchange(&other.result,0,0)!=1)return 24;
+        ::CloseHandle(other.done);
+        std::vector<BYTE> older;ULONGLONG revision=0;
+        if(!prefsIni->Snapshot(older,AsyncPreferences::Service::MaxBytes,&revision))return 25;
+        {CIni view(GetConfigFile(),_T("OtherComponent"));if(!view.IsShared())return 26;view.WriteInt(_T("LateValue"),7);}
+        prefsIni->SnapshotAccepted(revision);if(!prefsIni->IsDirty())return 27;
         strNick=_T("prefs-snapshot-fixture");
         if(Save()||!FlushSave())return 14;
-        {CIni read(GetConfigFile(),_T("eMule"));if(read.GetString(_T("Nick"))!=strNick)return 15;}
+        {CIni read(GetConfigFile(),_T("eMule"),true,false,false);if(read.GetString(_T("Nick"))!=strNick||read.GetInt(_T("WebValue"),-1,_T("OtherComponent"))!=99||read.GetInt(_T("LateValue"),-1,_T("OtherComponent"))!=7)return 15;}
         // Binary format and identity survive the worker unchanged.
         FILE* file=_tfsopen(GetMuleDirectory(EMULE_CONFIGDIR,false)+strPreferencesDat,_T("rb"),_SH_DENYWR);
         if(!file)return 16;Preferences_Ext_Struct binary={};const bool valid=fread(&binary,sizeof binary,1,file)==1;fclose(file);
@@ -1613,7 +1642,7 @@ DWORD CPreferences::TestPreferenceSnapshots(LPCWSTR folder){
         totalDownloadedBytes=888888;if(!SaveStats()||!FlushSave())return 19;
         if(!LoadStats(1)||totalDownloadedBytes!=424242)return 20;
         if(!SaveStats()||!FlushSave())return 21;
-        {CIni read(GetMuleDirectory(EMULE_CONFIGDIR,false)+strStatisticsIni,_T("Statistics"));if(read.GetUInt64(_T("TotalDownloadedBytes"))!=424242)return 22;}
+        {CIni read(GetMuleDirectory(EMULE_CONFIGDIR,false)+strStatisticsIni,_T("Statistics"),true,false,false);if(read.GetUInt64(_T("TotalDownloadedBytes"))!=424242)return 22;}
         return 0;
     }catch(CException* ex){ex->Delete();return 90;}catch(...){return 91;}
 }
@@ -2618,7 +2647,7 @@ void CPreferences::LoadCats()
 {
 	CString strCatIniFilePath;
 	strCatIniFilePath.Format(_T("%s") _T("Category.ini"), (LPCTSTR)GetMuleDirectory(EMULE_CONFIGDIR));
-	CIni ini(strCatIniFilePath);
+	CIni ini(strCatIniFilePath);ini.DeferStore();
 	int iNumCategories = ini.GetInt(_T("Count"), 0, _T("General"));
 	for (INT_PTR i = 0; i <= iNumCategories; ++i) {
 		CString strSection;

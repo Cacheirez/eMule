@@ -39,7 +39,28 @@ El observador permite un intento por episodio. Tres respuestas consecutivas
 rearman la segunda captura; una pausa persistente no consume ambas. Conserva
 máximo dos intentos por sesión, cuotas, NVMe, escritor aislado y cierre normal.
 
-Native preferencias: PASS local /W4 /WX (fallos por etapa, escritura corta/cero,
+Native preferencias: PASS local /W4 /WX (`preferences-native03`) (fallos por etapa, escritura corta/cero,
 identidad, backups, GUI con Close bloqueado y Stop drenando trabajo activo).
 Build completo, pruebas CIni/propietario en cliente aislado, recuperación y
 observador de once escenarios: PENDIENTES. No hay candidato nuevo entregable aún.
+
+
+## Coordinación de vistas y revisión previa a CI
+
+Los otros escritores CIni de preferences.ini/statistics.ini comparten el estado
+en memoria mediante vistas: planificador, columnas, servidor web y estadísticas.
+La exclusión protege solo memoria; el servicio de disco nunca recibe ese CIni.
+Cada modificación incrementa una revisión. Aceptar un snapshot solo limpia la
+marca dirty si no hay una revisión posterior, evitando perder cambios durante
+la admisión. Los tres WriteProfileInt de columnas/resultados se encaminan a la
+misma caché. Los lectores de recuperación/categorías no guardan al destruirse.
+La barrera final captura también ajustes de componentes destruidos después del
+primer Save de cierre; desregistra la caché tras detener sus usuarios.
+
+La revisión detectó ERROR_ALREADY_EXISTS propagado incorrectamente al asegurar
+un directorio ya existente: corregido y añadido al native03 PASS. Se canceló la
+compilación obsoleta 49558680801; no es un cliente cualificado. El primer validador
+del observador clasificaba episodes también como replacement: corregido el
+selector; se mantienen ambas aserciones y se reutilizan los once procesos/capturas
+ya producidos. Validación local de esos once escenarios: PASS, sin regenerarlos.
+El cliente completo con estas correcciones aún requiere CI.

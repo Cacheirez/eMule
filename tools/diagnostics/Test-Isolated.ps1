@@ -342,7 +342,7 @@ EnableUPnP=0
             if ($identityAfter.Length -ne 61 -or [BitConverter]::ToString($identityAfter,0,17) -ne [BitConverter]::ToString($identityBefore,0,17)) { throw 'Identidad modificada durante recuperacion.' }
             if (-not (Select-String -LiteralPath $prefIni -Pattern '^Nick=prefs-snapshot-fixture$' -Quiet)) { throw 'El INI no se recupero desde backup.' }
             if (-not (Select-String -LiteralPath $statIni -Pattern '^TotalDownloadedBytes=424242$' -Quiet)) { throw 'Las estadisticas no se recuperaron desde backup.' }
-            @{status='PASS';exitCode=0;productionSnapshots=$true;guiPumpDuringBlockedClose=$true;coalescing=$true;unknownUtf8Key=$true;errorRetry=$true;identity=$true;statsRestore=$true;backupRecovery=$true;responsiveSamples=6;safeClose=$true;networkBlocked=$true} | ConvertTo-Json | Set-Content "$out/preferences-result.json"
+            @{status='PASS';exitCode=0;productionSnapshots=$true;guiPumpDuringBlockedClose=$true;coalescing=$true;sharedIniViews=$true;concurrentWriter=$true;revisionFence=$true;unknownUtf8Key=$true;errorRetry=$true;identity=$true;statsRestore=$true;backupRecovery=$true;responsiveSamples=6;safeClose=$true;networkBlocked=$true} | ConvertTo-Json | Set-Content "$out/preferences-result.json"
             Write-Output 'PASS preferences: snapshots reales, GUI durante cierre bloqueado, coalescing, error/reintento, restauracion y recuperacion de backups'
         }
         if ($VerifyPortableCandidate -and $variant -eq 'candidate') {

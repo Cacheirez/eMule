@@ -10,10 +10,42 @@ static char THIS_FILE[] = __FILE__;
 
 #define MAX_INI_BUFFER 256
 
+namespace {
+CIni* volatile sharedIni[2]={};
+CIni* SharedIni(LPCTSTR path,const CIni* self){
+    for(unsigned i=0;i<2;++i){auto* ini=static_cast<CIni*>(::InterlockedCompareExchangePointer(reinterpret_cast<PVOID volatile*>(&sharedIni[i]),nullptr,nullptr));
+        if(ini&&ini!=self&&ini->GetFileName().CompareNoCase(path)==0)return ini;
+    }return nullptr;
+}
+}
+void CIni::RegisterShared(CIni* preferences,CIni* statistics){
+    ::InterlockedExchangePointer(reinterpret_cast<PVOID volatile*>(&sharedIni[0]),preferences);
+    ::InterlockedExchangePointer(reinterpret_cast<PVOID volatile*>(&sharedIni[1]),statistics);
+}
+void CIni::SetWrite(){
+    if(m_shared){m_shared->SetWrite();return;}
+    CSingleLock lock(&m_lock,TRUE);m_bWrite=true;++m_revision;
+}
+bool CIni::IsDirty()const{
+    if(m_shared)return m_shared->IsDirty();
+    CSingleLock lock(&m_lock,TRUE);return m_bWrite;
+}
+void CIni::SnapshotAccepted(ULONGLONG captured){
+    if(m_shared){m_shared->SnapshotAccepted(captured);return;}
+    CSingleLock lock(&m_lock,TRUE);if(m_revision==captured)m_bWrite=false;
+}
+void CIni::CopyLines(const CIni& other){
+    const CIni* source=other.m_shared?other.m_shared:&other;
+    CSingleLock lock(&source->m_lock,TRUE);m_lines.Copy(source->m_lines);SetWrite();
+}
+
+
+
 //In most cases, malformed m_lines would be bypassed, errors in ini format ignored
 //Input lines would be canonicalised: lines trimmed, spaces inside brackets and around equal sign removed
 bool CIni::Load()
 {
+    if(m_useCache){m_shared=SharedIni(m_ininame,this);if(m_shared)return true;}
 	FILE *f = _tfopen(m_ininame, _T("r"));
     if(!f&&m_recovery){f=_tfopen(m_ininame+_T(".bak"),_T("r"));if(f)m_bWrite=true;}
 	if (!f)
@@ -57,8 +89,10 @@ bool CIni::Load()
 	return true;
 }
 
-bool CIni::Snapshot(std::vector<BYTE>& bytes,size_t maximum)const
+bool CIni::Snapshot(std::vector<BYTE>& bytes,size_t maximum,ULONGLONG* revision)const
 {
+    if(m_shared)return m_shared->Snapshot(bytes,maximum,revision);
+    CSingleLock lock(&m_lock,TRUE);if(revision)*revision=m_revision;
     bytes.clear();
     for(INT_PTR i=0;i<m_lines.GetCount();++i){
         const CStringA& line=m_lines[i];
@@ -72,8 +106,8 @@ bool CIni::Snapshot(std::vector<BYTE>& bytes,size_t maximum)const
     }
     return true;
 }
-CIni::CIni(LPCTSTR file,LPCTSTR section,bool load,bool recovery)
-    :m_recovery(recovery),m_bModulePath(true),m_strFileName(file),m_strSection(section)
+CIni::CIni(LPCTSTR file,LPCTSTR section,bool load,bool recovery,bool cache)
+    :m_recovery(recovery),m_useCache(cache),m_bModulePath(true),m_strFileName(file),m_strSection(section)
 {
     AddModulePath(m_strFileName,m_bModulePath);SetIniName(m_strFileName);
     if(load)Load();
@@ -81,7 +115,8 @@ CIni::CIni(LPCTSTR file,LPCTSTR section,bool load,bool recovery)
 
 bool CIni::Store()
 {
-    if(m_deferred)return !m_bWrite; // owner retains dirty state until snapshot admission
+    if(m_deferred)return !IsDirty();
+    if(m_shared)return true; // accepted in shared memory; owner snapshots and reports I/O errors // owner retains dirty state until snapshot admission
 
 	if (!m_bWrite)
 		return true;
@@ -106,6 +141,8 @@ bool CIni::Store()
 // -1 for global section
 INT_PTR CIni::FindSection(LPCTSTR section)
 {
+    if(m_shared)return m_shared->FindSection(section);
+    CSingleLock lock(&m_lock,TRUE);
 	CStringA s(section ? section : _T(""));
 	s.Trim();
 	if (s.IsEmpty())
@@ -123,6 +160,8 @@ INT_PTR CIni::FindSection(LPCTSTR section)
 //null 'key' returns empty string
 CStringA CIni::GetEmuleProfileA(LPCTSTR section, LPCTSTR key, LPCTSTR def)
 {
+    if(m_shared)return m_shared->GetEmuleProfileA(section,key,def);
+    CSingleLock lock(&m_lock,TRUE);
 	if (!key)
 		return CStringA();
 	INT_PTR i = FindSection(section);
@@ -150,6 +189,8 @@ CString CIni::GetEmuleProfile(LPCTSTR section, LPCTSTR key, LPCTSTR def)
 //null 'value' deletes the line with the key
 bool CIni::PutEmuleProfile(LPCTSTR section, LPCTSTR key, LPCSTR value)
 {
+    if(m_shared)return m_shared->PutEmuleProfile(section,key,value);
+    CSingleLock lock(&m_lock,TRUE);
 	if (!key)
 		return false;
 	INT_PTR i = FindSection(section);

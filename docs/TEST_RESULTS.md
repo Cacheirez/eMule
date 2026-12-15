@@ -2,12 +2,12 @@
 
 ## Preferencias asíncronas — implementación en validación, no entregable aún
 
-`preferences-native02`: MSVC local x64 /W4 /WX PASS. Fallos por etapa preservan el
+`preferences-native03`: MSVC local x64 /W4 /WX PASS, incluido directorio existente. Fallos por etapa preservan el
 principal, backups/orden, escritura corta/cero, identidad, admisión acotada, bombeo
 GUI durante Close bloqueado y Stop drenando trabajo activo. Primera compilación
 native01 falló por const de lectura atómica y comparación signed/unsigned en el
-test; corregidos sin quitar /WX. Build completo/ensayos MFC y once casos del
-observador PENDIENTES. [Contrato](ASYNC_PREFERENCES_CANDIDATE.md).
+test; corregidos sin quitar /WX. Once escenarios locales del observador PASS con validador corregido; build
+completo/ensayos MFC PENDIENTES. [Contrato](ASYNC_PREFERENCES_CANDIDATE.md).
 
 ## Ensayo real Hashes 15-12 — análisis PASS; bloqueo HDD reproducido
 
