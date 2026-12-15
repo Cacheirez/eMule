@@ -2,13 +2,15 @@
 
 ## Alcance e instrucciones vigentes
 
-Cliente `34f477c` (verificación de partes en segundo plano), con EXE/PDB y
-pruebas integrales cualificados en CI 49402193027. Mantiene MD4/AICH, ICH,
-metadatos y cierre seguro. El observador se vincula al SHA-256 exacto de este
-cliente; mantiene selección/recuperación de ventana e historial independiente.
+Cliente `a4e1fae` (Preferencias y partes en segundo plano), con EXE/PDB y
+pruebas integrales cualificados en CI 49568250328. Conserva formatos, identidad,
+MD4/AICH/ICH, recuperación, errores y cierre seguro. El observador se vincula al
+SHA-256 exacto de este cliente y mantiene selección/recuperación de ventana,
+historial independiente y cuotas. Reserva la segunda captura para otra pausa
+tras tres respuestas correctas, en lugar de consumir ambas en un único episodio.
 **No se ha aceptado aún la reproducción en HDD ni el escalado.**
 
-1. Cerrar cualquier eMule y extraer **eMule-Prueba-Hashes** en `K:\`.
+1. Cerrar cualquier eMule y extraer **eMule-Prueba-Preferencias** en `K:\`.
 2. Abrir **INICIAR_CAPTURA.cmd**, conectar y probar descargas nuevas como antes.
 3. Al acabar, usar **Finalizar prueba y cerrar eMule** en el observador y confirmar
    el cierre normal. Esperar al drenaje de trabajos pendientes.
@@ -38,7 +40,9 @@ Cerrar únicamente el observador deja eMule funcionando sin vigilancia.
   HWND, fase, latencia, resultado/error, DPI, contexto de escalado y tamaño de
   ventana cuando responde. Dos CSV rotativos de hasta 4 MiB cada uno. La captura
   se ejecuta en otro hilo/proceso: el muestreo continúa mientras se escribe.
-- Hasta dos intentos por sesión; sesión máxima de ocho horas. Memoria privada del
+- Hasta dos intentos por sesión, uno por episodio. Tres respuestas consecutivas
+  rearman la segunda captura; una pausa persistente consume solo una.
+  Sesión máxima de ocho horas. Memoria privada del
   cliente hasta 1 GiB para admitir la instantánea; archivo de hasta 768 MiB y
   alternativa reducida de hasta 64 MiB. Cuota total de 4 GiB entre sesiones,
   reserva de 2 GiB libres en C:. No borra capturas antiguas para hacer sitio.
@@ -71,15 +75,18 @@ Con Visual Studio C++ y Python ya disponibles:
 Compila x64 con `/std:c++14 /W4 /WX /O2 /MT /Zi` y solo arranca fixtures propios,
 sin arrancar eMule real ni usar K:. El verificador revisa identidad del dump y sus streams,
 historial, recuperación, rotación y cotas. El flujo CI independiente publica solo
-log de compilación, identidad y resumen sintético: **ningún binario ni dump**.
+log de compilación, identidad, resumen y CSV/JSON solo de fixtures sintéticos:
+**ningún binario ni dump**, también cuando falla una aserción.
 
 Casos: respuesta continua; arranque lento; pausa real con captura; fallback ligero
-tras exceder la cota; pausa persistente con exactamente dos capturas; cuota
+tras exceder la cota; pausa persistente con exactamente una captura; cuota
 insuficiente sin parciales; timeout del escritor con cliente aún vivo e historial
 continuo; cierre solicitado sin captura espuria. Todos inundan un anillo sintético
 de 8.192 posiciones para comprobar que la historia GUI es independiente.
 Se añaden un diálogo transitorio sin marcadores y la recreación de la ventana
 principal, ambos seguidos de una pausa que debe capturarse en el mismo proceso.
+Un undécimo caso provoca dos pausas separadas, esperando al primer escritor y
+a la recuperación; exige dos capturas con tres respuestas y rearme entre ellas.
 La prueba unitaria fuerza rotaciones y una escritura que cruza el límite del dump.
 
 La prueba sintética no reproduce el dispositivo USB, sus fallos ni la pérdida de

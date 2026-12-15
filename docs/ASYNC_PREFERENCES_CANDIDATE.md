@@ -1,4 +1,4 @@
-# Preferencias fuera de GUI y capturas por episodio — en validación
+# Preferencias fuera de GUI y capturas por episodio — PASS técnico; HDD pendiente
 
 Autorizado por Miguel el 15-12-2026. Fuente: dos capturas de la misma pausa en
 NtClose/fclose de preferences.dat.tmp, desde Save/OnDestroy. Otras tres pausas
@@ -39,10 +39,20 @@ El observador permite un intento por episodio. Tres respuestas consecutivas
 rearman la segunda captura; una pausa persistente no consume ambas. Conserva
 máximo dos intentos por sesión, cuotas, NVMe, escritor aislado y cierre normal.
 
-Native preferencias: PASS local /W4 /WX (`preferences-native03`) (fallos por etapa, escritura corta/cero,
+Native preferencias: PASS local /W4 /WX (`preferences-native04`) (fallos por etapa, escritura corta/cero,
 identidad, backups, GUI con Close bloqueado y Stop drenando trabajo activo).
-Build completo, pruebas CIni/propietario en cliente aislado, recuperación y
-observador de once escenarios: PENDIENTES. No hay candidato nuevo entregable aún.
+Cliente `a4e1fae`: [CI 49568250328](https://github.com/Cacheirez/eMule/actions/runs/49568250328) **PASS**.
+Siete suites nativas, TLS33, tres modos de arranque/cierre (36 WM_NULL), metadata,
+finalización íntegra de 64 KiB (8 respuestas) y MD4/AICH/ICH: PASS. Producción
+Preferencias: GUI durante Close bloqueado, 100 snapshots/coalescing, revisiones y
+escritor concurrente, errores/reintento, claves UTF-8, identidad y restauración de
+estadísticas: PASS. Reinicio con binario truncado e INIs ausentes recupera backups,
+conserva identidad y backup completo, responde a 6 sondeos y cierra: PASS.
+Escalares finales: generation101, backup1, unknown_length2, Unicode225/937.
+EXE/PDB GUID/age y SHA de los procesos probados coincidentes. Casos anteriores
+fallidos/cancelados son históricos, no candidatos cualificados.
+Observador por episodios `e767bb9`: local once escenarios y CI49562450970 PASS;
+repinado al cliente nuevo en validación final de entrega. HDD/escalado aún pendientes.
 
 
 ## Coordinación de vistas y revisión previa a CI

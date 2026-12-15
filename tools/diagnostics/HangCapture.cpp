@@ -32,7 +32,7 @@
 #pragma comment(lib,"psapi.lib")
 namespace {
 const uint64_t MiB=1024ULL*1024,FileLimit=768*MiB,RootLimit=4096*MiB,Reserve=2048*MiB;
-const char* ClientHash="04f70b3999c245d5bb6c660800e1644b5c3a069b6e2409ea8756cdf7160ff4e4";
+const char* ClientHash="3634f9ed81e44363b4939a527470a032d915d75cf59d3ecb9d969ff89a80baba";
 struct Handle {HANDLE h;explicit Handle(HANDLE value=nullptr):h(value){}~Handle(){if(h&&h!=INVALID_HANDLE_VALUE)::CloseHandle(h);}Handle(const Handle&)=delete;Handle&operator=(const Handle&)=delete;};
 void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 std::wstring full(const std::wstring& p){wchar_t b[32768];DWORD n=::GetFullPathNameW(p.c_str(),32768,b,nullptr);require(n&&n<32768,"Invalid absolute path");return b;}
@@ -310,7 +310,7 @@ std::wstring defaultRoot(){wchar_t b[32768];DWORD n=::GetEnvironmentVariableW(L"
 int watch(const std::wstring&exe,const std::wstring&root,bool test,const std::wstring&scenario){
     cleanPath(root);mkdir(root);
     Handle lock(::CreateFileW((root+L"\\monitor.lock").c_str(),GENERIC_WRITE,0,nullptr,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr));require(lock.h!=INVALID_HANDLE_VALUE,"Another capture monitor is active");
-    if(!test){require(!existingEmule(),"Cierra cualquier eMule antes de iniciar la prueba");require(sha(exe)==ClientHash,"El EXE no corresponde al candidato 34f477c");require(treeBytes(root)+64*MiB<RootLimit&&freeBytes(root)>Reserve+64*MiB,"Conserva las capturas: falta espacio/cuota en C:");}
+    if(!test){require(!existingEmule(),"Cierra cualquier eMule antes de iniciar la prueba");require(sha(exe)==ClientHash,"El EXE no corresponde al candidato a4e1fae");require(treeBytes(root)+64*MiB<RootLimit&&freeBytes(root)>Reserve+64*MiB,"Conserva las capturas: falta espacio/cuota en C:");}
     Context*c=new Context;c->test=test;c->scenario=scenario;c->root=root;c->exe=exe;
     std::string time=utc();std::replace(time.begin(),time.end(),':','-');std::wstring name(time.begin(),time.end());
     c->folder=root+L"\\"+name+L"-"+std::to_wstring(::GetCurrentProcessId());require(::CreateDirectoryW(c->folder.c_str(),nullptr)!=FALSE,"Fresh capture session");
@@ -318,7 +318,7 @@ int watch(const std::wstring&exe,const std::wstring&root,bool test,const std::ws
     std::wstring cmd=quote(exe)+(test?L" --fixture "+scenario+L" "+quote(c->folder):L"");
     require(::CreateProcessW(exe.c_str(),&cmd[0],&security,nullptr,FALSE,0,nullptr,parent(exe).c_str(),&si,&pi)!=FALSE,"Start owned test process");
     c->target=pi.hProcess;c->pid=pi.dwProcessId;::CloseHandle(pi.hThread);c->created=stamp(c->target);LARGE_INTEGER freq;::QueryPerformanceFrequency(&freq);c->frequency=static_cast<uint64_t>(freq.QuadPart);
-    smallFile(c->folder+L"\\session.json","{\"pid\":"+std::to_string(c->pid)+",\"creation_filetime\":"+std::to_string(c->created)+",\"qpc_frequency\":"+std::to_string(c->frequency)+",\"image\":"+json(exe)+",\"test\":"+(test?"true":"false")+",\"client_source\":\"34f477c\",\"client_sha256\":\""+ClientHash+"\",\"client_pdb_guid\":\"44b3a83c-5130-4177-8b19-fd0cb3f13cb7\",\"max_dump_files\":2}");
+    smallFile(c->folder+L"\\session.json","{\"pid\":"+std::to_string(c->pid)+",\"creation_filetime\":"+std::to_string(c->created)+",\"qpc_frequency\":"+std::to_string(c->frequency)+",\"image\":"+json(exe)+",\"test\":"+(test?"true":"false")+",\"client_source\":\"a4e1fae\",\"client_sha256\":\""+ClientHash+"\",\"client_pdb_guid\":\"f99f69e5-a4df-41b3-899d-08f7e9ffc08b\",\"max_dump_files\":2}");
     WNDCLASSW wc={};wc.lpfnWndProc=uiProc;wc.hInstance=::GetModuleHandleW(nullptr);wc.lpszClassName=L"EmuleHangWatch";wc.hbrBackground=reinterpret_cast<HBRUSH>(COLOR_WINDOW+1);require(::RegisterClassW(&wc)!=0,"Monitor window class");
     c->ui=::CreateWindowW(wc.lpszClassName,L"Captura automatica de pausas eMule",WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX,CW_USEDEFAULT,CW_USEDEFAULT,650,245,nullptr,nullptr,wc.hInstance,c);require(c->ui!=nullptr,"Monitor window");
     ::CreateWindowW(L"STATIC",L"Deja esta ventana abierta mientras pruebas eMule.\nPara acabar, usa Finalizar prueba: primero detiene las capturas y despues pide a eMule cerrar normalmente.",WS_CHILD|WS_VISIBLE,18,16,600,48,c->ui,nullptr,wc.hInstance,nullptr);
@@ -334,7 +334,7 @@ int watch(const std::wstring&exe,const std::wstring&root,bool test,const std::ws
     return 0;
 }
 int bootstrap(const std::wstring&client){
-    std::wstring exe=full(client);require(!_wcsicmp(exe.substr(exe.find_last_of(L"\\")+1).c_str(),L"emule.exe"),"Expected portable emule.exe");require(sha(exe)==ClientHash,"Esta copia no es el candidato 34f477c");
+    std::wstring exe=full(client);require(!_wcsicmp(exe.substr(exe.find_last_of(L"\\")+1).c_str(),L"emule.exe"),"Expected portable emule.exe");require(sha(exe)==ClientHash,"Esta copia no es el candidato a4e1fae");
     std::wstring root=defaultRoot();mkdir(root);std::wstring tools=root+L"\\herramientas";mkdir(tools);std::string digest=sha(self());std::wstring version(digest.begin(),digest.begin()+16);std::wstring dir=tools+L"\\"+version;mkdir(dir);std::wstring copy=dir+L"\\EmuleHangWatch.exe";
     if(!exists(copy))require(::CopyFileW(self().c_str(),copy.c_str(),TRUE)!=FALSE,"Copy watcher to NVMe");require(sha(copy)==digest,"Watcher copy mismatch");
     STARTUPINFOW si={};si.cb=sizeof si;PROCESS_INFORMATION pi={};std::wstring cmd=quote(copy)+L" --watch "+quote(exe);
