@@ -1,5 +1,24 @@
 # Artefactos y relevo — 14 de diciembre de 2026
 
+## Entrega vigente — Preferencias, 15-12-2026
+
+Hito F2-PREFS-SNAPSHOT completado técnicamente; **HDD/escalado PENDIENTES**.
+Cliente `a4e1fae`, [CI49568250328](https://github.com/Cacheirez/eMule/actions/runs/49568250328) PASS.
+Observador `404c300`, once escenarios locales y
+[CI49570990675](https://github.com/Cacheirez/eMule/actions/runs/49570990675) PASS.
+Snapshots de Preferencias, backups/reemplazo fuera de GUI y barreras de cierre;
+segunda captura reservada para otra pausa tras tres respuestas correctas.
+
+Paquete completo local `evidence/eMule-Prueba-HDD-Preferencias-a4e1fae.zip`,
+raíz `eMule-Prueba-Preferencias`, **54525013 bytes**.
+SHA-256 `95c7fb58b14783ff10f6c60c4e6b3dc16874e61316cd228402941e8ca67d6ecf`.
+CRC, EXE/PDB exactos, trece archivos de fuentes GPL, lanzador idéntico al cualificado,
+seis recursos oficiales de config intactos y configuración numérica aislada: PASS.
+Sin volcados, capturas ni descargas; ZIP y símbolos fuera de Git.
+No se ha arrancado eMule localmente ni escrito en K:.
+[Contrato y pruebas](ASYNC_PREFERENCES_CANDIDATE.md).
+
+
 ## Resultado real del 15-12: Hashes sigue con pausas
 
 La versión `34f477c` ha sido probada: identidad PASS, cuatro episodios sin respuesta.
@@ -9,7 +28,7 @@ congelación global sigue sin aceptación. [Análisis](HDD_HASHES_PREFS_CLOSE.md
 No se ha recompilado ni generado otro ZIP por este análisis. Las entregas siguientes
 quedan como evidencia y recuperación, no como prueba de resolución del HDD.
 
-## Entrega vigente: Hashes y captura en NVMe
+## Entrega anterior: Hashes y captura en NVMe
 
 `evidence/eMule-Prueba-HDD-Hashes-34f477c.zip`: **54429985 bytes**, SHA-256
 `979b0f2c5aaef761776f0986f9fee62256aa23df04ed526c433fcfe98050c8b8`. Raíz `eMule-Prueba-Hashes`; cliente `34f477c`,

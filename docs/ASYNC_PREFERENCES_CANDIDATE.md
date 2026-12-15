@@ -51,8 +51,11 @@ conserva identidad y backup completo, responde a 6 sondeos y cierra: PASS.
 Escalares finales: generation101, backup1, unknown_length2, Unicode225/937.
 EXE/PDB GUID/age y SHA de los procesos probados coincidentes. Casos anteriores
 fallidos/cancelados son históricos, no candidatos cualificados.
-Observador por episodios `e767bb9`: local once escenarios y CI49562450970 PASS;
-repinado al cliente nuevo en validación final de entrega. HDD/escalado aún pendientes.
+Observador `404c300`, repinado al cliente exacto: once escenarios locales y
+[CI49570990675](https://github.com/Cacheirez/eMule/actions/runs/49570990675) PASS.
+Una pausa persistente consume una captura; dos episodios separados consumen dos.
+Cuotas, timeout, cierre, identidad, señuelo y reemplazo de ventana: PASS.
+HDD/escalado aún pendientes. No se ha ejecutado eMule localmente ni escrito en K:.
 
 
 ## Coordinación de vistas y revisión previa a CI
@@ -113,3 +116,21 @@ forzado de Replace durante esa recuperación: conserva principal truncado, backu
 completo y temporal; el reintento restaura el principal sin perder el backup.
 El ensayo de reinicio también exigirá backupPreserved. Se cancela la compilación
 obsoleta 49567528071 para cualificar conjuntamente esta protección y el parser.
+
+## Entrega final
+
+Hito F2-PREFS-SNAPSHOT completado técnicamente; **HDD/escalado PENDIENTES**.
+Cliente `a4e1fae`, [CI49568250328](https://github.com/Cacheirez/eMule/actions/runs/49568250328) PASS.
+Observador `404c300`, once escenarios locales y
+[CI49570990675](https://github.com/Cacheirez/eMule/actions/runs/49570990675) PASS.
+Snapshots de Preferencias, backups/reemplazo fuera de GUI y barreras de cierre;
+segunda captura reservada para otra pausa tras tres respuestas correctas.
+
+Paquete completo local `evidence/eMule-Prueba-HDD-Preferencias-a4e1fae.zip`,
+raíz `eMule-Prueba-Preferencias`, **54525013 bytes**.
+SHA-256 `95c7fb58b14783ff10f6c60c4e6b3dc16874e61316cd228402941e8ca67d6ecf`.
+CRC, EXE/PDB exactos, trece archivos de fuentes GPL, lanzador idéntico al cualificado,
+seis recursos oficiales de config intactos y configuración numérica aislada: PASS.
+Sin volcados, capturas ni descargas; ZIP y símbolos fuera de Git.
+No se ha arrancado eMule localmente ni escrito en K:.
+[Contrato y pruebas](ASYNC_PREFERENCES_CANDIDATE.md).

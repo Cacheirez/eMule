@@ -1,4 +1,23 @@
-# Prueba vigente — eMule Hashes
+# Prueba vigente — eMule Preferencias
+
+## Nueva entrega para probar en K:
+
+Cliente a4e1fae y observador404c300 cualificados técnicamente; HDD pendiente.
+Paquete completo **eMule-Prueba-HDD-Preferencias-a4e1fae.zip**.
+
+1. Cerrar cualquier eMule y observador anterior. Extraer la carpeta nueva
+   **eMule-Prueba-Preferencias** en `K:\`. Conservar carpetas/descargas anteriores.
+2. Abrir **INICIAR_CAPTURA.cmd**, conectar y añadir descargas nuevas con carga
+   parecida a las pruebas anteriores. No importar el perfil ni Temp habituales.
+3. Al acabar, pulsar **Finalizar prueba y cerrar eMule**, confirmar en eMule y esperar
+   al cierre normal. **Ver capturas en C:** abre la sesión del NVMe que debes comunicar.
+
+No hacen falta cuentas ni volcados manuales. Máximo dos intentos por sesión,
+uno por pausa; tres respuestas GUI consecutivas habilitan la siguiente captura.
+No se envía ningún archivo automáticamente. No forzar el cierre durante el drenaje.
+[Pruebas, identidad y límites](ASYNC_PREFERENCES_CANDIDATE.md).
+
+## Historial — entrega Hashes anterior
 
 ## Resultado del ensayo 15-12 — no repetir ahora
 

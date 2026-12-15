@@ -1,15 +1,28 @@
 # Evidencia local reproducible
 
-Native04 de Preferencias: PASS, incluida conservación del backup completo ante
-fallo de reemplazo de un principal truncado. Cliente integral aún PENDIENTE.
+## Preferencias — entrega completa y pruebas finales
 
-## Implementación Preferencias 15-12 — validación en curso
+Cliente a4e1fae en `ci-49568250328/`; verificación EXE/PDB exacta en
+`artifact-verification-49568250328.json`. Resumen sintético público saneado en
+`preferences-runtime-49568250328/`. Observador404c300 local en
+`build/hang-capture-preferences-404c300/` y CI en `ci-49570990675/`: once escenarios PASS.
+`eMule-Prueba-HDD-Preferencias-a4e1fae.zip` y sidecar `.verification.json` conservan
+paquete completo/identidades. `preferences-package-semantic.json`: PASS. Véanse
+`docs/BUILD_ARTIFACTS.md` y contrato de Preferencias para límites y resultados.
+Binarios/volcados privados ignorados; no publicar. Siguiente paso: prueba de Miguel
+en K:, sin dar aceptación del HDD ni del escalado.
+
+
+Native04 de Preferencias: PASS, incluida conservación del backup completo ante
+fallo de reemplazo de un principal truncado. Cliente integral a4e1fae: CI49568250328 PASS; ver contrato de Preferencias.
+
+## Implementación Preferencias 15-12 — historial inicial
 
 `build/preferences-native01/` conserva el fallo inicial de compilación;
 `build/preferences-native02/` conserva la primera suite PASS; native03 añade
 directorio existente y conserva build /W4 /WX y suite nativa PASS con archivos
 sintéticos. `build/hang-capture-preferences-2dfcb7e/`: once procesos/capturas propios conservados;
-validador corregido PASS sin repetirlos. Aún no hay cliente completo validado ni nuevo paquete entregable.
+validador corregido PASS sin repetirlos. Este estado inicial queda superado por el cliente cualificado a4e1fae; ver entrega vigente.
 El hito autorizado continúa en docs/ROADMAP.md; contrato en
 `docs/ASYNC_PREFERENCES_CANDIDATE.md`. No se arranca eMule local ni se escribe en K:.
 

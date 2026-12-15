@@ -103,7 +103,7 @@ no declara corregida la congelacion ni el escalado. Temp, Incoming y configuraci
 de prueba quedan en esta carpeta de K:. No se importan tus descargas habituales.
 
 Maximo dos intentos por sesion, uno por pausa; la siguiente se habilita tras tres respuestas GUI correctas.
- hasta 768 MiB por dump (alternativa reducida 64 MiB),
+Hasta 768 MiB por dump (alternativa reducida 64 MiB),
 4 GiB entre sesiones y reserva de 2 GiB libres en C:. Historial GUI: dos CSV de
 4 MiB. Sesion hasta ocho horas. No borra automaticamente las capturas anteriores.
 Si no hay espacio/cuota, conserva los resultados y detiene nuevas capturas.

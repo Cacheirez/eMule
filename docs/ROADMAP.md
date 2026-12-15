@@ -14,17 +14,22 @@ Lectura/hash de 6,544 s observada en trabajador, fuera de GUI. IOCP pico32;
 80,5 MiB y guarda de recepción pausada, sin errores registrados en campos revisados.
 [Informe y límites](HDD_HASHES_PREFS_CLOSE.md). Sin cambios del cliente ni nuevo build.
 
-**SIGUIENTE TAREA ÚNICA — F2-PREFS-SNAPSHOT, AUTORIZADO EL 15-12-2026, EN CURSO:**
-Miguel autoriza guardado de Preferencias fuera de GUI con recuperación, errores y
-cierre; capturas por episodios distintos, pruebas y ejecutable completo para K:.
-Implementación en validación: snapshots independientes de CIni/globals, un trabajo
-activo, pendientes acotados/coalescidos y backups/reemplazo fuera de GUI. Restaurar
-estadísticas y cerrar conservan barreras. Observador: un intento por episodio,
-segunda captura tras tres respuestas correctas, mismas cuotas.
-Native preferencias local PASS; falta build completo, ensayos de CIni/recuperación
-en runner aislado, once escenarios del observador y paquete verificado. No entregar
-hasta superar esos criterios; no arrancar eMule localmente ni escribir en K:.
-[Contrato y límites](ASYNC_PREFERENCES_CANDIDATE.md). No cambiar DPI ni contrapresión.
+**F2-PREFS-SNAPSHOT — COMPLETADO TÉCNICO; HDD PENDIENTE:**
+Autorizado el 15-12-2026: guardado de Preferencias fuera de GUI, recuperación,
+errores y cierre seguro; capturas de pausas distintas y paquete completo para K:.
+Cliente `a4e1fae`, CI49568250328 PASS: siete suites nativas, TLS33, tres modos,
+metadata, MD4/AICH/ICH/finalización y recuperación de preferencias con backups.
+EXE/PDB coinciden con los procesos probados. Observador `404c300` repinado al
+cliente exacto: un intento por pausa, segunda tras tres respuestas consecutivas.
+Once escenarios locales/CI49570990675 PASS. ZIP completo verificado y fuentes GPL
+conservadas; [entrega vigente](BUILD_ARTIFACTS.md). No arrancar eMule localmente
+ni escribir en K:. No cambiar DPI ni contrapresión.
+[Contrato y límites](ASYNC_PREFERENCES_CANDIDATE.md).
+
+**SIGUIENTE TAREA ÚNICA — F2-PREFS-HDD, PRUEBA DE MIGUEL PENDIENTE:**
+Probar el paquete Preferencias en carpeta nueva de K: con observador y volcados
+en NVMe. Comunicar sesión y pausas/escalado; analizar identidad y pilas obtenidas
+antes de proponer otra corrección. La validación técnica no acepta el HDD.
 
 **F2-PART-HASH — COMPLETADO TÉCNICO, CONGELACIÓN GLOBAL AÚN PRESENTE:**
 lectura/cálculo fuera de GUI, MD4/AICH/ICH y cierre conservados. Cliente `34f477c`

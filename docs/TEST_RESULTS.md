@@ -1,16 +1,34 @@
 # Pruebas y estado — 14 de diciembre de 2026
 
-Native04 de Preferencias: PASS, incluida conservación del backup completo ante
-fallo de reemplazo de un principal truncado. Cliente integral aún PENDIENTE.
+## Preferencias — validación final PASS, HDD pendiente
 
-## Preferencias asíncronas — implementación en validación, no entregable aún
+Cliente a4e1fae, CI49568250328: siete suites nativas, TLS33, tres modos de
+arranque/cierre (36 sondeos GUI), metadata y MD4/AICH/ICH/finalización de 64 KiB
+(8 sondeos) PASS. Guardado real: 100 snapshots/coalescing, Close bloqueado mientras
+GUI responde, revisiones y escritor concurrente, errores/reintento, claves UTF-8
+(225/937), identidad y reset/restauración de estadísticas PASS. Reinicio con binario
+truncado e INIs ausentes: backups, identidad, seis respuestas GUI y cierre PASS.
+Native04 cubre conservar el backup completo al fallar el reemplazo de un principal
+truncado. No se convierte la codificación histórica de los archivos.
+
+Observador404c300: once escenarios propios local y CI49570990675 PASS, incluida
+una captura en pausa persistente y dos en episodios separados. ZIP completo,
+CRC, símbolos/EXE, fuentes GPL y lanzador cualificado: PASS. Sin prueba local del
+cliente ni escrituras en K:. Reproducción HDD/escalado: PENDIENTE de Miguel.
+[Identidades y entrega](BUILD_ARTIFACTS.md). Los estados iniciales siguientes son históricos.
+
+
+Native04 de Preferencias: PASS, incluida conservación del backup completo ante
+fallo de reemplazo de un principal truncado. Cliente integral a4e1fae: CI49568250328 PASS; ver contrato de Preferencias.
+
+## Preferencias asíncronas — historial inicial de validación
 
 `preferences-native03`: MSVC local x64 /W4 /WX PASS, incluido directorio existente. Fallos por etapa preservan el
 principal, backups/orden, escritura corta/cero, identidad, admisión acotada, bombeo
 GUI durante Close bloqueado y Stop drenando trabajo activo. Primera compilación
 native01 falló por const de lectura atómica y comparación signed/unsigned en el
 test; corregidos sin quitar /WX. Once escenarios locales del observador PASS con validador corregido; build
-completo/ensayos MFC PENDIENTES. [Contrato](ASYNC_PREFERENCES_CANDIDATE.md).
+completo/ensayos MFC entonces PENDIENTES, superados en CI49568250328. [Contrato](ASYNC_PREFERENCES_CANDIDATE.md).
 
 ## Ensayo real Hashes 15-12 — análisis PASS; bloqueo HDD reproducido
 
