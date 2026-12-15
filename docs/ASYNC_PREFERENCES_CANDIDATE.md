@@ -74,3 +74,14 @@ bloqueo con el resultado del primer escritor y 2,5 s de respuesta; se comprueba
 además que el fixture produjo realmente dos pausas. Regla real y cuotas intactas.
 El workflow conservará CSV/JSON exclusivamente sintéticos también ante fallo,
 sin binarios ni dumps. Pendiente comprobar la nueva ejecución, no dar PASS al CI fallido.
+
+
+CI cliente 49560950565 compila y pasa suites nativas, TLS, arranque/cierre,
+metadata, finalización íntegra y MD4/AICH/ICH. El autoensayo de Preferencias sale
+con código 9 (generaciones/clave no ASCII). El fixture usó WriteStringUTF8 para
+producir á/Ω, pero ese helper legacy usa CStringA/ACP, no UTF-8, sin cambios por
+esta rama. La expectativa no es portable entre páginas de códigos. Se introduce
+la clave desconocida como bytes UTF-8 explícitos C3 A1 CE A9 y se conserva la
+aserción de recuperación Unicode. Se añaden escalares del fixture al log de CI
+para distinguir generaciones, backup y codificación si vuelve a fallar. No se
+cambia el codec existente ni se marca PASS al ensayo fallido. Nueva CI pendiente.

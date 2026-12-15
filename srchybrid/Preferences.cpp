@@ -1595,7 +1595,7 @@ DWORD CPreferences::TestPreferenceSnapshots(LPCWSTR folder){
         if(!FlushSave())return 1;
         const CString path=CString(folder)+_T("\\snapshot.ini");
         CIni ini(path,_T("Example"),false);ini.DeferStore();
-        ini.WriteStringUTF8(_T("Unknown"),L"\x00e1\x03a9");ini.WriteInt(_T("Generation"),1);
+        ini.PutEmuleProfile(_T("Example"),_T("Unknown"),"\xc3\xa1\xce\xa9");ini.WriteInt(_T("Generation"),1);
         preferenceTestEntered=::CreateEvent(NULL,TRUE,FALSE,NULL);preferenceTestRelease=::CreateEvent(NULL,TRUE,FALSE,NULL);
         if(!preferenceTestEntered||!preferenceTestRelease)return 2;
         if(!QueuePreferenceIni(ini)||::WaitForSingleObject(preferenceTestEntered,5000)!=WAIT_OBJECT_0)return 3;
@@ -1611,7 +1611,11 @@ DWORD CPreferences::TestPreferenceSnapshots(LPCWSTR folder){
         if(!FlushSave())return 8;
         ::CloseHandle(preferenceTestEntered);::CloseHandle(preferenceTestRelease);preferenceTestEntered=preferenceTestRelease=nullptr;
         {CIni read(path,_T("Example"));CIni backup(path+_T(".bak"),_T("Example"));
-            if(read.GetInt(_T("Generation"))!=101||backup.GetInt(_T("Generation"))!=1||read.GetStringUTF8(_T("Unknown"))!=L"\x00e1\x03a9")return 9;
+            const int generation=read.GetInt(_T("Generation")),previous=backup.GetInt(_T("Generation"));
+            const CStringW unknown=read.GetStringUTF8(_T("Unknown"));
+            FILE* state=_tfopen(CString(folder)+_T("\\preferences-state.log"),_T("w"));
+            if(state){fprintf(state,"generation=%d backup=%d unknown_length=%d codepoint0=%u codepoint1=%u\n",generation,previous,unknown.GetLength(),unknown.GetLength()>0?static_cast<unsigned>(unknown[0]):0u,unknown.GetLength()>1?static_cast<unsigned>(unknown[1]):0u);fclose(state);}
+            if(generation!=101||previous!=1||unknown!=L"\x00e1\x03a9")return 9;
         }
         ::InterlockedExchange(&preferenceTestFail,AsyncPreferences::CloseTemporary);
         ini.WriteInt(_T("Generation"),102);if(!QueuePreferenceIni(ini)||FlushSave())return 10;
