@@ -1,5 +1,17 @@
 # Evidencia local reproducible
 
+## Hashes real del 15-12: datos privados y análisis
+
+`hdd-hashes-20261215/`: copia de los nueve archivos y manifest SHA-256; dos dumps
+completos, historial y resultados. `module-identities.json` coteja GUID/age de ambos
+con el PDB cualificado. `gui-summary.json`: cuatro episodios/76 timeouts en 5.089 sondeos.
+`capture-1/2/`: comandos CDB, stacks y rings privados; resúmenes de colas y threads hash.
+GUI en cierre de preferences.dat.tmp (Preferences.cpp:1450); los dos dumps pertenecen
+al primer episodio. Las otras tres pausas NO tienen pila. Pico IOCP32, guarda pausada,
+colas/admisiones consistentes. No publicar los originales ni logs/rings completos.
+Informe público sin nombres de descargas: `docs/HDD_HASHES_PREFS_CLOSE.md`.
+Cliente y paquete intactos; sin pruebas ni escrituras en K: por el agente.
+
 ## Entrega Hashes — cliente y captura cualificados
 
 `ci-49402193027/`: artefactos completos y pruebas sintéticas; cliente `34f477c`.

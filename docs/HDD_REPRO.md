@@ -1,5 +1,14 @@
 # Prueba vigente — eMule Hashes
 
+## Resultado del ensayo 15-12 — no repetir ahora
+
+Miguel ha completado Hashes: cuatro episodios sin respuesta, con recuperación.
+Los dos volcados del primer episodio muestran cierre de preferences.dat.tmp desde
+la GUI. Las otras tres pausas no tienen pila; cuotas de captura ya consumidas.
+[Informe](HDD_HASHES_PREFS_CLOSE.md). No hace falta otro dump manual ni repetir este
+mismo candidato ahora. Pendiente corrección de persistencia y mejor reparto de capturas.
+Las instrucciones siguientes se conservan para recuperación de la entrega probada.
+
 Cliente `34f477c` y observador `435ebab`, con pruebas técnicas PASS.
 Paquete completo **eMule-Prueba-HDD-Hashes-34f477c.zip**. Mantener las carpetas
 anteriores para sus descargas; usar una carpeta nueva para este ensayo.

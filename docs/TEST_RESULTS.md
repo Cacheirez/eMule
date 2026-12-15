@@ -1,5 +1,16 @@
 # Pruebas y estado — 14 de diciembre de 2026
 
+## Ensayo real Hashes 15-12 — análisis PASS; bloqueo HDD reproducido
+
+43 min 28 s, 5.089 sondeos/76 sin respuesta y cuatro episodios. Dos dumps válidos
+con símbolos exactos: misma primera pausa, GUI en NtClose/fclose de preferences.dat.tmp
+(Preferences.cpp:1450) desde Save/OnDestroy. Sin pilas de las otras tres pausas.
+HashRead de 6,544 s en trabajador, ninguno GUI en el anillo conservado. IOCP pico32,
+80,5 MiB pendientes/guarda pausada y contadores de error inspeccionados a cero.
+DPI válido96/awareness0; no se demuestra un cambio DPI durante la pausa.
+**HDD/escalado NO ACEPTADOS**. Cliente/CI/ZIP anteriores intactos; no repetir tests
+por un informe. [Evidencia, intervalos y siguiente corrección](HDD_HASHES_PREFS_CLOSE.md).
+
 ## Partes fuera de GUI — PASS técnico; HDD pendiente
 
 Cliente `34f477c`: [CI 49402193027](https://github.com/Cacheirez/eMule/actions/runs/49402193027) **PASS**.

@@ -1,5 +1,14 @@
 # Artefactos y relevo — 14 de diciembre de 2026
 
+## Resultado real del 15-12: Hashes sigue con pausas
+
+La versión `34f477c` ha sido probada: identidad PASS, cuatro episodios sin respuesta.
+Las dos capturas son de la misma pausa al guardar preferencias; no hay dumps de
+las otras tres. El cambio de hash se observa funcionando fuera de GUI, pero la
+congelación global sigue sin aceptación. [Análisis](HDD_HASHES_PREFS_CLOSE.md).
+No se ha recompilado ni generado otro ZIP por este análisis. Las entregas siguientes
+quedan como evidencia y recuperación, no como prueba de resolución del HDD.
+
 ## Entrega vigente: Hashes y captura en NVMe
 
 `evidence/eMule-Prueba-HDD-Hashes-34f477c.zip`: **54429985 bytes**, SHA-256

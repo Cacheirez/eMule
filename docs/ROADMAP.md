@@ -6,20 +6,27 @@
 su relevo; nunca dumps, capturas ni datos de descargas. La autorización expresa
 resuelve el rechazo anterior de auto-review. Se conservan originales y logs en local.
 
-**F2-PART-HASH — COMPLETADO TÉCNICO, HDD PENDIENTE:** lectura y cálculo de
-partes fuera de GUI, conservando MD4/AICH/ICH, errores, disponibilidad,
-recuperación, metadatos y cierre. Cliente `34f477c` CI 49402193027 PASS;
-observador `435ebab` local y CI 49405238994 PASS. Paquete completo Hashes
-con fuentes y lanzador preparado; identidad/CRC/GPL comprobados.
-[Entrega](BUILD_ARTIFACTS.md), [contrato/pruebas](ASYNC_PART_HASH_CANDIDATE.md).
-No se ha ejecutado eMule localmente ni escrito en K:.
+**F2-PART-HASH-HDD — ENSAYO Y ANÁLISIS COMPLETADOS EL 15-12-2026, HDD NO ACEPTADO:**
+cliente `34f477c` correcto; 43 min 28 s, 5.089 sondeos/76 sin respuesta, cuatro
+episodios y dos dumps del primero. Ambos GUI en NtClose al cerrar
+preferences.dat.tmp desde CPreferences::Save/OnDestroy. Otras tres pausas sin pila.
+Lectura/hash de 6,544 s observada en trabajador, fuera de GUI. IOCP pico32;
+80,5 MiB y guarda de recepción pausada, sin errores registrados en campos revisados.
+[Informe y límites](HDD_HASHES_PREFS_CLOSE.md). Sin cambios del cliente ni nuevo build.
 
-**SIGUIENTE TAREA ÚNICA — F2-PART-HASH-HDD, PRUEBA DE MIGUEL:** probar el paquete
-completo en una carpeta nueva `K:\eMule-Prueba-Hashes`, con descargas nuevas y
-captura automática en C:. Comunicar sesión y pausas/recuperación/cero de velocidad.
-No se afirma resuelto el bloqueo ni el escalado. El análisis posterior de la sesión
-está dentro de la investigación autorizada; otra corrección dependerá de evidencia.
-PR #1 permanece en borrador, sin fusionar. No repetir pruebas técnicas ya válidas.
+**SIGUIENTE TAREA ÚNICA — F2-PREFS-SNAPSHOT, RECOMENDACIÓN TÉCNICA:** delimitar e
+instrumentar la persistencia de preferencias/estadísticas y preparar snapshots
+inmutables con guardado fuera de GUI, conservando formato, identidad, orden,
+reemplazo, errores y cierre. Evitar lanzar thePrefs.Save directamente en un hilo.
+Reservar la segunda captura para otro episodio con las mismas cuotas en el próximo
+candidato. No pedir repetir ahora Hashes; no atribuir a Preferencias las tres
+pausas sin dump. La corrección aún no está implementada; separar diseño, pruebas
+técnicas y posterior ensayo HDD. No cambiar DPI ni quitar contrapresión por este síntoma.
+
+**F2-PART-HASH — COMPLETADO TÉCNICO, CONGELACIÓN GLOBAL AÚN PRESENTE:**
+lectura/cálculo fuera de GUI, MD4/AICH/ICH y cierre conservados. Cliente `34f477c`
+CI49402193027 PASS; helper `435ebab` local/CI49405238994 PASS. Paquete conservado
+como versión probada, sin dar aceptación global. PR #1 en borrador, sin fusionar.
 
 **F2-STALL-RESULT — ANÁLISIS COMPLETADO, HDD NO ACEPTADO:** prueba real de Miguel
 con observador actualizado, 14-12-2026 17:11–17:27 Madrid: 1.810 sondeos, 115 fallidos,
