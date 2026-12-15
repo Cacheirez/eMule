@@ -217,7 +217,7 @@ unsigned __stdcall monitor(void*param){
         uint64_t sessionStart=::GetTickCount64();
         while(!c.targetWindow&&alive(c.target)&&::WaitForSingleObject(c.stop,100)==WAIT_TIMEOUT){::EnumWindows(findWindow,reinterpret_cast<LPARAM>(&c));if(::GetTickCount64()-sessionStart>180000){c.reason="startup_no_window";break;}}
         if(c.targetWindow){Handle probe(reinterpret_cast<HANDLE>(::_beginthreadex(nullptr,0,probeThread,&c,0,nullptr)));require(probe.h!=nullptr,"Start independent GUI probe");
-            bool armed=false,outstanding=false;unsigned good=0;uint64_t lastCapture=0,probeBegan=0,missingSince=0;JoiningThread capture;
+            bool armed=false,outstanding=false,capturedEpisode=false;unsigned good=0;uint64_t probeBegan=0,missingSince=0;JoiningThread capture;
             history(h,c,"window_selected",0,ProbeResult{});
             while(alive(c.target)&&::WaitForSingleObject(c.stop,0)==WAIT_TIMEOUT){
                 if(::GetTickCount64()-sessionStart>=8ULL*60*60*1000){c.reason="session_time_limit";break;}
@@ -235,9 +235,9 @@ unsigned __stdcall monitor(void*param){
                 if(complete){r=c.probe;outstanding=false;}else{r.start=probeBegan;r.end=tick();r.error=ERROR_TIMEOUT;}
                 double ms=static_cast<double>(r.end-r.start)*1000/static_cast<double>(c.frequency);++c.samples;
                 if(complete&&!r.replied&&r.error==ERROR_INVALID_WINDOW_HANDLE){history(h,c,"window_lost",ms,r);c.targetWindow=nullptr;armed=false;good=0;missingSince=::GetTickCount64();continue;}
-                if(r.replied){if(++good>=3&&!armed){armed=true;history(h,c,"armed",ms,r);}history(h,c,armed?"sample":"startup_sample",ms,r);}
+                if(r.replied){++good;if(good>=3&&capturedEpisode){capturedEpisode=false;history(h,c,"pause_rearmed",ms,r);}if(good>=3&&!armed){armed=true;history(h,c,"armed",ms,r);}history(h,c,armed?"sample":"startup_sample",ms,r);}
                 else {good=0;if(armed)++c.timeouts;else ++c.startupTimeouts;history(h,c,armed?(complete?"no_response":"probe_api_wait"):"startup_wait",ms,r);}
-                if(armed&&!r.replied&&::GetTickCount64()-lastCapture>1500){if(!c.dumpBusy&&c.attempts<2&&!c.abandoned){if(capture.joinable())capture.join();c.dumpBusy=true;capture=std::thread([&c,&h](){try{runDump(c,h);}catch(const std::exception&){++c.failures;c.abandoned=true;}c.dumpBusy=false;});}lastCapture=::GetTickCount64();}
+                if(armed&&!r.replied&&!capturedEpisode&&!c.dumpBusy&&c.attempts<2&&!c.abandoned){capturedEpisode=true;if(capture.joinable())capture.join();c.dumpBusy=true;capture=std::thread([&c,&h](){try{runDump(c,h);}catch(const std::exception&){++c.failures;c.abandoned=true;}c.dumpBusy=false;});}
                 postStatus(c);if(::WaitForSingleObject(c.stop,500)==WAIT_OBJECT_0)break;
             }
             ::SetEvent(c.stop);::SetEvent(c.probeWake);::WaitForSingleObject(probe.h,1500);if(capture.joinable())capture.join();
@@ -272,6 +272,7 @@ LRESULT CALLBACK fixtureProc(HWND w,UINT m,WPARAM wp,LPARAM lp){
         if(wp==2)::DestroyWindow(w);
         if(wp==3){replacing=true;::DestroyWindow(w);HWND next=fixtureWindow();::SetTimer(next,1,2200,nullptr);::SetTimer(next,2,9000,nullptr);replacing=false;}
         if(wp==4)::DestroyWindow(w);
+        if(wp==5){::KillTimer(w,5);::Sleep(4000);}
         return 0;
     }
     if(m==WM_CLOSE){if(fixtureCase==L"closing")::Sleep(2500);::DestroyWindow(w);return 0;}
@@ -296,9 +297,10 @@ int fixture(const std::wstring&scenario,const std::wstring&folder){
     }
     Handle worker(reinterpret_cast<HANDLE>(::_beginthreadex(nullptr,0,flood,nullptr,0,nullptr)));require(worker.h!=nullptr,"Fixture event flood");
     if(scenario==L"startup")::Sleep(2700);
-    if(scenario==L"hang"||scenario==L"quota"||scenario==L"timeout"||scenario==L"fallback"||scenario==L"repeated"||scenario==L"decoy")::SetTimer(w,1,scenario==L"decoy"?4000:2200,nullptr);
+    if(scenario==L"episodes"||scenario==L"hang"||scenario==L"quota"||scenario==L"timeout"||scenario==L"fallback"||scenario==L"repeated"||scenario==L"decoy")::SetTimer(w,1,scenario==L"decoy"?4000:2200,nullptr);
     if(scenario==L"replacement")::SetTimer(w,3,3000,nullptr);
-    ::SetTimer(w,2,scenario==L"repeated"?30000:scenario==L"decoy"?11000:9000,nullptr);MSG msg;while(::GetMessageW(&msg,nullptr,0,0)>0){::TranslateMessage(&msg);::DispatchMessageW(&msg);}
+    if(scenario==L"episodes")::SetTimer(w,5,10000,nullptr);
+    ::SetTimer(w,2,scenario==L"repeated"?30000:scenario==L"episodes"?20000:scenario==L"decoy"?11000:9000,nullptr);MSG msg;while(::GetMessageW(&msg,nullptr,0,0)>0){::TranslateMessage(&msg);::DispatchMessageW(&msg);}
     ::InterlockedExchange(&fixtureStop,1);::WaitForSingleObject(worker.h,2000);
     smallFile(folder+L"\\fixture-result.json","{\"pid\":"+std::to_string(::GetCurrentProcessId())+",\"events\":"+std::to_string(fixtureCount)+",\"graceful\":true}");return 0;
 }

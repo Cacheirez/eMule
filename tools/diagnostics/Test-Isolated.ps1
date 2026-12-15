@@ -296,6 +296,54 @@ EnableUPnP=0
                 @{status='PASS';exitCode=$process.ExitCode;productionWorker=$true;md4KnownVector=$true;aichKnownRoots=$true;aichRightPart=$true;md4AichDisagreement=$true;generation=$true;partialAichRecovery=$true;ich=$true;missingHashset=$true;completionFence=$true;negativeHashUnavailable=$true;networkBlocked=$true} | ConvertTo-Json | Set-Content "$out/part-hash-result.json"
                 Write-Output 'PASS part-hash: worker real, MD4/AICH conocidos, discrepancia, generacion y recuperacion parcial AICH'
             } finally { Remove-Item Env:EMULE_PART_HASH_SELFTEST -ErrorAction SilentlyContinue }
+            $preferenceRoot = Join-Path $out 'preferences-production'
+            New-Item -ItemType Directory -Path $preferenceRoot | Out-Null
+            $env:EMULE_PREFS_SELFTEST = $preferenceRoot
+            try {
+                $process = Start-Process -FilePath $exe -WorkingDirectory $dir -WindowStyle Hidden -PassThru
+                if (-not $process.WaitForExit(45000)) { throw 'Timeout del selftest de preferencias.' }
+                $process.Refresh()
+                if ($process.ExitCode -ne 0) { throw "Selftest preferencias devolvio $($process.ExitCode)." }
+            } finally { Remove-Item Env:EMULE_PREFS_SELFTEST -ErrorAction SilentlyContinue }
+            # Owned fixture only: a truncated identity and missing primary INIs must
+            # recover from complete backups without generating a new user identity.
+            $prefDat = Join-Path $dir 'config/preferences.dat'
+            $prefIni = Join-Path $dir 'config/preferences.ini'
+            $statIni = Join-Path $dir 'config/statistics.ini'
+            $identityBefore = [IO.File]::ReadAllBytes($prefDat)
+            if ($identityBefore.Length -ne 61) { throw 'Formato preferences.dat inesperado.' }
+            Copy-Item -LiteralPath $prefDat -Destination ($prefDat+'.bak') -Force
+            [IO.File]::WriteAllBytes($prefDat,[byte[]]@(0))
+            foreach ($primary in @($prefIni,$statIni)) {
+                if (-not ([IO.Path]::GetFullPath($primary)).StartsWith($dir+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Fuera del fixture aislado.' }
+                Copy-Item -LiteralPath $primary -Destination ($primary+'.bak') -Force
+                Remove-Item -LiteralPath $primary
+            }
+            $process = Start-Process -FilePath $exe -WorkingDirectory $dir -WindowStyle Hidden -PassThru
+            $deadline = [DateTime]::UtcNow.AddSeconds(25)
+            do {
+                Start-Sleep -Milliseconds 100; $process.Refresh()
+                if ($process.HasExited) { throw 'El candidato termino durante recuperacion de preferencias.' }
+                $recoveryWindow = [SmokeWindow]::FindDialog($process.Id)
+                $reply = [UIntPtr]::Zero
+                $ok = $recoveryWindow -ne [IntPtr]::Zero -and [SmokeWindow]::SendMessageTimeout($recoveryWindow,0,[UIntPtr]::Zero,[IntPtr]::Zero,3,500,[ref]$reply) -ne [IntPtr]::Zero
+            } until ($ok -or [DateTime]::UtcNow -gt $deadline)
+            if (-not $ok) { throw 'No respondio al recuperar preferencias.' }
+            for ($probe=0;$probe -lt 6;$probe++) {
+                $reply=[UIntPtr]::Zero
+                if ([SmokeWindow]::SendMessageTimeout($recoveryWindow,0,[UIntPtr]::Zero,[IntPtr]::Zero,3,500,[ref]$reply) -eq [IntPtr]::Zero) { throw 'GUI no responde tras recuperar preferencias.' }
+                Start-Sleep -Milliseconds 100
+            }
+            [void][SmokeWindow]::PostMessage($recoveryWindow,0x10,[UIntPtr]::Zero,[IntPtr]::Zero)
+            if (-not $process.WaitForExit(20000)) { throw 'El cierre no dreno preferencias recuperadas.' }
+            $process.Refresh()
+            if ($process.ExitCode -ne 0) { throw 'Error al cerrar tras recuperar preferencias.' }
+            $identityAfter = [IO.File]::ReadAllBytes($prefDat)
+            if ($identityAfter.Length -ne 61 -or [BitConverter]::ToString($identityAfter,0,17) -ne [BitConverter]::ToString($identityBefore,0,17)) { throw 'Identidad modificada durante recuperacion.' }
+            if (-not (Select-String -LiteralPath $prefIni -Pattern '^Nick=prefs-snapshot-fixture$' -Quiet)) { throw 'El INI no se recupero desde backup.' }
+            if (-not (Select-String -LiteralPath $statIni -Pattern '^TotalDownloadedBytes=424242$' -Quiet)) { throw 'Las estadisticas no se recuperaron desde backup.' }
+            @{status='PASS';exitCode=0;productionSnapshots=$true;guiPumpDuringBlockedClose=$true;coalescing=$true;unknownUtf8Key=$true;errorRetry=$true;identity=$true;statsRestore=$true;backupRecovery=$true;responsiveSamples=6;safeClose=$true;networkBlocked=$true} | ConvertTo-Json | Set-Content "$out/preferences-result.json"
+            Write-Output 'PASS preferences: snapshots reales, GUI durante cierre bloqueado, coalescing, error/reintento, restauracion y recuperacion de backups'
         }
         if ($VerifyPortableCandidate -and $variant -eq 'candidate') {
             if ((Get-FileHash "$poison/preferences.ini").Hash -ne $poisonHash -or

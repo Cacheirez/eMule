@@ -10,7 +10,8 @@ enum Kind {
     FreeSpace, ResizeFile, HashPart, HashRead, SaveMetadata, CommitMetadata,
     ReplaceMetadata, BackupMetadata, QueueLock, WriteSubmit, WriteComplete,
     BufferState, DrawItem, UpdateItem, QueueState, Shutdown, WriteQueueAge,
-    DownloadRate, GlobalBufferBytes, WriteInFlight, MetadataStage, ExtentValidation
+    DownloadRate, GlobalBufferBytes, WriteInFlight, MetadataStage, ExtentValidation,
+    PreferencesStage, PreferencesIO, PreferencesSnapshot
 };
 struct Event {
     ULONGLONG sequence, qpc, span, kind, phase, thread, object, value, depth, duration;

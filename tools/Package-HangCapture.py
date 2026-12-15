@@ -44,7 +44,7 @@ def main():
     assert identity['source_sha256'].lower() == sha(source), 'Build source differs from committed source'
     assert identity['exe_sha256'].lower() == sha(helper) and identity['pdb_sha256'].lower() == sha(symbols), 'Helper artifact identity'
     summary = json.loads((args.build / 'synthetic-summary.json').read_text(encoding='utf-8'))
-    assert summary['status'] == 'PASS' and len(summary['cases']) == 10
+    assert summary['status'] == 'PASS' and len(summary['cases']) == 11
     output = args.output.resolve()
     assert output.is_relative_to((ROOT / 'evidence').resolve()) and not output.exists()
     source_tar = output.with_suffix('.watcher-source.tar')
@@ -52,7 +52,7 @@ def main():
     subprocess.run(['git', 'archive', revision, '-o', str(source_tar), 'COPYING',
                     'tools/diagnostics/HangCapture.cpp', 'tools/diagnostics/Test-HangCapture.ps1',
                     'tools/diagnostics/verify_hang_capture.py', 'tools/Package-HangCapture.py',
-                    '.github/workflows/hang-capture.yml', 'docs/STALL_CAPTURE.md', 'docs/CAPTURE_WINDOW_RECOVERY.md', 'docs/ASYNC_PART_HASH_CANDIDATE.md', 'tools/Verify-Candidate.py'], cwd=ROOT, check=True)
+                    '.github/workflows/hang-capture.yml', 'docs/STALL_CAPTURE.md', 'docs/CAPTURE_WINDOW_RECOVERY.md', 'docs/ASYNC_PART_HASH_CANDIDATE.md', 'docs/ASYNC_PREFERENCES_CANDIDATE.md', 'tools/Verify-Candidate.py'], cwd=ROOT, check=True)
     base = args.base_package or ROOT / 'evidence/eMule-Prueba-HDD-Tamano-3024ad1.zip'
     base_sha = json.loads(args.base_report.read_text(encoding='utf-8-sig'))['sha256'] if args.base_report else BASE_SHA
     assert sha(base.read_bytes()) == base_sha
@@ -102,7 +102,8 @@ Se conserva el mismo cliente Tamano 3024ad1: esta entrega recoge evidencia,
 no declara corregida la congelacion ni el escalado. Temp, Incoming y configuracion
 de prueba quedan en esta carpeta de K:. No se importan tus descargas habituales.
 
-Maximo dos intentos por sesion; hasta 768 MiB por dump (alternativa reducida 64 MiB),
+Maximo dos intentos por sesion, uno por pausa; la siguiente se habilita tras tres respuestas GUI correctas.
+ hasta 768 MiB por dump (alternativa reducida 64 MiB),
 4 GiB entre sesiones y reserva de 2 GiB libres en C:. Historial GUI: dos CSV de
 4 MiB. Sesion hasta ocho horas. No borra automaticamente las capturas anteriores.
 Si no hay espacio/cuota, conserva los resultados y detiene nuevas capturas.
@@ -113,7 +114,7 @@ Fuentes y licencia GPL incluidas. Contrato y limites: evidencia-tecnica\STALL_CA
 '''
     if args.client_verification:
         readme = readme.replace('Se conserva el mismo cliente Tamano 3024ad1: esta entrega recoge evidencia,\nno declara corregida la congelacion ni el escalado.',
-            'Este candidato verifica las partes en segundo plano conservando MD4/AICH,\nICH, errores y cierre seguro. La prueba real determinara si mejora los bloqueos.')
+            'Este candidato guarda Preferencias y verifica partes en segundo plano,\nconservando MD4/AICH, ICH, recuperacion, errores y cierre seguro.')
     readme = readme.replace('eMule-Prueba-Captura', args.folder_name)
     entries['LEEME-PRIMERO.txt'] = readme.replace('\n', '\r\n').encode('ascii')
     contract = (ROOT / 'docs/STALL_CAPTURE.md').read_text(encoding='utf-8')
@@ -126,6 +127,7 @@ Fuentes y licencia GPL incluidas. Contrato y limites: evidencia-tecnica\STALL_CA
         contract = contract.replace('3024ad1', client_source[:7]).replace('(Tamaño)', '(Verificacion)')
     entries['evidencia-tecnica/STALL_CAPTURE.md'] = contract.encode('utf-8')
     entries['evidencia-tecnica/CAPTURE_WINDOW_RECOVERY.md'] = (ROOT / 'docs/CAPTURE_WINDOW_RECOVERY.md').read_bytes()
+    entries['evidencia-tecnica/ASYNC_PREFERENCES_CANDIDATE.md'] = (ROOT / 'docs/ASYNC_PREFERENCES_CANDIDATE.md').read_bytes()
     entries['evidencia-tecnica/ASYNC_PART_HASH_CANDIDATE.md'] = (ROOT / 'docs/ASYNC_PART_HASH_CANDIDATE.md').read_bytes()
     entries['evidencia-tecnica/hang-capture-synthetic.json'] = (args.build / 'synthetic-summary.json').read_bytes()
     tarname = 'hang-capture-' + revision[:7] + '.tar'

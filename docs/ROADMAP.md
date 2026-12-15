@@ -14,14 +14,17 @@ Lectura/hash de 6,544 s observada en trabajador, fuera de GUI. IOCP pico32;
 80,5 MiB y guarda de recepción pausada, sin errores registrados en campos revisados.
 [Informe y límites](HDD_HASHES_PREFS_CLOSE.md). Sin cambios del cliente ni nuevo build.
 
-**SIGUIENTE TAREA ÚNICA — F2-PREFS-SNAPSHOT, RECOMENDACIÓN TÉCNICA:** delimitar e
-instrumentar la persistencia de preferencias/estadísticas y preparar snapshots
-inmutables con guardado fuera de GUI, conservando formato, identidad, orden,
-reemplazo, errores y cierre. Evitar lanzar thePrefs.Save directamente en un hilo.
-Reservar la segunda captura para otro episodio con las mismas cuotas en el próximo
-candidato. No pedir repetir ahora Hashes; no atribuir a Preferencias las tres
-pausas sin dump. La corrección aún no está implementada; separar diseño, pruebas
-técnicas y posterior ensayo HDD. No cambiar DPI ni quitar contrapresión por este síntoma.
+**SIGUIENTE TAREA ÚNICA — F2-PREFS-SNAPSHOT, AUTORIZADO EL 15-12-2026, EN CURSO:**
+Miguel autoriza guardado de Preferencias fuera de GUI con recuperación, errores y
+cierre; capturas por episodios distintos, pruebas y ejecutable completo para K:.
+Implementación en validación: snapshots independientes de CIni/globals, un trabajo
+activo, pendientes acotados/coalescidos y backups/reemplazo fuera de GUI. Restaurar
+estadísticas y cerrar conservan barreras. Observador: un intento por episodio,
+segunda captura tras tres respuestas correctas, mismas cuotas.
+Native preferencias local PASS; falta build completo, ensayos de CIni/recuperación
+en runner aislado, once escenarios del observador y paquete verificado. No entregar
+hasta superar esos criterios; no arrancar eMule localmente ni escribir en K:.
+[Contrato y límites](ASYNC_PREFERENCES_CANDIDATE.md). No cambiar DPI ni contrapresión.
 
 **F2-PART-HASH — COMPLETADO TÉCNICO, CONGELACIÓN GLOBAL AÚN PRESENTE:**
 lectura/cálculo fuera de GUI, MD4/AICH/ICH y cierre conservados. Cliente `34f477c`

@@ -1,5 +1,13 @@
 # Evidencia local reproducible
 
+## Implementación Preferencias 15-12 — validación en curso
+
+`build/preferences-native01/` conserva el fallo inicial de compilación;
+`build/preferences-native02/` conserva build /W4 /WX y suite nativa PASS con archivos
+sintéticos. Aún no hay cliente completo validado ni nuevo paquete entregable.
+El hito autorizado continúa en docs/ROADMAP.md; contrato en
+`docs/ASYNC_PREFERENCES_CANDIDATE.md`. No se arranca eMule local ni se escribe en K:.
+
 ## Hashes real del 15-12: datos privados y análisis
 
 `hdd-hashes-20261215/`: copia de los nueve archivos y manifest SHA-256; dos dumps

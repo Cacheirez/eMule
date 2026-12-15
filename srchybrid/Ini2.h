@@ -24,6 +24,7 @@ void CMyClass::UpdateFromIni(bool bFromIni)
 }
 */
 #pragma once
+#include <vector>
 
 #define SER_GET(bGet,value) SerGet(bGet,value,#value)
 #define SER_ARR(bGet,value,n) SerGet(bGet,value,n,#value)
@@ -34,6 +35,8 @@ class CIni
 {
 	CArray<CStringA> m_lines;
 	bool m_bWrite = false;
+    bool m_deferred = false;
+    bool m_recovery = false;
 	//true: Filenames without path take the Modulepath
 	//false: Filenames without path take the CurrentDirectory
 	bool	m_bModulePath; //should be before string members for correct order of initialisation
@@ -46,6 +49,12 @@ public:
 	void SetWrite()										{ m_bWrite = true; };
 	bool Load();
 	bool Store();
+    void DeferStore(){m_deferred=true;}
+    bool IsDirty()const{return m_bWrite;}
+    void SnapshotAccepted(){m_bWrite=false;}
+    bool Snapshot(std::vector<BYTE>& bytes,size_t maximum)const;
+    CIni(LPCTSTR file,LPCTSTR section,bool load,bool recovery=false);
+    void CopyLines(const CIni& other){m_lines.Copy(other.m_lines);m_bWrite=true;}
 	INT_PTR FindSection(LPCTSTR section);
 	CStringA GetEmuleProfileA(LPCTSTR section, LPCTSTR key, LPCTSTR def);
 	CString GetEmuleProfile(LPCTSTR section, LPCTSTR key, LPCTSTR def);

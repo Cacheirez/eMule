@@ -37,7 +37,7 @@ def main(root):
     unit = load(root / 'unit/unit/unit-result.json')
     check(unit == {'rotation': True, 'quota': True}, 'Rotation and hard I/O quota')
     results = {}
-    for name in ('responsive', 'startup', 'hang', 'fallback', 'repeated', 'quota', 'timeout', 'closing', 'decoy', 'replacement'):
+    for name in ('responsive', 'startup', 'hang', 'fallback', 'repeated', 'quota', 'timeout', 'closing', 'decoy', 'replacement', 'episodes'):
         sessions = [p for p in (root / name).iterdir() if p.is_dir()]
         check(len(sessions) == 1, 'One fresh session per test')
         session = sessions[0]
@@ -68,7 +68,7 @@ def main(root):
             check('sample' in phases and 'capture_end' in phases, 'Recovery sampled')
             # Sampling runs independently while the separate dump writer is active.
             check(any(r['phase'] == 'no_response' for r in rows), 'Separate GUI timeout history')
-        if name in ('decoy', 'replacement'):
+        if name in ('decoy', 'replacement', 'episodes'):
             check(result['captures'] >= 1 and dumps, 'Capture after transient/replaced window')
             selected = [r for r in rows if r['phase'] == 'window_selected']
             if name == 'decoy':
@@ -78,7 +78,12 @@ def main(root):
         if name == 'fallback':
             check(result['captures'] >= 1 and dumps and all(p.name.endswith('-lite.dmp') and p.stat().st_size <= 2 * 1024**2 for p in dumps), 'Bounded lighter fallback dump')
         if name == 'repeated':
-            check(result['attempts'] == result['captures'] == len(dumps) == 2, 'Persistent pause reaches two captures and stops capturing')
+            check(result['attempts'] == result['captures'] == len(dumps) == 1, 'Persistent pause consumes only one capture')
+        if name == 'episodes':
+            check(result['attempts'] == result['captures'] == len(dumps) == 2, 'Two distinct pauses consume two captures')
+            begin = [i for i, r in enumerate(rows) if r['phase'] == 'capture_begin']
+            check(any(r['phase'] == 'pause_rearmed' for r in rows[begin[0]+1:begin[1]]), 'Recovery rearmed between captures')
+            check(sum(r['phase'] == 'sample' and r['responded'] == '1' for r in rows[begin[0]+1:begin[1]]) >= 3, 'Three responsive probes separate episodes')
         if name == 'quota':
             check(result['failures'] >= 1 and not dumps, 'Partial over-quota dumps removed')
         if name == 'timeout':
@@ -90,7 +95,7 @@ def main(root):
         results[name] = dict(result, fixture_events=fixture['events'], dump_details=details, history_rows=len(rows))
     summary = {'status': 'PASS', 'cases': results, 'rotation': True, 'hard_quota': True}
     (root / 'synthetic-summary.json').write_text(json.dumps(summary, indent=2) + '\n', encoding='utf-8')
-    print('PASS: 10 owned-process scenarios; history rotation, dump quota, identity, graceful close.')
+    print('PASS: 11 owned-process scenarios; history rotation, dump quota, identity, graceful close.')
 
 
 if __name__ == '__main__':

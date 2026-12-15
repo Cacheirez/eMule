@@ -24,6 +24,8 @@
 #include "ClientStateDefs.h"
 #include "OtherFunctions.h"
 #include "Ini2.h"
+#include "AsyncPreferences.h"
+#include <map>
 #include "DownloadQueue.h"
 #include "UploadQueue.h"
 #include "Statistics.h"
@@ -51,6 +53,101 @@ LPCTSTR const strDefaultToolbar = _T("0099010203040506070899091011");
 LPCTSTR const strPreferencesDat = _T("preferences.dat");
 LPCTSTR const strStatisticsIni = _T("statistics.ini");
 CPreferences thePrefs;
+
+namespace {
+#ifdef EMULE_PORTABLE_TEST_BUILD
+HANDLE preferenceTestEntered=nullptr,preferenceTestRelease=nullptr;
+volatile LONG preferenceTestFail=0;
+BOOL WINAPI PreferenceTestHook(AsyncPreferences::Stage stage,const AsyncPreferences::Request&){
+    if(stage==AsyncPreferences::CloseTemporary&&preferenceTestEntered){::SetEvent(preferenceTestEntered);::WaitForSingleObject(preferenceTestRelease,INFINITE);}
+    if(static_cast<LONG>(stage)==::InterlockedCompareExchange(&preferenceTestFail,0,0)){::SetLastError(ERROR_CRC);return FALSE;}return TRUE;
+}
+#endif
+struct PreferenceWriter {
+    struct Pending{std::shared_ptr<AsyncPreferences::Request> job;ULONGLONG order;bool failed;};
+    #ifdef EMULE_PORTABLE_TEST_BUILD
+    AsyncPreferences::Service service{PreferenceTestHook};
+#else
+    AsyncPreferences::Service service;
+#endif
+    const DWORD owner=::GetCurrentThreadId();
+    std::shared_ptr<AsyncPreferences::Request> active;
+    std::map<std::wstring,Pending> pending;
+    ULONGLONG sequence=0;
+    bool admissionFailed=false;
+};
+PreferenceWriter& PreferenceWrites(){static PreferenceWriter writer;return writer;}
+void PreferenceError(DWORD error,const std::wstring& path,unsigned stage){
+    LogError(LOG_STATUSBAR,_T("Failed to save preferences '%s' (stage %u): %s"),path.c_str(),stage,(LPCTSTR)GetErrorMessage(error,1));
+}
+void PollPreferenceWrites(){
+    auto& w=PreferenceWrites();
+    if(w.active&&w.active->Finished()){
+        auto done=w.active;w.active.reset();
+        if(done->Error()){
+            PreferenceError(done->Error(),done->path,done->CurrentStage());
+            // A newer immutable snapshot supersedes a failed older one, never vice versa.
+            if(w.pending.find(done->path)==w.pending.end()){
+                try{w.pending.emplace(done->path,PreferenceWriter::Pending{done,++w.sequence,true});}
+                catch(const std::bad_alloc&){w.active=done;w.admissionFailed=true;return;}
+            }
+        }
+    }
+    if(w.active)return;
+    auto next=w.pending.end();
+    for(auto it=w.pending.begin();it!=w.pending.end();++it)if(!it->second.failed&&(next==w.pending.end()||it->second.order<next->second.order))next=it;
+    if(next==w.pending.end())return;
+    DWORD error=0;
+    if(w.service.Submit(next->second.job,error)){w.active=next->second.job;w.pending.erase(next);}
+    else if(error!=ERROR_BUSY){next->second.failed=true;PreferenceError(error,next->first,0);}
+}
+bool QueuePreferenceBytes(const CString& path,std::vector<BYTE> bytes,bool identity=false,bool directory=false){
+    auto& w=PreferenceWrites();
+    try{
+        const std::wstring key(path);auto old=w.pending.find(key);
+        size_t used=w.active?w.active->bytes.size():0;
+        const bool activeOnly=w.active&&w.pending.find(w.active->path)==w.pending.end();
+        const size_t destinations=w.pending.size()+(activeOnly?1:0);
+        const bool known=old!=w.pending.end()||(w.active&&w.active->path==key);
+        for(const auto& item:w.pending)if(item.first!=key)used+=item.second.job->bytes.size();
+        DWORD error=0;
+        if(bytes.size()>AsyncPreferences::Service::MaxBytes)error=ERROR_FILE_TOO_LARGE;
+        else if((!known&&destinations>=8)||used+bytes.size()>32*1024*1024)error=ERROR_BUSY;
+        if(error){w.admissionFailed=true;PreferenceError(error,key,0);return false;}
+        auto job=std::make_shared<AsyncPreferences::Request>(key,std::move(bytes),identity,directory);
+        const PreferenceWriter::Pending value={job,++w.sequence,false};
+        if(old==w.pending.end())w.pending.emplace(key,value);else old->second=value;
+        PollPreferenceWrites();return true;
+    }catch(const std::bad_alloc&){w.admissionFailed=true;PreferenceError(ERROR_NOT_ENOUGH_MEMORY,std::wstring(path),0);return false;}
+}
+bool QueuePreferenceIni(CIni& ini){
+    if(!ini.IsDirty())return true;
+    try{
+        std::vector<BYTE> bytes;
+        if(!ini.Snapshot(bytes,AsyncPreferences::Service::MaxBytes)){PreferenceWrites().admissionFailed=true;PreferenceError(ERROR_FILE_TOO_LARGE,std::wstring(ini.GetFileName()),0);return false;}
+        if(!QueuePreferenceBytes(ini.GetFileName(),std::move(bytes)))return false;
+        ini.SnapshotAccepted();return true;
+    }catch(CException* ex){ex->Delete();PreferenceWrites().admissionFailed=true;PreferenceError(ERROR_NOT_ENOUGH_MEMORY,std::wstring(ini.GetFileName()),0);return false;}
+     catch(const std::bad_alloc&){PreferenceWrites().admissionFailed=true;PreferenceError(ERROR_NOT_ENOUGH_MEMORY,std::wstring(ini.GetFileName()),0);return false;}
+}
+}
+void CPreferences::PollSave(){if(::GetCurrentThreadId()==PreferenceWrites().owner)PollPreferenceWrites();}
+bool CPreferences::FlushSave(){
+    auto& w=PreferenceWrites();
+    if(::GetCurrentThreadId()!=w.owner)return false;
+    for(unsigned attempt=0;attempt<2;++attempt){
+        for(;;){PollPreferenceWrites();if(w.active){if(w.active->Finished()&&w.admissionFailed)return false;w.active->Wait();continue;}
+            bool ready=false;for(const auto& item:w.pending)if(!item.second.failed)ready=true;
+            if(!ready)break;}
+        if(w.pending.empty())break;
+        if(attempt==0){
+            // One explicit shutdown/recovery retry; no automatic disk retry loop on GUI.
+            try{for(auto& item:w.pending){auto old=item.second.job;item.second.job=std::make_shared<AsyncPreferences::Request>(old->path,old->bytes,old->identity,old->directory);item.second.failed=false;}}catch(const std::bad_alloc&){return false;}
+        }
+    }
+    return w.pending.empty()&&!w.admissionFailed;
+}
+
 
 CString CPreferences::m_astrDefaultDirs[13];
 CString	CPreferences::strNick;
@@ -439,6 +536,7 @@ CStringList CPreferences::shareddir_list;
 CStringList CPreferences::addresses_list;
 CString CPreferences::m_strFileCommentsFilePath;
 CIni	*CPreferences::prefsIni;
+CIni* CPreferences::statsIni;
 CIni	*CPreferences::skinsIni;
 Preferences_Ext_Struct *CPreferences::prefsExt;
 CArray<Category_Struct*> CPreferences::catArr;
@@ -492,6 +590,7 @@ CPreferences::~CPreferences()
 	delete prefsExt;
 	delete skinsIni;
 	delete prefsIni;
+    delete statsIni;
 }
 
 LPCTSTR CPreferences::GetConfigFile()
@@ -509,8 +608,12 @@ void CPreferences::MovePreferences(EDefaultDirectory eSrc, LPCTSTR const sFile, 
 
 void CPreferences::Init()
 {
+    (void)PreferenceWrites(); // establish GUI ownership before starting background work
 	//srand((unsigned)time(NULL)); // we need random numbers sometimes
-	prefsIni = new CIni(GetConfigFile(), _T("eMule"));
+	prefsIni = new CIni(GetConfigFile(),_T("eMule"),true,true);
+    prefsIni->DeferStore();
+    statsIni = new CIni(GetMuleDirectory(EMULE_CONFIGDIR)+strStatisticsIni,_T("Statistics"),true,true);
+    statsIni->DeferStore();
 	prefsExt = new Preferences_Ext_Struct{};
 
 	const CString &sConfDir(GetMuleDirectory(EMULE_CONFIGDIR));
@@ -540,17 +643,16 @@ void CPreferences::Init()
 
 	// load preferences.dat or set standard values
 	CString strFullPath(sConfDir + strPreferencesDat);
-	FILE *preffile = _tfsopen(strFullPath, _T("rb"), _SH_DENYWR);
-	if (preffile) {
-		if (fread(prefsExt, sizeof(Preferences_Ext_Struct), 1, preffile) != 1 || ferror(preffile))
-			SetStandardValues();
-		else {
-			md4cpy(userhash, prefsExt->userhash);
-			EmuleWindowPlacement = prefsExt->EmuleWindowPlacement; //deprecated, use .ini
-			smartidstate = 0;
-		}
-		fclose(preffile);
-	}
+    bool loadedExt=false;
+    for(unsigned attempt=0;attempt<2&&!loadedExt;++attempt){
+        FILE* file=_tfsopen(strFullPath+(attempt?_T(".bak"):_T("")),_T("rb"),_SH_DENYWR);
+        if(file){Preferences_Ext_Struct value={};
+            loadedExt=fread(&value,sizeof value,1,file)==1&&!ferror(file);
+            fclose(file);if(loadedExt)*prefsExt=value;
+        }
+    }
+    if(loadedExt){md4cpy(userhash,prefsExt->userhash);EmuleWindowPlacement=prefsExt->EmuleWindowPlacement;smartidstate=0;}
+    else SetStandardValues();
 
 	CreateUserHash();
 	LoadPreferences();
@@ -642,6 +744,8 @@ void CPreferences::Init()
 
 void CPreferences::Uninit()
 {
+    FlushSave();
+    PreferenceWrites().service.Stop();
 	for (INT_PTR i = catArr.GetCount(); --i >= 0;) {
 		delete catArr[i];
 		catArr.RemoveAt(i);
@@ -717,8 +821,9 @@ uint64 CPreferences::GetMaxDownloadInBytesPerSec(bool bDynamic)
 }
 
 // -khaos--+++> A whole bunch of methods! Keep going until you reach the end tag.
-void CPreferences::SaveStats(int bBackUp)
+bool CPreferences::SaveStats(int bBackUp)
 {
+    if(::GetCurrentThreadId()!=PreferenceWrites().owner)return false;
 	// This function saves all of the new statistics in my addon.  It is also used to
 	// save backups for the Reset Stats function, and the Restore Stats function (Which is actually LoadStats)
 	// bBackUp = 0: DEFAULT; save to statistics.ini
@@ -732,9 +837,12 @@ void CPreferences::SaveStats(int bBackUp)
 		p = _T("statbkuptmp.ini");
 	else
 		p = strStatisticsIni;
-	const CString &strStatPath(GetMuleDirectory(EMULE_CONFIGDIR) + p);
+	const CString &strStatPath(GetMuleDirectory(EMULE_CONFIGDIR,false) + p);
 
-	CIni ini(strStatPath, _T("Statistics"));
+	if(bBackUp&&!FlushSave())return false; // manual reset/restore is an explicit persistence barrier
+    CIni backup(strStatPath,_T("Statistics"),false);backup.DeferStore();
+    if(bBackUp)backup.CopyLines(*statsIni);
+    CIni& ini=bBackUp?backup:*statsIni;
 
 	// Save cumulative statistics to statistics.ini, going in the order they appear in CStatisticsDlg::ShowStatistics.
 	// We do NOT SET the values in prefs struct here.
@@ -917,6 +1025,9 @@ void CPreferences::SaveStats(int bBackUp)
 	ini.WriteUInt64(_T("SharedLargestAvgFileSize"), cumSharedLargestAvgFileSize);
 	ini.WriteInt(_T("statsDateTimeLastReset"), (int)stat_datetimeLastReset);
 
+	const bool accepted=QueuePreferenceIni(ini);
+    return accepted&&(!bBackUp||FlushSave());
+
 	// If we are saving a back-up or a temporary back-up, return now.
 	//if (bBackUp != 0)
 	//	return;
@@ -962,14 +1073,16 @@ void CPreferences::SetRecordStructMembers()
 
 void CPreferences::SaveCompletedDownloadsStat()
 {
+    if(::GetCurrentThreadId()!=PreferenceWrites().owner){PreferenceError(ERROR_INVALID_THREAD_ID,L"statistics",0);return;}
 	// This function saves the values for the completed
 	// download members to INI.  It is called from
 	// CPartfile::PerformFileComplete...   - Khaos
 
-	CIni ini(GetMuleDirectory(EMULE_CONFIGDIR) + strStatisticsIni, _T("Statistics"));
+	CIni& ini=*statsIni;
 
 	ini.WriteInt(_T("DownCompletedFiles"), GetDownCompletedFiles());
 	ini.WriteInt(_T("DownSessionCompletedFiles"), GetDownSessionCompletedFiles());
+    QueuePreferenceIni(ini);
 }
 
 void CPreferences::Add2SessionTransferData(UINT uClientID, UINT uClientPort, BOOL bFromPF
@@ -1084,7 +1197,7 @@ void CPreferences::Add2SessionTransferData(UINT uClientID, UINT uClientPort, BOO
 void CPreferences::ResetCumulativeStatistics()
 {
 	// Save a backup so that we can undo this action
-	SaveStats(1);
+	if(!SaveStats(1))return;
 
 	// SET ALL CUMULATIVE STAT VALUES TO 0  :'-(
 	totalDownloadedBytes = 0;
@@ -1177,6 +1290,7 @@ void CPreferences::ResetCumulativeStatistics()
 // Last Modified: 2-22-03 by Khaos
 bool CPreferences::LoadStats(int loadBackUp)
 {
+    if(loadBackUp&&!FlushSave())return false;
 	// loadBackUp is 0 by default
 	// loadBackUp = 0: Load the stats normally like we used to do in LoadPreferences
 	// loadBackUp = 1: Load the stats from statbkup.ini and create a backup of the current stats.  Also, do not initialize session variables.
@@ -1189,19 +1303,19 @@ bool CPreferences::LoadStats(int loadBackUp)
 		sINI += _T("statbkup.ini");
 		if (!findBackUp.FindFile(sINI))
 			return false;
-		SaveStats(2); // Save our temp backup of current values to statbkuptmp.ini, we will be renaming it at the end of this function.
+		if(!SaveStats(2))return false; // Save our temp backup of current values to statbkuptmp.ini, we will be renaming it at the end of this function.
 		break;
 	case 0:
 	default:
 		// for transition...
-		if (::PathFileExists(sINI + strStatisticsIni))
+		if (::PathFileExists(sINI + strStatisticsIni)||::PathFileExists(sINI + strStatisticsIni+_T(".bak")))
 			sINI += strStatisticsIni;
 		else
 			sINI += PREFINIFILE;
 	}
 
 	BOOL fileex = ::PathFileExists(sINI);
-	CIni ini(sINI, _T("Statistics"));
+	CIni ini(sINI,_T("Statistics"),true,loadBackUp==0);
 
 	totalDownloadedBytes = ini.GetUInt64(_T("TotalDownloadedBytes"));
 	totalUploadedBytes = ini.GetUInt64(_T("TotalUploadedBytes"));
@@ -1428,59 +1542,82 @@ void CPreferences::SetSkinProfile(LPCTSTR pszProfile)
 
 bool CPreferences::Save()
 {
-	static LPCTSTR const stmp = _T(".tmp");
-	const CString &sConfDir(GetMuleDirectory(EMULE_CONFIGDIR));
-	const CString &strPrefPath(sConfDir + strPreferencesDat);
-
-	FILE *preffile = _tfsopen(strPrefPath, _T("rb"), _SH_DENYWR);
-	bool error = !preffile;
-	if (!error) {
-		Preferences_Ext_Struct tmp;
-		if (fread(&tmp, sizeof(Preferences_Ext_Struct), 1, preffile) == 1)
-			error = (tmp.version != prefsExt->version || !md4equ(tmp.userhash, userhash));
-		fclose(preffile);
-	}
-	if (error) {
-		preffile = _tfsopen(strPrefPath + stmp, _T("wb"), _SH_DENYWR); //keep contents
-		if (preffile) {
-			prefsExt->version = PREFFILE_VERSION;
-			md4cpy(prefsExt->userhash, userhash);
-			prefsExt->EmuleWindowPlacement = EmuleWindowPlacement; //deprecated; use .ini
-			error = (fwrite(prefsExt, sizeof(Preferences_Ext_Struct), 1, preffile) != 1);
-			error |= (fclose(preffile) != 0);
-			if (!error)
-				error = !::MoveFileEx(strPrefPath + stmp, strPrefPath, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
-		}
-	}
-	SavePreferences();
-	SaveStats();
-
-	const CString &strSharesPath(sConfDir + SHAREDDIRS);
-	CStdioFile file;
-	if (file.Open(strSharesPath + stmp, CFile::modeCreate | CFile::modeWrite | CFile::shareDenyWrite | CFile::typeBinary)) {
-		try {
-			// write UTF-16LE byte order mark
-			static const WORD wBOM = u'\xFEFF';
-			file.Write(&wBOM, sizeof wBOM);
-			for (POSITION pos = shareddir_list.GetHeadPosition(); pos != NULL;) {
-				file.WriteString(shareddir_list.GetNext(pos));
-				file.Write(_T("\r\n"), 2 * sizeof(TCHAR));
-			}
-			file.Close();
-			error |= (::MoveFileEx(strSharesPath + stmp, strSharesPath, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) == 0);
-		} catch (CFileException *ex) {
-			if (thePrefs.GetVerbose())
-				AddDebugLogLine(true, _T("Failed to save %s%s"), (LPCTSTR)strSharesPath, (LPCTSTR)CExceptionStrDash(*ex));
-			ex->Delete();
-			error = true;
-		}
-	} else
-		error = true;
-
-	::CreateDirectory(GetMuleDirectory(EMULE_INCOMINGDIR), 0);
-	::CreateDirectory(GetTempDir(), 0);
-	return error;
+    if(::GetCurrentThreadId()!=PreferenceWrites().owner){PreferenceError(ERROR_INVALID_THREAD_ID,L"snapshot",0);return true;}
+    DownloadIoDiagnostics::Scope diagnostic(DownloadIoDiagnostics::PreferencesSnapshot);
+    PreferenceWrites().admissionFailed=false;
+    try{
+        const CString directory(GetMuleDirectory(EMULE_CONFIGDIR,false));
+        QueuePreferenceBytes(directory,{},false,true);
+        Preferences_Ext_Struct snapshot=*prefsExt;
+        snapshot.version=PREFFILE_VERSION;md4cpy(snapshot.userhash,userhash);
+        snapshot.EmuleWindowPlacement=EmuleWindowPlacement;
+        const BYTE* data=reinterpret_cast<const BYTE*>(&snapshot);
+        QueuePreferenceBytes(directory+strPreferencesDat,std::vector<BYTE>(data,data+sizeof snapshot),true);
+        SavePreferences();SaveStats();SaveCats();
+        std::vector<BYTE> shares;shares.push_back(0xff);shares.push_back(0xfe);
+        for(POSITION pos=shareddir_list.GetHeadPosition();pos;){
+            const CString& line=shareddir_list.GetNext(pos);
+            const BYTE* bytes=reinterpret_cast<const BYTE*>((LPCTSTR)line);
+            shares.insert(shares.end(),bytes,bytes+line.GetLength()*sizeof(TCHAR));
+            shares.push_back(13);shares.push_back(0);shares.push_back(10);shares.push_back(0);
+            if(shares.size()>AsyncPreferences::Service::MaxBytes)AfxThrowMemoryException();
+        }
+        QueuePreferenceBytes(directory+SHAREDDIRS,std::move(shares));
+        QueuePreferenceBytes(GetMuleDirectory(EMULE_INCOMINGDIR),{},false,true);
+        QueuePreferenceBytes(GetTempDir(),{},false,true);
+    }catch(CException* ex){ex->Delete();PreferenceWrites().admissionFailed=true;PreferenceError(ERROR_NOT_ENOUGH_MEMORY,L"snapshot",0);}
+     catch(const std::bad_alloc&){PreferenceWrites().admissionFailed=true;PreferenceError(ERROR_NOT_ENOUGH_MEMORY,L"snapshot",0);}
+    return PreferenceWrites().admissionFailed;
 }
+
+
+#ifdef EMULE_PORTABLE_TEST_BUILD
+DWORD CPreferences::TestPreferenceSnapshots(LPCWSTR folder){
+    try{
+        if(!FlushSave())return 1;
+        const CString path=CString(folder)+_T("\\snapshot.ini");
+        CIni ini(path,_T("Example"),false);ini.DeferStore();
+        ini.WriteStringUTF8(_T("Unknown"),L"\x00e1\x03a9");ini.WriteInt(_T("Generation"),1);
+        preferenceTestEntered=::CreateEvent(NULL,TRUE,FALSE,NULL);preferenceTestRelease=::CreateEvent(NULL,TRUE,FALSE,NULL);
+        if(!preferenceTestEntered||!preferenceTestRelease)return 2;
+        if(!QueuePreferenceIni(ini)||::WaitForSingleObject(preferenceTestEntered,5000)!=WAIT_OBJECT_0)return 3;
+        for(int i=2;i<=101;++i){ini.WriteInt(_T("Generation"),i);if(!QueuePreferenceIni(ini))return 4;}
+        auto& w=PreferenceWrites();if(w.pending.size()!=1||!w.active||w.active->Finished())return 5;
+        unsigned pumped=0;const DWORD began=::GetTickCount();
+        for(unsigned i=0;i<100;++i){
+            if(!::PostMessage(theApp.emuledlg->GetSafeHwnd(),WM_NULL,0,0))return 6;
+            MSG msg;while(::PeekMessage(&msg,NULL,0,0,PM_REMOVE)){if(msg.message==WM_NULL)++pumped;::DispatchMessage(&msg);}
+        }
+        if(pumped<100||::GetTickCount()-began>2000)return 7;
+        ::SetEvent(preferenceTestRelease);
+        if(!FlushSave())return 8;
+        ::CloseHandle(preferenceTestEntered);::CloseHandle(preferenceTestRelease);preferenceTestEntered=preferenceTestRelease=nullptr;
+        {CIni read(path,_T("Example"));CIni backup(path+_T(".bak"),_T("Example"));
+            if(read.GetInt(_T("Generation"))!=101||backup.GetInt(_T("Generation"))!=1||read.GetStringUTF8(_T("Unknown"))!=L"\x00e1\x03a9")return 9;
+        }
+        ::InterlockedExchange(&preferenceTestFail,AsyncPreferences::CloseTemporary);
+        ini.WriteInt(_T("Generation"),102);if(!QueuePreferenceIni(ini)||FlushSave())return 10;
+        {CIni read(path,_T("Example"));if(read.GetInt(_T("Generation"))!=101)return 11;}
+        ::InterlockedExchange(&preferenceTestFail,0);
+        ini.WriteInt(_T("Generation"),103);if(!QueuePreferenceIni(ini)||!FlushSave())return 12;
+        {CIni read(path,_T("Example"));if(read.GetInt(_T("Generation"))!=103)return 13;}
+        strNick=_T("prefs-snapshot-fixture");
+        if(Save()||!FlushSave())return 14;
+        {CIni read(GetConfigFile(),_T("eMule"));if(read.GetString(_T("Nick"))!=strNick)return 15;}
+        // Binary format and identity survive the worker unchanged.
+        FILE* file=_tfsopen(GetMuleDirectory(EMULE_CONFIGDIR,false)+strPreferencesDat,_T("rb"),_SH_DENYWR);
+        if(!file)return 16;Preferences_Ext_Struct binary={};const bool valid=fread(&binary,sizeof binary,1,file)==1;fclose(file);
+        if(!valid||binary.version!=PREFFILE_VERSION||!md4equ(binary.userhash,userhash))return 17;
+        theStats.sessionReceivedBytes=0;totalDownloadedBytes=424242;
+        if(!SaveStats(1))return 18;
+        totalDownloadedBytes=888888;if(!SaveStats()||!FlushSave())return 19;
+        if(!LoadStats(1)||totalDownloadedBytes!=424242)return 20;
+        if(!SaveStats()||!FlushSave())return 21;
+        {CIni read(GetMuleDirectory(EMULE_CONFIGDIR,false)+strStatisticsIni,_T("Statistics"));if(read.GetUInt64(_T("TotalDownloadedBytes"))!=424242)return 22;}
+        return 0;
+    }catch(CException* ex){ex->Delete();return 90;}catch(...){return 91;}
+}
+#endif
 
 void CPreferences::CreateUserHash()
 {
@@ -1833,7 +1970,7 @@ void CPreferences::SavePreferences()
 	ini.WriteBool(_T("CloseUPnPOnExit"), m_bCloseUPnPOnExit);
 	ini.WriteInt(_T("LastWorkingImplementation"), m_nLastWorkingImpl);
 
-	ini.Store();
+	QueuePreferenceIni(ini);
 }
 
 void CPreferences::ResetStatsColor(int index)
@@ -2448,10 +2585,11 @@ UINT CPreferences::GetDefaultMaxConperFive()
 
 void CPreferences::SaveCats()
 {
+    if(::GetCurrentThreadId()!=PreferenceWrites().owner){PreferenceError(ERROR_INVALID_THREAD_ID,L"categories",0);return;}
 	CString strCatIniFilePath;
-	strCatIniFilePath.Format(_T("%s") _T("Category.ini"), (LPCTSTR)GetMuleDirectory(EMULE_CONFIGDIR));
-	(void)_tremove(strCatIniFilePath);
-	CIni ini(strCatIniFilePath);
+	strCatIniFilePath.Format(_T("%s") _T("Category.ini"), (LPCTSTR)GetMuleDirectory(EMULE_CONFIGDIR,false));
+	CIni ini(strCatIniFilePath,_T("General"),false);
+    ini.DeferStore();
 	ini.WriteInt(_T("Count"), (int)catArr.GetCount() - 1, _T("General"));
 	for (INT_PTR i = 0; i < catArr.GetCount(); ++i) {
 		CString strSection;
@@ -2473,6 +2611,7 @@ void CPreferences::SaveCats()
 		ini.WriteBool(_T("downloadInAlphabeticalOrder"), cmap->downloadInAlphabeticalOrder != FALSE);
 		ini.WriteBool(_T("Care4All"), cmap->care4all);
 	}
+    QueuePreferenceIni(ini);
 }
 
 void CPreferences::LoadCats()

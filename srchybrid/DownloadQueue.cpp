@@ -366,6 +366,7 @@ bool CDownloadQueue::IsFileExisting(const uchar *fileid, bool bLogWarnings) cons
 void CDownloadQueue::Process()
 {
 	IoDiag::Scope diagScope(IoDiag::QueueProcess, this);
+    thePrefs.PollSave();
 	if (theApp.m_pPartFileWriteThread)
 		theApp.m_pPartFileWriteThread->ReportSyncErrors();
 	ProcessLocalRequests(); // send src requests to local server

@@ -15,6 +15,7 @@ static char THIS_FILE[] = __FILE__;
 bool CIni::Load()
 {
 	FILE *f = _tfopen(m_ininame, _T("r"));
+    if(!f&&m_recovery){f=_tfopen(m_ininame+_T(".bak"),_T("r"));if(f)m_bWrite=true;}
 	if (!f)
 		return false;
 
@@ -56,8 +57,32 @@ bool CIni::Load()
 	return true;
 }
 
+bool CIni::Snapshot(std::vector<BYTE>& bytes,size_t maximum)const
+{
+    bytes.clear();
+    for(INT_PTR i=0;i<m_lines.GetCount();++i){
+        const CStringA& line=m_lines[i];
+        for(int j=0;j<line.GetLength();++j){
+            if(bytes.size()+2>maximum)return false;
+            if(line[j]=='\n')bytes.push_back('\r');
+            bytes.push_back(static_cast<BYTE>(line[j]));
+        }
+        if(bytes.size()+2>maximum)return false;
+        bytes.push_back('\r');bytes.push_back('\n');
+    }
+    return true;
+}
+CIni::CIni(LPCTSTR file,LPCTSTR section,bool load,bool recovery)
+    :m_recovery(recovery),m_bModulePath(true),m_strFileName(file),m_strSection(section)
+{
+    AddModulePath(m_strFileName,m_bModulePath);SetIniName(m_strFileName);
+    if(load)Load();
+}
+
 bool CIni::Store()
 {
+    if(m_deferred)return !m_bWrite; // owner retains dirty state until snapshot admission
+
 	if (!m_bWrite)
 		return true;
 

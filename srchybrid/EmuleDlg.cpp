@@ -645,6 +645,9 @@ BOOL CemuleDlg::OnInitDialog()
     if(::GetEnvironmentVariableW(L"EMULE_PART_HASH_SELFTEST",testFolder,MAX_PATH)
         &&::GetEnvironmentVariableW(L"RUNNER_ENVIRONMENT",host,32)&&!wcscmp(host,L"github-hosted"))
         ::ExitProcess(CPartFile::TestPartHashWorker(testFolder));
+    if(::GetEnvironmentVariableW(L"EMULE_PREFS_SELFTEST",testFolder,MAX_PATH)
+        &&::GetEnvironmentVariableW(L"RUNNER_ENVIRONMENT",host,32)&&!wcscmp(host,L"github-hosted"))
+        ::ExitProcess(CPreferences::TestPreferenceSnapshots(testFolder));
 #endif
 	return TRUE;
 }
@@ -1723,6 +1726,7 @@ void CemuleDlg::OnClose()
 		theApp.m_pUPnPFinder->GetImplementation()->DeletePorts();
 
 	thePrefs.Save();
+    if(!thePrefs.FlushSave())AfxMessageBox(_T("Could not save all preferences. Previous files and recovery temporary files have been preserved. Check the log before removing this test folder."),MB_ICONERROR);
 	thePerfLog.Shutdown();
 
 	// explicitly delete all listview items which may hold ptrs to objects which will get deleted
