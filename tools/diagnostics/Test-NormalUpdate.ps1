@@ -14,14 +14,16 @@ $reg = 'HKCU:/Software/eMule'
 if (-not (Test-Path $reg)) { New-Item $reg -Force | Out-Null }
 $env:EMULE_IO_DIAG = '0'
 $results = @()
-foreach ($directoryMode in @(2,0,1)) {
+foreach ($directoryMode in @(2,0,1,3)) {
     $dir = Join-Path $out "mode-$directoryMode"
     $profileBase = if ($directoryMode -eq 0) { Join-Path $env:LOCALAPPDATA 'eMule' } elseif ($directoryMode -eq 1) { Join-Path $env:ProgramData 'eMule' } else { $dir }
     $config = Join-Path $profileBase 'config'
     # These are disposable runner profiles from the preceding smoke, if any.
     # Use a unique marker and fresh Temp/Incoming; never an external account.
     New-Item -ItemType Directory -Path $dir,"$dir/Temp","$dir/Incoming",$config -Force | Out-Null
-    Set-ItemProperty $reg -Name UsePublicUserDirectories -Value $directoryMode
+    $registryMode=if($directoryMode -eq 3){0}else{$directoryMode}
+    Set-ItemProperty $reg -Name UsePublicUserDirectories -Value $registryMode
+    if($directoryMode -eq 3){[IO.File]::WriteAllText("$dir/emule.portable",'')}
     $exe = Join-Path $dir 'emule.exe'
     Copy-Item "$root/evidence/build/normal/emule.exe" $exe
     foreach ($direction in @('Inbound','Outbound')) { New-NetFirewallRule -DisplayName "eMule normal $directoryMode $direction" -Direction $direction -Program $exe -Action Block -Enabled True -Profile Any | Out-Null }
@@ -64,8 +66,8 @@ foreach ($directoryMode in @(2,0,1)) {
         $after=[IO.File]::ReadAllText("$config/preferences.ini")
         foreach($key in @("Nick=NormalProfileSentinel$directoryMode",'MaxDownload=-1','MaxUpload=123','MaxConnections=333','UnknownNormal=preserve-this-value',"TempDir=$dir\Temp","IncomingDir=$dir\Incoming")){if(-not $after.Contains($key)){throw "Preference not preserved: $key"}}
         $afterDat=[IO.File]::ReadAllBytes("$config/preferences.dat");if($afterDat.Length -ne 61 -or [BitConverter]::ToString($afterDat,1,16) -ne [BitConverter]::ToString($identity)){throw 'User identity changed.'}
-        if((Get-FileHash "$config/preserve-sentinel.txt").Hash -ne $sentinel -or (Get-ItemPropertyValue $reg -Name UsePublicUserDirectories) -ne $directoryMode){throw 'Profile selection or unrelated config changed.'}
-        if($directoryMode -ne 2 -and (Test-Path "$dir/config/preferences.ini")){throw 'Portable mode forced unexpectedly.'}
+        if((Get-FileHash "$config/preserve-sentinel.txt").Hash -ne $sentinel -or (Get-ItemPropertyValue $reg -Name UsePublicUserDirectories) -ne $registryMode){throw 'Profile selection or unrelated config changed.'}
+        if($directoryMode -in @(0,1) -and (Test-Path "$dir/config/preferences.ini")){throw 'Portable mode forced unexpectedly.'}
         $part=@(Get-ChildItem "$dir/Temp" -Filter '*.part' -File);$met=@(Get-ChildItem "$dir/Temp" -Filter '*.part.met' -File)
         if($part.Count -ne 1 -or $part[0].Length -ne 0 -or $met.Count -ne 1){throw 'Download data changed unexpectedly.'}
         $bytes=[IO.File]::ReadAllBytes($met[0].FullName);if([BitConverter]::ToString($bytes,5,16).Replace('-','') -ne '852A956D761490D5119DBD557121DB18'){throw 'Metadata identity changed.'}

@@ -32,6 +32,10 @@ como prueba de selección de perfil normal.
 
 La variante normal omite EMULE_PORTABLE_TEST_BUILD y usa objetos/PDB separados.
 Respeta selección original de perfil (usuario, público o junto al ejecutable).
+Un marcador explícito emule.portable permite conservar el perfil local actual
+sin cambiar HKCU y sin hooks de pruebas. Se consulta una sola vez al inicio.
+La entrega de Miguel debe actualizar la carpeta actual, donde siguen sus diez
+descargas; no sustituirla silenciosamente por el perfil antiguo sin parciales.
 El paquete no contiene INI/DAT/MET del usuario ni configuración de pruebas,
 observador o lanzadores de diagnóstico. Actualizar con eMule cerrado, respaldo de
 archivos sustituidos y conservación de config/Temp/Incoming, identidad, créditos

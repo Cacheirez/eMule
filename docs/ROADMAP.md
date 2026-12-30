@@ -46,8 +46,10 @@ y datos pendientes; no usa la caché. Conversión conserva consulta en su trabaj
 Native nuevo PASS local /W4 /WX (10.000 lecturas GUI con cierre bloqueado, cola,
 renombrado/cancelación, error/reintento, Stop, sparse y presupuesto conservador).
 Pendiente CI integral y build normal sin portable-test, ensayo con perfiles
-sintéticos de tres ubicaciones, identidad/recarga de descarga y paquete verificado.
-No se arranca el cliente localmente ni se modifica el perfil real. Entrega habitual
+sintéticos de tres ubicaciones y portable explícito, identidad/recarga y paquete.
+Las diez descargas actuales están en el perfil local de Preferencias. Conservar
+esa carpeta mediante marcador emule.portable, sin alterar HKCU ni importar el
+perfil antiguo. No arrancar el cliente localmente ni modificar el perfil real. Entrega habitual
 pendiente de esos PASS; PR #1 continúa en borrador, sin fusionar.
 [Contrato y límites](ASYNC_DISK_USAGE.md). Primera revisión útil: CI y paquete.
 
