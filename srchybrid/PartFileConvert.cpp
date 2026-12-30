@@ -356,10 +356,18 @@ int CPartFileConvert::performConvertToeMule(const CString &folder)
 
 	UpdateGUI(100.0f, GetResString(IDS_IMP_ADDDWL));
 
+	// This converter owns the file until publication. Persist and consume its
+	// metadata here, before GUI polling can touch the same owner state. Hashing
+	// may legitimately skip serialization; still drain any accepted snapshots.
+	file->SavePartFile(false, true);
+	if (!file->WaitPartMetadata()) {
+		delete file; // preserve the converted files for recovery, do not report success
+		return CONV_FAILED;
+	}
+	const bool readyToShare = file->GetStatus(true) == PS_READY;
 	theApp.downloadqueue->AddDownload(file, thePrefs.AddNewFilesPaused());
-	file->SavePartFile();
 
-	if (file->GetStatus(true) == PS_READY)
+	if (readyToShare)
 		theApp.sharedfiles->SafeAddKFile(file); // part files are always shared files
 
 	if (pfconverting->removeSource) {

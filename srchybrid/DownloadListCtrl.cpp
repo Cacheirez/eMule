@@ -15,6 +15,8 @@
 //along with this program; if not, write to the Free Software
 //Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 #include "stdafx.h"
+#include "DownloadIoDiagnostics.h"
+namespace IoDiag = DownloadIoDiagnostics;
 #include "emule.h"
 #include "DownloadListCtrl.h"
 #include "updownclient.h"
@@ -361,6 +363,7 @@ bool CDownloadListCtrl::RemoveFile(const CPartFile *toremove)
 
 void CDownloadListCtrl::UpdateItem(void *toupdate)
 {
+	IoDiag::Scope diagScope(IoDiag::UpdateItem, toupdate);
 	if (theApp.IsClosing())
 		return;
 
@@ -668,6 +671,7 @@ void CDownloadListCtrl::DrawSourceItem(CDC &dc, int nColumn, LPCRECT lpRect, UIN
 
 void CDownloadListCtrl::DrawItem(LPDRAWITEMSTRUCT lpDrawItemStruct)
 {
+	IoDiag::Scope diagScope(IoDiag::DrawItem, this);
 	if (!lpDrawItemStruct->itemData || theApp.IsClosing())
 		return;
 

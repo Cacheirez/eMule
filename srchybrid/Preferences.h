@@ -146,6 +146,7 @@ class CPreferences
 	friend class Wizard;
 
 	static CIni		*prefsIni;
+    static CIni* statsIni;
 	static CIni		*skinsIni;
 	static LPCSTR	m_pszBindAddrA;
 	static LPCWSTR	m_pszBindAddrW;
@@ -685,6 +686,13 @@ public:
 	static bool		IsInstallationDirectory(const CString &rstrDir);
 
 	static bool		Save();
+    static void PollSave();
+    static bool FlushSave();
+    static UINT ReadProfileInt(LPCTSTR section,LPCTSTR key,int fallback=0);
+    static BOOL WriteProfileInt(LPCTSTR section,LPCTSTR key,int value);
+#ifdef EMULE_PORTABLE_TEST_BUILD
+    static DWORD TestPreferenceSnapshots(LPCWSTR folder);
+#endif
 	static void		SaveCats();
 
 	static bool		GetUseServerPriorities()			{ return m_bUseServerPriorities; }
@@ -727,7 +735,7 @@ public:
 	static void		SetFillGraphs(bool bFill)			{ m_bFillGraphs = bFill; }
 
 	// -khaos--+++> Many, many, many, many methods.
-	static void		SaveStats(int bBackUp = 0);
+	static bool		SaveStats(int bBackUp = 0);
 	static void		SetRecordStructMembers();
 	static void		SaveCompletedDownloadsStat();
 	static bool		LoadStats(int loadBackUp = 0);

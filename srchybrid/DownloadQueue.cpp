@@ -15,6 +15,9 @@
 //along with this program; if not, write to the Free Software
 //Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 #include "stdafx.h"
+#include "DownloadIoDiagnostics.h"
+#include "PartFileWriteThread.h"
+namespace IoDiag = DownloadIoDiagnostics;
 #include <io.h>
 #include "emule.h"
 #include "UpDownClient.h"
@@ -164,6 +167,10 @@ CDownloadQueue::~CDownloadQueue()
 {
 	while (!filelist.IsEmpty())
 		delete filelist.RemoveHead();
+	CPartFile::StopDiskUsageService();
+	CPartFile::StopPartHashService();
+	CPartFile::StopMetadataService();
+	CPartFile::StopFileExtentService();
 	m_srcwnd.DestroyWindow(); // just to avoid an MFC warning
 }
 
@@ -359,6 +366,10 @@ bool CDownloadQueue::IsFileExisting(const uchar *fileid, bool bLogWarnings) cons
 //This method is called every 100 ms
 void CDownloadQueue::Process()
 {
+	IoDiag::Scope diagScope(IoDiag::QueueProcess, this);
+    thePrefs.PollSave();
+	if (theApp.m_pPartFileWriteThread)
+		theApp.m_pPartFileWriteThread->ReportSyncErrors();
 	ProcessLocalRequests(); // send src requests to local server
 
 	uint32 factor;
@@ -392,6 +403,9 @@ void CDownloadQueue::Process()
 	//file list is already sorted by prio, therefore I removed all the extra loops.
 	for (POSITION pos = filelist.GetHeadPosition(); pos != NULL;) {
 		CPartFile *cur_file = filelist.GetNext(pos);
+		cur_file->PollPartHash();
+		cur_file->PollPartMetadata();
+		cur_file->PollFileExtent();
 
 		// maintain global download stats
 		theStats.m_fGlobalDone += (float)cur_file->GetCompletedSize();
@@ -408,6 +422,17 @@ void CDownloadQueue::Process()
 			cur_file->StopPausedFile(); //also drop sources for paused and stopped files
 	}
 
+	// Fair admission without changing the order of download/source processing.
+	const unsigned syncFileCount = static_cast<unsigned>(filelist.GetCount());
+	if (syncFileCount) {
+		POSITION syncPos = filelist.FindIndex(m_syncFileCursor % syncFileCount);
+		AsyncFileSync::ScheduleRound(syncFileCount, m_syncFileCursor, [&](unsigned) {
+			CPartFile *file = filelist.GetNext(syncPos);
+			if (!syncPos) syncPos = filelist.GetHeadPosition();
+			return file->QueuePeriodicSync();
+		});
+	}
+	IoDiag::Record(IoDiag::DownloadRate, 0, this, m_datarate);
 	average_dr_hist.AddTail(TransferredData{datarateX, curTick});
 	m_datarateMS += datarateX;
 
@@ -1737,7 +1762,7 @@ CString CDownloadQueue::GetOptimalTempDir(UINT nCat, EMFileSize nFileSize)
 		case PS_WAITINGFORHASH:
 		case PS_INSUFFICIENT:
 			{
-				sint64 llSpace = pCurFile->GetFileSize() - pCurFile->GetRealFileSize();
+				sint64 llSpace = pCurFile->GetNeededSpace();
 				if (llSpace > 0) {
 					const CString &sPath(pCurFile->GetTmpPath());
 					INT_PTR iDrive = GetPathDriveNumber(sPath);

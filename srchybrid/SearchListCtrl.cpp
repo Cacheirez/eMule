@@ -201,13 +201,13 @@ CSearchListCtrl::CSearchListCtrl()
 	, m_nResultsID()
 {
 	SetGeneralPurposeFind(true);
-	m_eFileSizeFormat = (EFileSizeFormat)theApp.GetProfileInt(_T("eMule"), _T("SearchResultsFileSizeFormat"), fsizeDefault);
+	m_eFileSizeFormat = (EFileSizeFormat)thePrefs.ReadProfileInt(_T("eMule"), _T("SearchResultsFileSizeFormat"), fsizeDefault);
 	SetSkinKey(_T("SearchResultsLv"));
 }
 
 void CSearchListCtrl::OnDestroy()
 {
-	theApp.WriteProfileInt(_T("eMule"), _T("SearchResultsFileSizeFormat"), m_eFileSizeFormat);
+	thePrefs.WriteProfileInt(_T("eMule"), _T("SearchResultsFileSizeFormat"), m_eFileSizeFormat);
 	__super::OnDestroy();
 }
 

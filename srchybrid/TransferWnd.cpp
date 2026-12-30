@@ -1197,6 +1197,7 @@ CString CTransferWnd::GetTabStatistic(int tab)
 	uint64 size = 0;
 	uint64 trsize = 0;
 	uint64 disksize = 0;
+	bool diskKnown = true;
 
 	for (POSITION pos = NULL; ;) {
 		CPartFile *pFile = theApp.downloadqueue->GetFileNext(pos);
@@ -1207,7 +1208,8 @@ CString CTransferWnd::GetTabStatistic(int tab)
 				speed += (float)pFile->GetDatarate() / 1024;
 				size += (uint64)pFile->GetFileSize();
 				trsize += (uint64)pFile->GetCompletedSize();
-				disksize += (uint64)pFile->GetRealFileSize();
+				uint64 diskBytes=0;
+				if(pFile->TryGetDiskUsage(diskBytes))disksize+=diskBytes;else diskKnown=false;
 				err += static_cast<int>(pFile->GetStatus() == PS_ERROR);
 				paus += static_cast<int>(pFile->GetStatus() == PS_PAUSED);
 			}
@@ -1241,7 +1243,7 @@ CString CTransferWnd::GetTabStatistic(int tab)
 		, (LPCTSTR)GetResString(IDS_PRIORITY), (LPCTSTR)GetResString(uid)
 		, (LPCTSTR)GetResString(IDS_DL_SPEED), speed, (LPCTSTR)GetResString(IDS_KBYTESPERSEC)
 		, (LPCTSTR)GetResString(IDS_DL_SIZE), (LPCTSTR)CastItoXBytes(trsize), (LPCTSTR)CastItoXBytes(size)
-		, (LPCTSTR)GetResString(IDS_ONDISK), (LPCTSTR)CastItoXBytes(disksize)
+		, (LPCTSTR)GetResString(IDS_ONDISK), diskKnown?(LPCTSTR)CastItoXBytes(disksize):_T("?")
 	);
 	return title;
 }

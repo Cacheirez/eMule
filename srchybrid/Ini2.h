@@ -24,6 +24,8 @@ void CMyClass::UpdateFromIni(bool bFromIni)
 }
 */
 #pragma once
+#include <vector>
+#include <afxmt.h>
 
 #define SER_GET(bGet,value) SerGet(bGet,value,#value)
 #define SER_ARR(bGet,value,n) SerGet(bGet,value,n,#value)
@@ -32,8 +34,14 @@ void CMyClass::UpdateFromIni(bool bFromIni)
 
 class CIni
 {
-	CArray<CStringA> m_lines;
+	mutable CCriticalSection m_lock;
+    CIni* m_shared = nullptr;
+    ULONGLONG m_revision = 0;
+    CArray<CStringA> m_lines;
 	bool m_bWrite = false;
+    bool m_deferred = false;
+    bool m_recovery = false;
+    bool m_useCache = true;
 	//true: Filenames without path take the Modulepath
 	//false: Filenames without path take the CurrentDirectory
 	bool	m_bModulePath; //should be before string members for correct order of initialisation
@@ -43,9 +51,17 @@ class CIni
 
 public:
 	void SetIniName(LPCTSTR fname)						{ m_ininame = fname; }
-	void SetWrite()										{ m_bWrite = true; };
+    void SetWrite();
 	bool Load();
 	bool Store();
+    void DeferStore(){m_deferred=true;}
+    bool IsShared()const{return m_shared!=nullptr;}
+    bool IsDirty()const;
+    void SnapshotAccepted(ULONGLONG captured);
+    bool Snapshot(std::vector<BYTE>& bytes,size_t maximum,ULONGLONG* revision=nullptr)const;
+    CIni(LPCTSTR file,LPCTSTR section,bool load,bool recovery=false,bool cache=true);
+    static void RegisterShared(CIni* preferences,CIni* statistics);
+    void CopyLines(const CIni& other);
 	INT_PTR FindSection(LPCTSTR section);
 	CStringA GetEmuleProfileA(LPCTSTR section, LPCTSTR key, LPCTSTR def);
 	CString GetEmuleProfile(LPCTSTR section, LPCTSTR key, LPCTSTR def);
