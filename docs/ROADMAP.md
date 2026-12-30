@@ -36,14 +36,20 @@ esperan trabajo; otro trabajador está cerrando la validación de extensión.
 Registrador desactivado: no hay historial para medir duración ni todos los episodios.
 No se demuestra un cambio real de DPI ni un fallo del disco/driver.
 
-**SIGUIENTE TAREA ÚNICA — CONSULTA DE ESPACIO EN DISCO FUERA DE GUI:**
-Corregir la consulta informativa sin sustituir el tamaño ocupado por el lógico ni
-usar un dato desconocido/obsoleto para decisiones de espacio o integridad. Revisar
-los demás llamadores de GetRealFileSize, probar el caso de cierre lento y conservar
-cancelación/errores/cierre. Preparación de versión habitual solicitada por Miguel:
-pendiente de esta corrección y validación. Necesita compilación sin modo portable
-de pruebas para respetar el perfil original; no importar configuración de ensayo.
-No se ha cambiado ni arrancado la instalación habitual ni sus descargas.
+**SIGUIENTE TAREA ÚNICA — F2-DISK-USAGE/NORMAL, AUTORIZADO POR MIGUEL, EN CURSO:**
+Sacar la consulta de espacio ocupado de GUI, revisar demás usos, pruebas técnicas
+y paquete completo sin observador que conserve perfil y descargas. Implementación:
+snapshots de solo lectura con un trabajador/32 solicitudes, caché informativa
+caducable y cancelable, desconocido como ?, nunca cero ficticio. Tooltip,
+Propiedades y categorías no consultan disco. Planificación usa extensión confirmada
+y datos pendientes; no usa la caché. Conversión conserva consulta en su trabajador.
+Native nuevo PASS local /W4 /WX (10.000 lecturas GUI con cierre bloqueado, cola,
+renombrado/cancelación, error/reintento, Stop, sparse y presupuesto conservador).
+Pendiente CI integral y build normal sin portable-test, ensayo con perfiles
+sintéticos de tres ubicaciones, identidad/recarga de descarga y paquete verificado.
+No se arranca el cliente localmente ni se modifica el perfil real. Entrega habitual
+pendiente de esos PASS; PR #1 continúa en borrador, sin fusionar.
+[Contrato y límites](ASYNC_DISK_USAGE.md). Primera revisión útil: CI y paquete.
 
 **F2-PART-HASH — COMPLETADO TÉCNICO, CONGELACIÓN GLOBAL AÚN PRESENTE:**
 lectura/cálculo fuera de GUI, MD4/AICH/ICH y cierre conservados. Cliente `34f477c`

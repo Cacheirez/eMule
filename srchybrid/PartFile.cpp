@@ -400,6 +400,7 @@ void CPartFile::PollPartHash(bool closing){
 
 CPartFile::~CPartFile()
 {
+	m_diskUsage.Cancel(); // worker owns only a path snapshot; no owner or handle to release here
 	if(m_metadataDeleting)DrainPartHash();
 	// Metadata jobs own snapshots, but must finish before this owner closes/deletes paths.
 	if (m_metadataDeleting) { m_metadataPending.reset(); m_metadataNeedsSave = false; }
@@ -1276,6 +1277,17 @@ EPartFileLoadResult CPartFile::LoadPartFile(LPCTSTR in_directory, LPCTSTR in_fil
 
 	UpdateCompletedInfos();
 	return PLR_LOADSUCCESS;
+}
+
+static AsyncDiskUsage::Service& DiskUsageService(){static AsyncDiskUsage::Service service;return service;}
+void CPartFile::StopDiskUsageService(){DiskUsageService().Stop();}
+bool CPartFile::TryGetDiskUsage(uint64& bytes) const {
+    if(theApp.IsClosing()) {m_diskUsage.Cancel();return false;}
+    DWORD error=0;ULONGLONG value=0;
+    const bool known=m_diskUsage.Get(DiskUsageService(),GetFilePath(),::GetTickCount(),value,error);
+    if(error&&error!=m_diskUsageError)LogError(LOG_STATUSBAR,_T("Failed to query space on disk '%s': %s"),(LPCTSTR)GetFilePath(),(LPCTSTR)GetErrorMessage(error,1));
+    if(error||known)m_diskUsageError=error;
+    if(known)bytes=value;return known;
 }
 
 static BOOL WINAPI ValidateDownloadExtent(HANDLE pinned, LPCWSTR path,
@@ -2405,7 +2417,7 @@ UINT CPartFile::GetNotCurrentSourcesCount() const
 uint64 CPartFile::GetNeededSpace() const
 {
 	// Do a safety check, though it should never happen
-	return m_extent.Needed(m_nFileSize); // confirmed lower bound; unknown means all space still needed
+	return AsyncDiskUsage::RequiredSpace(m_nFileSize, m_extent.Needed(m_nFileSize), IsNormalFile(), GetCompletedSize(), m_nTotalBufferData);
 }
 
 EPartFileStatus CPartFile::GetStatus(bool ignorepause) const
@@ -5382,7 +5394,8 @@ CString CPartFile::GetInfoSummary(bool bNoFormatCommands) const
 
 	// always show space on disk
 	CString sOnDisk;
-	sOnDisk.Format(_T("  (%s%s)"), (LPCTSTR)GetResString(IDS_ONDISK), (LPCTSTR)CastItoXBytes(GetRealFileSize()));
+	uint64 diskBytes=0;const bool diskKnown=TryGetDiskUsage(diskBytes);
+	sOnDisk.Format(_T("  (%s%s)"), (LPCTSTR)GetResString(IDS_ONDISK), diskKnown?(LPCTSTR)CastItoXBytes(diskBytes):_T("?"));
 
 	CString sStatus;
 	if (GetTransferringSrcCount() > 0)
@@ -5481,24 +5494,12 @@ void CPartFile::GrabbingFinished(HBITMAP *imgResults, uint8 nFramesGrabbed, void
 void CPartFile::GetLeftToTransferAndAdditionalNeededSpace(uint64 &rui64LeftToTransfer
 	, uint64 &rui64AdditionalNeededSpace) const
 {
-	uint64 uSizeLastGap = 0;
 	for (POSITION pos = m_gaplist.GetHeadPosition(); pos != NULL;) {
 		const Gap_Struct &gap = m_gaplist.GetNext(pos);
-		uint64 uGapSize = gap.end - gap.start + 1;
-		rui64LeftToTransfer += uGapSize;
-		if (gap.end == (uint64)m_nFileSize - 1)
-			uSizeLastGap = uGapSize;
+		rui64LeftToTransfer += gap.end - gap.start + 1;
 	}
-
-	if (IsNormalFile()) {
-		// File is not NTFS-Compressed nor NTFS-Sparse
-		if (m_nFileSize == GetRealFileSize()) // already fully allocated?
-			rui64AdditionalNeededSpace = 0;
-		else
-			rui64AdditionalNeededSpace = uSizeLastGap;
-	} else
-		// File is NTFS-Compressed or NTFS-Sparse
-		rui64AdditionalNeededSpace = rui64LeftToTransfer;
+	// Conservative planning from confirmed extent/gaps, never an allocation cache.
+	rui64AdditionalNeededSpace = GetNeededSpace();
 }
 
 /*Checks, if a given item should be shown in a given category

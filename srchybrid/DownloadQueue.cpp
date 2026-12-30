@@ -167,6 +167,7 @@ CDownloadQueue::~CDownloadQueue()
 {
 	while (!filelist.IsEmpty())
 		delete filelist.RemoveHead();
+	CPartFile::StopDiskUsageService();
 	CPartFile::StopPartHashService();
 	CPartFile::StopMetadataService();
 	CPartFile::StopFileExtentService();
@@ -1761,7 +1762,7 @@ CString CDownloadQueue::GetOptimalTempDir(UINT nCat, EMFileSize nFileSize)
 		case PS_WAITINGFORHASH:
 		case PS_INSUFFICIENT:
 			{
-				sint64 llSpace = pCurFile->GetFileSize() - pCurFile->GetRealFileSize();
+				sint64 llSpace = pCurFile->GetNeededSpace();
 				if (llSpace > 0) {
 					const CString &sPath(pCurFile->GetTmpPath());
 					INT_PTR iDrive = GetPathDriveNumber(sPath);

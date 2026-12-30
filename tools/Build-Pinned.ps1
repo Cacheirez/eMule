@@ -85,15 +85,18 @@ foreach ($dependency in @('cryptopp','id3lib','mbedtls','miniupnpc','resizableli
     New-Item -ItemType Junction -Path (Join-Path $baseline $dependency) -Target (Join-Path $repoRoot $dependency) | Out-Null
 }
 $props = Join-Path $PSScriptRoot 'ReleaseSymbols.props'
-foreach ($variant in @(@{Name='baseline';Root=$baseline}, @{Name='candidate';Root=$repoRoot})) {
+foreach ($variant in @(@{Name='baseline';Root=$baseline}, @{Name='candidate';Root=$repoRoot}, @{Name='normal';Root=$repoRoot})) {
     $portableTest = if ($variant.Name -eq 'candidate') { 'true' } else { 'false' }
+    # Separate objects/PDB for the normal build: never reuse portable-test objects.
+    $relativeOutput = if ($variant.Name -eq 'normal') {'x64/Release-normal/'} else {'x64/Release/'}
+    $extra = if ($variant.Name -eq 'normal') {@('/p:IntDir=x64\Release-normal\', '/p:OutDir=x64\Release-normal\')} else {@()}
     Invoke-Step ("app-" + $variant.Name) {
-        & $msbuild "$($variant.Root)/srchybrid/emule.vcxproj" /m:4 /t:Build /p:BuildProjectReferences=false /p:Configuration=Release /p:Platform=x64 "/p:ForceImportAfterCppProps=$props" "/p:EmulePortableTest=$portableTest" /nologo /v:minimal
+        & $msbuild "$($variant.Root)/srchybrid/emule.vcxproj" /m:4 /t:Build /p:BuildProjectReferences=false /p:Configuration=Release /p:Platform=x64 "/p:ForceImportAfterCppProps=$props" "/p:EmulePortableTest=$portableTest" @extra /nologo /v:minimal
     }
     $artifact = Join-Path $logRoot $variant.Name
     New-Item -ItemType Directory -Force $artifact | Out-Null
     foreach ($file in @('emule.exe','emule.pdb')) {
-        Copy-Item -LiteralPath "$($variant.Root)/srchybrid/x64/Release/$file" $artifact
+        Copy-Item -LiteralPath "$($variant.Root)/srchybrid/$relativeOutput$file" $artifact
     }
     Get-ChildItem $artifact -File | Get-FileHash -Algorithm SHA256 | Select-Object Hash,Path | ConvertTo-Json | Set-Content "$artifact/hashes.json"
 }

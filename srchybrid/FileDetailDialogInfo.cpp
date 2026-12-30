@@ -159,7 +159,7 @@ void CFileDetailDialogInfo::RefreshData()
 		SetDlgItemText(IDC_LASTSEENCOMPL, str);
 
 		// last receive
-		if (file->GetFileDate() != 0 && file->GetRealFileSize() > 0ull) {
+		if (file->GetFileDate() != 0 && file->GetCompletedSize() > 0ull) {
 			// 'Last Modified' sometimes is up to 2 seconds greater than the current time ???
 			// If it's related to the FAT32 seconds time resolution the max. failure should still be only 1 sec.
 			// Happens at least on FAT32 with very high download speed.
@@ -243,6 +243,7 @@ void CFileDetailDialogInfo::RefreshData()
 
 	uint64 uFileSize = 0;
 	uint64 uRealFileSize = 0;
+	bool diskKnown = true;
 	uint64 uTransferred = 0;
 	uint64 uCorrupted = 0;
 	uint32 uRecoveredParts = 0;
@@ -259,7 +260,8 @@ void CFileDetailDialogInfo::RefreshData()
 		CPartFile *file = static_cast<CPartFile*>((*m_paFiles)[i]);
 
 		uFileSize += (uint64)file->GetFileSize();
-		uRealFileSize += (uint64)file->GetRealFileSize();
+		uint64 diskBytes=0;
+		if(file->TryGetDiskUsage(diskBytes))uRealFileSize+=diskBytes;else diskKnown=false;
 		uTransferred += file->GetTransferred();
 		uCorrupted += file->GetCorruptionLoss();
 		uRecoveredParts += file->GetRecoveredPartsByICH();
@@ -277,7 +279,7 @@ void CFileDetailDialogInfo::RefreshData()
 		}
 	}
 
-	str.Format(_T("%s  (%s %s);  %s %s"), (LPCTSTR)CastItoXBytes(uFileSize), (LPCTSTR)GetFormatedUInt64(uFileSize), (LPCTSTR)GetResString(IDS_BYTES), (LPCTSTR)GetResString(IDS_ONDISK), (LPCTSTR)CastItoXBytes(uRealFileSize));
+	str.Format(_T("%s  (%s %s);  %s %s"), (LPCTSTR)CastItoXBytes(uFileSize), (LPCTSTR)GetFormatedUInt64(uFileSize), (LPCTSTR)GetResString(IDS_BYTES), (LPCTSTR)GetResString(IDS_ONDISK), diskKnown?(LPCTSTR)CastItoXBytes(uRealFileSize):_T("?"));
 	SetDlgItemText(IDC_FSIZE, str);
 
 	if (iAICHHashsetAvailable == 0 && iMD4HashsetAvailable == 0)

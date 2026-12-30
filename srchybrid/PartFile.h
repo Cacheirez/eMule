@@ -19,6 +19,7 @@
 #include "DeadSourceList.h"
 #include "CorruptionBlackBox.h"
 #include "AsyncFileSync.h"
+#include "AsyncDiskUsage.h"
 #include "AsyncPartMetadata.h"
 #include "AsyncPartHash.h"
 class PartHashRequest;
@@ -151,7 +152,8 @@ public:
 
 	// local file system related properties
 	bool	IsNormalFile() const						{ return (m_dwFileAttributes & (FILE_ATTRIBUTE_COMPRESSED | FILE_ATTRIBUTE_SPARSE_FILE)) == 0; }
-	EMFileSize	GetRealFileSize() const					{ return GetDiskFileSize(GetFilePath()); }
+	bool TryGetDiskUsage(uint64& bytes) const; // nonblocking; presentation only
+	static void StopDiskUsageService();
 	void	GetLeftToTransferAndAdditionalNeededSpace(uint64 &rui64LeftToTransfer, uint64 &rui64AdditionalNeededSpace) const;
 	uint64	GetNeededSpace() const;
 	virtual void SetFileSize(EMFileSize nFileSize);
@@ -433,6 +435,8 @@ public:
 #endif
 private:
 	std::shared_ptr<AsyncFileSync::Request> m_resizeRequest;
+	mutable AsyncDiskUsage::Snapshot m_diskUsage;
+	mutable DWORD m_diskUsageError = 0;
 	FileExtent::State m_extent;
 	FileExtent::Plan m_extentPlan = {};
 	DWORD m_extentChecked = 0, m_extentError = 0;
