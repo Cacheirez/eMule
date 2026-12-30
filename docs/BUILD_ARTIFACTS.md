@@ -1,13 +1,30 @@
 # Artefactos y relevo — 14 de diciembre de 2026
 
-**Estado actualizado:** Miguel ha reproducido otra pausa con Preferencias. El
-volcado exacto localiza GUI en la consulta del tamaño ocupado para un tooltip.
-El paquete de prueba conservado no acredita resolución del HDD. La entrega para
-uso habitual sin observador queda pendiente de corregir y verificar esta ruta y
-de compilar sin la selección portable forzada; no reutilizar el perfil de pruebas.
+## Entrega vigente — uso habitual sin observador
 
+Fuente `186a11a`, [CI52863794977](https://github.com/Cacheirez/eMule/actions/runs/52863794977) PASS. Compilación normal sin hooks de pruebas,
+cuatro perfiles (incluido local marcado), identidad/configuración conservadas,
+recarga de descarga y 48 respuestas GUI PASS. Ocho suites nativas, TLS33 y ensayo
+integral de metadata/MD4/AICH/ICH/Preferencias/cierre PASS. Actualizador `3aadad6`,
+[CI52864344305](https://github.com/Cacheirez/eMule/actions/runs/52864344305) PASS: destino predeterminado, backup, rechazo de hash,
+recuperación y conservación de config/créditos/parciales/completos/recursos propios.
 
-## Entrega vigente — Preferencias, 15-12-2026
+Paquete local `evidence/eMule-Completo-Uso-Habitual-186a11a.zip`: **51573547 bytes**,
+SHA-256 `78455e5e686c4f8a6ce9e77b256e1521414892eca125074fcad62c5208edb987`. Raíz `eMule-Uso-Habitual`.
+CRC, EXE/PDB coincidentes, 218 recursos oficiales idénticos y doce archivos de
+fuentes GPL PASS. Sin perfil, descargas, volcados ni observador en el ZIP.
+El destino privado figura solo en INSTALACION.txt del paquete local; nunca en Git.
+
+EXE: 9523712 bytes, SHA-256 `a35a449d7e9fad04fe55471e3210821fdca6487cdf05044ef6d5ea7317345d4d`.
+PDB: 57094144 bytes, SHA-256 `7ca177603d8d0d36aab5cf2e31091d9d0654c1654528e0ea32240030dee20311`.
+GUID `d4a829c2-6023-45a2-8cb8-5c478c67fd8b`, age1. El actualizador incluido coincide exactamente
+con el generador que pasó CI. Preserva el perfil local actual mediante marcador
+emule.portable sin modificar HKCU. Retira herramientas y lanzadores de observación
+al respaldo; no borra capturas. No se ha actualizado ni arrancado la instalación
+real desde Codex. Aplicación y uso HDD: PENDIENTES de Miguel.
+[Contrato y límites](ASYNC_DISK_USAGE.md).
+
+## Entrega anterior — Preferencias, 15-12-2026
 
 Hito F2-PREFS-SNAPSHOT completado técnicamente; **HDD/escalado PENDIENTES**.
 Cliente `a4e1fae`, [CI49568250328](https://github.com/Cacheirez/eMule/actions/runs/49568250328) PASS.

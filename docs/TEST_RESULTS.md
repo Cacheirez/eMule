@@ -1,5 +1,29 @@
 # Pruebas y estado — 14 de diciembre de 2026
 
+## Espacio ocupado y versión habitual — PASS técnico
+
+Cliente186a11a: [CI52863794977](https://github.com/Cacheirez/eMule/actions/runs/52863794977) PASS. Ocho suites nativas (/W4 /WX), TLS33,
+modos baseline/candidate-off/on y metadata/MD4/AICH/ICH/Preferencias/cierre PASS.
+Normal sin hooks: perfiles usuario/público/local y local marcado con HKCU0 en
+conflicto; identidad61, claves desconocidas, límites y rutas conservados, una
+parcial reanudada, ocho aperturas/cierres y 48 respuestas GUI PASS.
+Consulta: API sintética bloqueada con 10.000 lecturas del propietario sin espera,
+renombrado/cancelación, error/reintento acotado, cola32, Stop seguro, ocupación
+física sparse y presupuesto de espacio independiente de caché: PASS local y v141.
+
+Actualizador3aadad6, [CI52864344305](https://github.com/Cacheirez/eMule/actions/runs/52864344305) PASS: destino por archivo predeterminado,
+backup verificado, sustitución y retirada de observador/launchers, rechazo de hash
+incorrecto y recuperación tras escritura fallida. Configuración, identidad,
+créditos, parciales, completos y web personalizado preservados en fixtures.
+ZIP/EXE/PDB/218 recursos originales/12 fuentes GPL/CRC: PASS.
+No se ejecutó el cliente local ni se aplicó el actualizador a datos reales.
+Uso HDD/escalado de esta versión: PENDIENTE. Los resultados siguientes son históricos.
+
+Primera CI264cc0b cancelada para incorporar selección explícita del perfil actual;
+no se acredita como PASS. Actualizador1890322 falló por certutil y marcador vacío;
+se reprodujo el error y se dio contenido al marcador, manteniendo hashes/aserciones.
+
+
 ## Nuevo volcado de Preferencias — bloqueo localizado; HDD no aceptado
 
 Identidad a4e1fae/GUID f99f69e5-a4df-41b3-899d-08f7e9ffc08b age1: PASS.

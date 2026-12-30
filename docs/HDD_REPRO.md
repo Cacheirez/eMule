@@ -1,5 +1,25 @@
 # Prueba vigente — eMule Preferencias
 
+## Uso habitual: actualización que conserva el perfil actual
+
+Paquete **eMule-Completo-Uso-Habitual-186a11a.zip**, raíz eMule-Uso-Habitual.
+
+1. Cerrar todos los eMule y el observador. Extraer el ZIP en una carpeta nueva.
+2. Abrir **ACTUALIZAR_EMULE.cmd**. INSTALACION.txt contiene la carpeta actual a
+   actualizar; no se sustituye por la instalación antigua. Si falta permiso,
+   usar Ejecutar como administrador, sin cambiar políticas.
+3. Al indicar éxito, abrir **emule.exe en esa misma carpeta actual**. No usar
+   INICIAR_CAPTURA. Los lanzadores y el observador anteriores quedan en el respaldo.
+
+No se copia configuración de pruebas a otro perfil: se conserva el perfil actual,
+su identidad, créditos, rutas, límites y descargas. No se mezclan Temp/Incoming.
+Marcador emule.portable selecciona ese perfil sin cambiar HKCU y sin hooks de
+pruebas. El actualizador comprueba procesos cerrados, hashes y respaldo; no inicia
+el cliente ni borra capturas anteriores. Cerrar normalmente para drenar escrituras.
+[Identidades y límites](BUILD_ARTIFACTS.md). Técnica PASS; uso real PENDIENTE.
+
+## Historial — anteriores pruebas con observador
+
 ## Nueva entrega para probar en K:
 
 Cliente a4e1fae y observador404c300 cualificados técnicamente; HDD pendiente.

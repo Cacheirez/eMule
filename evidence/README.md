@@ -1,5 +1,19 @@
 # Evidencia local reproducible
 
+## Uso habitual sin observador — entrega completa
+
+`ci-52863794977/`: fuente186a11a, build y suites integrales PASS. Identidades en
+`artifact-verification-52863794977.json`; normal-smoke/result.json conserva cuatro
+perfiles y SHA de los procesos probados. `ci-52864344305/`: actualizador3aadad6,
+destino predeterminado/copia/rechazo/reversión PASS. `normal-package-semantic.json`
+y sidecar `eMule-Completo-Uso-Habitual-186a11a.verification.json`: ZIP/CRC/GPL,
+recursos oficiales e instalador exacto PASS. `disk-usage01` conserva suite local.
+`eMule-Completo-Uso-Habitual-186a11a.zip` se entrega localmente, sin datos ni observador.
+No publicar INSTALACION.txt, que solo localiza el perfil actual en el paquete local.
+El volcado privado sigue en hdd-preferences-latest/. No se tocó la instalación real.
+Plan y entrega pública en docs/ROADMAP.md y docs/BUILD_ARTIFACTS.md.
+
+
 ## Preferencias — entrega completa y pruebas finales
 
 Cliente a4e1fae en `ci-49568250328/`; verificación EXE/PDB exacta en

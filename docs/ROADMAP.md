@@ -2,6 +2,24 @@
 
 ## Siguiente tarea única
 
+**F2-DISK-USAGE/NORMAL — COMPLETADO TÉCNICO; USO REAL PENDIENTE:**
+Cliente `186a11a`, [CI52863794977](https://github.com/Cacheirez/eMule/actions/runs/52863794977) PASS; ocho suites nativas, TLS33,
+integridad/recuperación/cierre y normal con cuatro perfiles/48 respuestas GUI.
+Consulta de ocupación fuera de GUI en tooltip, Propiedades y categorías;
+planificación independiente de caché. Perfil local actual conservado por marcador,
+sin hooks ni observador. Actualizador `3aadad6`, CI52864344305 PASS; copia,
+reversión y perfil/descargas intactos en fixtures. ZIP completo/EXE/PDB/GPL/CRC
+verificados: [entrega vigente](BUILD_ARTIFACTS.md). No se tocó la instalación real.
+
+**SIGUIENTE TAREA ÚNICA — APLICACIÓN Y USO HABITUAL DE MIGUEL, PENDIENTE:**
+Cerrar cliente/observador, extraer paquete, ACTUALIZAR_EMULE.cmd y abrir emule.exe
+en la misma carpeta actual. No importar perfiles ni mezclar temporales; el destino
+local está en INSTALACION.txt. Reproducción HDD/escalado todavía no aceptada con
+esta versión. PR #1 permanece en borrador, sin fusionar. Conservar respaldo.
+
+## Antecedentes técnicos
+
+
 **PUBLICACIÓN AUTORIZADA POR MIGUEL EL 11-12-2026:** publicar el informe técnico y
 su relevo; nunca dumps, capturas ni datos de descargas. La autorización expresa
 resuelve el rechazo anterior de auto-review. Se conservan originales y logs en local.
@@ -35,23 +53,6 @@ ocupado en disco al generar el tooltip de una descarga. Preferencias y metadata
 esperan trabajo; otro trabajador está cerrando la validación de extensión.
 Registrador desactivado: no hay historial para medir duración ni todos los episodios.
 No se demuestra un cambio real de DPI ni un fallo del disco/driver.
-
-**SIGUIENTE TAREA ÚNICA — F2-DISK-USAGE/NORMAL, AUTORIZADO POR MIGUEL, EN CURSO:**
-Sacar la consulta de espacio ocupado de GUI, revisar demás usos, pruebas técnicas
-y paquete completo sin observador que conserve perfil y descargas. Implementación:
-snapshots de solo lectura con un trabajador/32 solicitudes, caché informativa
-caducable y cancelable, desconocido como ?, nunca cero ficticio. Tooltip,
-Propiedades y categorías no consultan disco. Planificación usa extensión confirmada
-y datos pendientes; no usa la caché. Conversión conserva consulta en su trabajador.
-Native nuevo PASS local /W4 /WX (10.000 lecturas GUI con cierre bloqueado, cola,
-renombrado/cancelación, error/reintento, Stop, sparse y presupuesto conservador).
-Pendiente CI integral y build normal sin portable-test, ensayo con perfiles
-sintéticos de tres ubicaciones y portable explícito, identidad/recarga y paquete.
-Las diez descargas actuales están en el perfil local de Preferencias. Conservar
-esa carpeta mediante marcador emule.portable, sin alterar HKCU ni importar el
-perfil antiguo. No arrancar el cliente localmente ni modificar el perfil real. Entrega habitual
-pendiente de esos PASS; PR #1 continúa en borrador, sin fusionar.
-[Contrato y límites](ASYNC_DISK_USAGE.md). Primera revisión útil: CI y paquete.
 
 **F2-PART-HASH — COMPLETADO TÉCNICO, CONGELACIÓN GLOBAL AÚN PRESENTE:**
 lectura/cálculo fuera de GUI, MD4/AICH/ICH y cierre conservados. Cliente `34f477c`
