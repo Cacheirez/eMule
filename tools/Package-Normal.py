@@ -8,6 +8,8 @@ import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
+RETIRED = ('INICIAR_CAPTURA.cmd', 'INICIAR_PRUEBA.cmd',
+           'herramientas/EmuleHangWatch.exe', 'herramientas/EmuleHangWatch.pdb')
 
 
 def sha(data):
@@ -20,6 +22,7 @@ def updater(files):
     lines = [r'''@echo off
 setlocal DisableDelayedExpansion
 set "EMULE_TARGET=%~1"
+if not defined EMULE_TARGET if exist "%~dp0INSTALACION.txt" set /p "EMULE_TARGET="<"%~dp0INSTALACION.txt"
 if not defined EMULE_TARGET set "EMULE_TARGET=%ProgramFiles(x86)%\eMule"
 if not exist "%EMULE_TARGET%\emule.exe" if "%~1"=="" set "EMULE_TARGET=%ProgramFiles%\eMule"
 if not exist "%EMULE_TARGET%\emule.exe" (
@@ -27,21 +30,22 @@ if not exist "%EMULE_TARGET%\emule.exe" (
   pause
   exit /b 1
 )
-if not "%~1"=="" goto ready
-fltmc >nul 2>&1
-if not errorlevel 1 goto ready
-set "EMULE_UPDATER=%~f0"
-powershell.exe -NoProfile -Command "Start-Process -FilePath $env:EMULE_UPDATER -Verb RunAs -Wait"
-exit /b %errorlevel%
+if exist "%~dp0programa\emule.portable" if not exist "%EMULE_TARGET%\config\preferences.ini" (
+  echo No se encuentra el perfil local que se debe conservar. No se ha actualizado.
+  pause
+  exit /b 1
+)
 :ready
 set "EMULE_PROCESS_LIST=%TEMP%\emule-update-processes-%RANDOM%-%RANDOM%.txt"
 tasklist /FI "IMAGENAME eq emule.exe" /NH > "%EMULE_PROCESS_LIST%" 2>&1
 if errorlevel 1 goto processerror
-find /I "emule.exe" "%EMULE_PROCESS_LIST%" >nul
+tasklist /FI "IMAGENAME eq EmuleHangWatch.exe" /NH >> "%EMULE_PROCESS_LIST%" 2>&1
+if errorlevel 1 goto processerror
+findstr /I /L /C:"emule.exe" /C:"EmuleHangWatch.exe" "%EMULE_PROCESS_LIST%" >nul
 set "EMULE_PROCESS_RESULT=%errorlevel%"
 del /q "%EMULE_PROCESS_LIST%" >nul 2>&1
 if not "%EMULE_PROCESS_RESULT%"=="1" (
-  echo Cierra todos los eMule y vuelve a abrir ACTUALIZAR_EMULE.cmd.
+  echo Cierra eMule y el observador y vuelve a abrir ACTUALIZAR_EMULE.cmd.
   pause
   exit /b 1
 )
@@ -57,6 +61,8 @@ if errorlevel 1 goto backuperror
 ''']
     for path in files:
         lines += [f'call :backup "{path.replace("/", chr(92))}"', 'if errorlevel 1 goto backuperror']
+    for path in RETIRED:
+        lines += [f'call :backup "{path.replace("/", chr(92))}"', 'if errorlevel 1 goto backuperror']
     for path, digest in files.items():
         win = path.replace('/', '\\')
         lines += [f'for %%D in ("%EMULE_TARGET%\\{win}") do if not exist "%%~dpD" mkdir "%%~dpD"',
@@ -64,10 +70,15 @@ if errorlevel 1 goto backuperror
                   'if errorlevel 1 goto rollback',
                   f'certutil -hashfile "%EMULE_TARGET%\\{win}" SHA256 2>nul | find /I "{digest}" >nul',
                   'if errorlevel 1 goto rollback']
+    for path in RETIRED:
+        win = path.replace('/', '\\')
+        lines += [f'if exist "%EMULE_TARGET%\\{win}" move /y "%EMULE_TARGET%\\{win}" "%EMULE_BACKUP%\\{win}" >nul',
+                  'if errorlevel 1 goto rollback']
     lines += [r'''rem Add missing stock resources; never overwrite existing custom resources.
 robocopy "%~dp0programa" "%EMULE_TARGET%" /E /XC /XN /XO /XF emule.exe emule.pdb *.ini /XD config /R:0 /W:0 /NFL /NDL /NJH /NJS >nul
 if errorlevel 8 goto rollback
-echo Actualizacion completada. Abre eMule con tu acceso directo habitual.
+echo Actualizacion completada. Abre emule.exe en esta carpeta:
+echo "%EMULE_TARGET%"
 echo Configuracion y descargas conservadas. No se ha iniciado eMule.
 echo Copia anterior: "%EMULE_BACKUP%"
 pause
@@ -85,7 +96,7 @@ exit /b %errorlevel%
 :rollback
 echo No se pudo completar la copia. Restaurando aplicacion e idiomas anteriores.
 ''']
-    for path in files:
+    for path in tuple(files) + RETIRED:
         win = path.replace('/', '\\')
         lines += [f'if exist "%EMULE_BACKUP%\\{win}" copy /b /y "%EMULE_BACKUP%\\{win}" "%EMULE_TARGET%\\{win}" >nul',
                   f'if exist "%EMULE_BACKUP%\\{win}.missing" if exist "%EMULE_TARGET%\\{win}" del /q "%EMULE_TARGET%\\{win}"']
@@ -116,6 +127,7 @@ def main():
     parser.add_argument('--client-verification', type=Path, required=True)
     parser.add_argument('--source', required=True)
     parser.add_argument('--run', required=True)
+    parser.add_argument('--existing-install', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     output = args.output.resolve()
@@ -132,7 +144,7 @@ def main():
         assert marker.encode('utf-16-le') not in exe, 'Portable test hooks in normal build'
     normal = json.loads(args.normal_result.read_text(encoding='utf-8-sig'))
     assert normal['status'] == 'PASS' and not normal['observer'] and not normal['realUserData']
-    assert {row['directoryMode'] for row in normal['modes']} == {0, 1, 2}
+    assert {row['directoryMode'] for row in normal['modes']} == {0, 1, 2, 3}
     for row in normal['modes']:
         assert row['status'] == 'PASS' and row['exeSha256'].lower() == identity['exe_sha256']
         assert all(row[k] for k in ('profilePreserved', 'identityPreserved', 'downloadReloaded', 'networkBlocked'))
@@ -150,27 +162,36 @@ def main():
             entries['programa/' + rel] = z.read(name)
     entries['programa/emule.exe'] = exe
     entries['programa/emule.pdb'] = (args.build / 'emule.pdb').read_bytes()
+    # The current active downloads live beside the tested client, not in the old
+    # installed profile. Opt in explicitly; never change HKCU or copy their data.
+    existing = args.existing_install.resolve()
+    assert (existing / 'emule.exe').is_file() and (existing / 'config/preferences.ini').is_file()
+    assert all(ord(c) < 128 for c in str(existing)), 'CMD default target requires an ASCII path; pass it as an argument otherwise'
+    entries['programa/emule.portable'] = b''
+    entries['INSTALACION.txt'] = (str(existing) + '\r\n').encode('ascii')
     replace = {k.removeprefix('programa/'): sha(v) for k, v in entries.items()
-               if k in ('programa/emule.exe', 'programa/emule.pdb') or k.startswith('programa/lang/')}
+               if k in ('programa/emule.exe', 'programa/emule.pdb', 'programa/emule.portable') or k.startswith('programa/lang/')}
     entries['ACTUALIZAR_EMULE.cmd'] = updater(replace)
     entries['LEEME-PRIMERO.txt'] = '''eMule completo para uso habitual, sin observador
 
 1. Cierra todos los eMule y observadores. Extrae esta carpeta en cualquier unidad.
-2. Abre ACTUALIZAR_EMULE.cmd y acepta el aviso normal de Windows si aparece.
-3. Al indicar Actualizacion completada, abre tu acceso directo habitual.
+2. Abre ACTUALIZAR_EMULE.cmd. Actualiza la carpeta actual indicada en INSTALACION.txt.
+3. Al indicar Actualizacion completada, abre emule.exe en esa misma carpeta.
 
-Detecta eMule en Archivos de programa. Para otra ubicacion, arrastra la carpeta
-de instalacion sobre ACTUALIZAR_EMULE.cmd o ejecutalo con esa ruta como argumento.
-No elijas la carpeta que solo contiene los archivos descargados.
+Conserva las diez descargas del perfil local actual y no carga silenciosamente el
+perfil de la instalacion antigua. No se mueve ningun temporal. Si falta permiso,
+usa clic derecho y Ejecutar como administrador. Para otra ubicacion, pasa la
+carpeta de instalacion como argumento, siempre con su config local existente.
 
 Sustituye el ejecutable, sus simbolos y los idiomas oficiales, con copia anterior
 y comprobacion de hashes. Agrega recursos oficiales ausentes y conserva los ya
 existentes. No copia ni reemplaza configuracion, identidad, creditos, categorias,
 conocidos, servidores o descargas. No mueve ni mezcla Temp ni Incoming.
-El registro conserva la seleccion habitual del perfil. Mantiene sus rutas y sus
-limites de red; no aplica los valores del ensayo. La carpeta programa contiene
-la distribucion completa, pero actualiza la instalacion para conservar tambien
-los perfiles que esten junto al ejecutable. No arranques otra copia en paralelo.
+El registro conserva su seleccion anterior. El marcador emule.portable selecciona
+este perfil local explicitamente sin los hooks de pruebas. Mantiene sus rutas y
+limites de red actuales. No extraigas programa sobre otra instalacion ni arranques
+otra copia en paralelo. Los antiguos lanzadores y el observador se retiran al
+respaldo; no se borran sus capturas. No uses INICIAR_CAPTURA para esta version.
 
 El actualizador no inicia eMule. Conserva el respaldo indicado para recuperar la
 aplicacion anterior. No hay observador, captura automatica ni lanzador de pruebas.
@@ -197,9 +218,9 @@ otras pausas en todos los discos. Fuentes y licencias incluidas en Fuentes-GPL.
     manifest.append(dict(name='emule-normal', revision=source, archive=archive_name, sha256=sha(data)))
     entries['Fuentes-GPL/source-manifest.json'] = (json.dumps(manifest, indent=2) + '\n').encode()
     entries['Fuentes-GPL/COPYING'] = (ROOT / 'COPYING').read_bytes()
-    report = dict(source=source, run=args.run, normal=identity, normal_modes=[0, 1, 2],
+    report = dict(source=source, run=args.run, normal=identity, normal_modes=[0, 1, 2, 3],
                   profile_update_tests='PASS', source_archives=len(manifest),
-                  observer=False, test_profile=False, real_user_data_modified=False,
+                  observer=False, test_hooks=False, preserves_current_local_profile=True, real_user_data_modified=False,
                   replacement_files=replace, runtime_HDD='PENDING')
     entries['verificacion-artefactos.json'] = (json.dumps(report, indent=2) + '\n').encode()
     assert not any(n.lower().endswith(('.dmp', '.part', '.part.met')) for n in entries)
