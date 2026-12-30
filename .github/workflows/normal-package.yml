@@ -1,0 +1,27 @@
+name: Normal updater owned-file validation
+on:
+  push:
+    branches: [modernization/async-download-io]
+    paths: ['tools/Package-Normal.py', 'tools/diagnostics/test_normal_package.py', '.github/workflows/normal-package.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  updater:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Update and roll back owned synthetic files, never run eMule
+        run: python tools/diagnostics/test_normal_package.py
+      - name: Preserve synthetic summary and errors
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: normal-updater-synthetic
+          path: |
+            evidence/normal-update-fixture/result.json
+            evidence/normal-update-fixture/*.log
+          if-no-files-found: warn
