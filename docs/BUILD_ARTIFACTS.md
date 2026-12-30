@@ -1,5 +1,12 @@
 # Artefactos y relevo — 14 de diciembre de 2026
 
+**Estado actualizado:** Miguel ha reproducido otra pausa con Preferencias. El
+volcado exacto localiza GUI en la consulta del tamaño ocupado para un tooltip.
+El paquete de prueba conservado no acredita resolución del HDD. La entrega para
+uso habitual sin observador queda pendiente de corregir y verificar esta ruta y
+de compilar sin la selección portable forzada; no reutilizar el perfil de pruebas.
+
+
 ## Entrega vigente — Preferencias, 15-12-2026
 
 Hito F2-PREFS-SNAPSHOT completado técnicamente; **HDD/escalado PENDIENTES**.

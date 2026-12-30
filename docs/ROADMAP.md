@@ -26,10 +26,24 @@ conservadas; [entrega vigente](BUILD_ARTIFACTS.md). No arrancar eMule localmente
 ni escribir en K:. No cambiar DPI ni contrapresión.
 [Contrato y límites](ASYNC_PREFERENCES_CANDIDATE.md).
 
-**SIGUIENTE TAREA ÚNICA — F2-PREFS-HDD, PRUEBA DE MIGUEL PENDIENTE:**
-Probar el paquete Preferencias en carpeta nueva de K: con observador y volcados
-en NVMe. Comunicar sesión y pausas/escalado; analizar identidad y pilas obtenidas
-antes de proponer otra corrección. La validación técnica no acepta el HDD.
+**F2-PREFS-HDD — BLOQUEO REPRODUCIDO; USO HABITUAL PENDIENTE:**
+Miguel comunicó primero una prueba sin fallos y después otra pausa con pérdida
+aparente de escalado. El nuevo dump confirma cliente a4e1fae, PDB GUID/age exactos,
+17 hilos. GUI: NtClose → GetCompressedFileSizeW → GetDiskFileSize →
+GetRealFileSize → GetInfoSummary → OnLvnGetInfoTip. Es una consulta del tamaño
+ocupado en disco al generar el tooltip de una descarga. Preferencias y metadata
+esperan trabajo; otro trabajador está cerrando la validación de extensión.
+Registrador desactivado: no hay historial para medir duración ni todos los episodios.
+No se demuestra un cambio real de DPI ni un fallo del disco/driver.
+
+**SIGUIENTE TAREA ÚNICA — CONSULTA DE ESPACIO EN DISCO FUERA DE GUI:**
+Corregir la consulta informativa sin sustituir el tamaño ocupado por el lógico ni
+usar un dato desconocido/obsoleto para decisiones de espacio o integridad. Revisar
+los demás llamadores de GetRealFileSize, probar el caso de cierre lento y conservar
+cancelación/errores/cierre. Preparación de versión habitual solicitada por Miguel:
+pendiente de esta corrección y validación. Necesita compilación sin modo portable
+de pruebas para respetar el perfil original; no importar configuración de ensayo.
+No se ha cambiado ni arrancado la instalación habitual ni sus descargas.
 
 **F2-PART-HASH — COMPLETADO TÉCNICO, CONGELACIÓN GLOBAL AÚN PRESENTE:**
 lectura/cálculo fuera de GUI, MD4/AICH/ICH y cierre conservados. Cliente `34f477c`

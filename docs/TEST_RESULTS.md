@@ -1,5 +1,18 @@
 # Pruebas y estado — 14 de diciembre de 2026
 
+## Nuevo volcado de Preferencias — bloqueo localizado; HDD no aceptado
+
+Identidad a4e1fae/GUID f99f69e5-a4df-41b3-899d-08f7e9ffc08b age1: PASS.
+424.484.092 bytes, 17 hilos; símbolos coincidentes. GUI en NtClose dentro de
+GetCompressedFileSizeW, desde GetInfoSummary/OnLvnGetInfoTip. Preferencias y
+metadata inactivos; validación de extensión en trabajador. Diagnóstico de memoria
+desactivado: duración y otras pausas PENDIENTES. Payload retenido 94,872 MiB y
+admisión pausada en la muestra; no es una medida de velocidad ni causa demostrada.
+Esto no invalida los PASS sintéticos previos, pero sí impide aceptar ausencia de
+bloqueos. Sin nuevo build ni tests repetidos por este análisis; original conservado
+localmente y sin publicar. Corrección y versión habitual: PENDIENTES.
+
+
 ## Preferencias — validación final PASS, HDD pendiente
 
 Cliente a4e1fae, CI49568250328: siete suites nativas, TLS33, tres modos de
