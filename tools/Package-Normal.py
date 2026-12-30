@@ -167,7 +167,7 @@ def main():
     existing = args.existing_install.resolve()
     assert (existing / 'emule.exe').is_file() and (existing / 'config/preferences.ini').is_file()
     assert all(ord(c) < 128 for c in str(existing)), 'CMD default target requires an ASCII path; pass it as an argument otherwise'
-    entries['programa/emule.portable'] = b''
+    entries['programa/emule.portable'] = b'LocalProfile=1\r\n'
     entries['INSTALACION.txt'] = (str(existing) + '\r\n').encode('ascii')
     replace = {k.removeprefix('programa/'): sha(v) for k, v in entries.items()
                if k in ('programa/emule.exe', 'programa/emule.pdb', 'programa/emule.portable') or k.startswith('programa/lang/')}

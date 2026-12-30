@@ -15,7 +15,7 @@ spec.loader.exec_module(module)
 root = repo / 'evidence/normal-update-fixture'
 root.mkdir(exist_ok=False)
 payload = {'lang/es_ES_T.dll': b'NEW-SPANISH', 'lang/de_DE.dll': b'NEW-GERMAN',
-           'emule.exe': b'NEW-NOT-EXECUTED', 'emule.pdb': b'NEW-SYMBOLS', 'emule.portable': b''}
+           'emule.exe': b'NEW-NOT-EXECUTED', 'emule.pdb': b'NEW-SYMBOLS', 'emule.portable': b'LocalProfile=1\r\n'}
 for name, data in payload.items():
     file = root / 'programa' / name
     file.parent.mkdir(parents=True, exist_ok=True)
@@ -61,7 +61,7 @@ for case in ('success', 'corrupt', 'rollback'):
                 assert (backups[0] / name).read_bytes() == originals[name]
             else:
                 assert (backups[0] / (name + '.missing')).exists()
-        assert (dest / 'emule.portable').read_bytes() == b''
+        assert (dest / 'emule.portable').read_bytes() == payload['emule.portable']
         for name in module.RETIRED:
             assert (backups[0] / name).read_bytes() == originals[name]
         assert (dest / 'webserver/new.css').read_bytes() == b'MISSING-RESOURCE'
