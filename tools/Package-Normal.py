@@ -24,7 +24,7 @@ setlocal DisableDelayedExpansion
 set "EMULE_TARGET=%~1"
 if not defined EMULE_TARGET if exist "%~dp0INSTALACION.txt" set /p "EMULE_TARGET="<"%~dp0INSTALACION.txt"
 if not defined EMULE_TARGET set "EMULE_TARGET=%ProgramFiles(x86)%\eMule"
-if not exist "%EMULE_TARGET%\emule.exe" if "%~1"=="" set "EMULE_TARGET=%ProgramFiles%\eMule"
+if not exist "%EMULE_TARGET%\emule.exe" if "%~1"=="" if not exist "%~dp0INSTALACION.txt" set "EMULE_TARGET=%ProgramFiles%\eMule"
 if not exist "%EMULE_TARGET%\emule.exe" (
   echo No se encuentra la instalacion habitual. Consulta LEEME-PRIMERO.txt.
   pause

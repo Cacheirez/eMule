@@ -43,7 +43,14 @@ for case in ('success', 'corrupt', 'rollback'):
         (root / 'programa/emule.exe').write_bytes(b'WRONG-HASH')
     if case == 'rollback':
         (dest / 'lang/de_DE.dll').chmod(0o444)
-    result = subprocess.run(['cmd.exe', '/d', '/c', 'call', str(cmd), str(dest)], input=b'\r\n' * 10,
+    # Success exercises the user's default-target file; failures exercise an
+    # explicit path, all with spaces and without touching a real installation.
+    arguments = ['cmd.exe', '/d', '/c', 'call', str(cmd)]
+    if case == 'success':
+        (root / 'INSTALACION.txt').write_bytes((str(dest) + '\r\n').encode('ascii'))
+    else:
+        arguments.append(str(dest))
+    result = subprocess.run(arguments, input=b'\r\n' * 10,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
     (root / (case + '.log')).write_bytes(result.stdout)
     assert result.returncode == (0 if case == 'success' else 1), (case, result.returncode)
